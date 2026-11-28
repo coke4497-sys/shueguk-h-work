@@ -239,7 +239,8 @@ async function myName(){ if(ME) return ME; try{ if(window.shuegukTeacherName) ME
 /* 과제 정렬 — 교재 순서(학생 페이지 hwBookKey 와 같은 생각: 숫자는 숫자로) */
 function natKey(s){ return String(s||'').replace(/\d+/g, d=>d.padStart(6,'0')); }
 function shortCode(c){ return String(c||'').replace(/^SHUEGUK REAL 내신 기출\s*/,'').replace(/^\[[^\]]+\]\s*/,''); }
-function stuKey(s){ return [s.name,s.school,s.grade].join('|'); }
+function schShort(x){ return String(x||'').replace(/\s+/g,'').replace(/고등학교$/,'고').replace(/중학교$/,'중'); }   // '백양고등학교'·'백양고'를 한 학교로 (2026-11-28 — 같은 학생이 두 줄로 갈렸다)
+function stuKey(s){ return [String(s.name||'').trim(),schShort(s.school),String(s.grade||'').trim()].join('|'); }
 
 async function boot(){
   await myName();
@@ -276,7 +277,7 @@ function drawHw(){
 }
 function stRows(){
   const by={};
-  latest().filter(s=>HWSEL.has(s.code)).forEach(s=>{ const k=stuKey(s); (by[k]=by[k]||{ k, name:s.name, school:s.school, grade:s.grade, subs:[] }).subs.push(s); });
+  latest().filter(s=>HWSEL.has(s.code)).forEach(s=>{ const k=stuKey(s); (by[k]=by[k]||{ k, name:s.name, school:schShort(s.school), grade:s.grade, subs:[] }).subs.push(s); });
   return Object.values(by).map(x=>{ x.subs.sort((a,b)=>natKey(a.code).localeCompare(natKey(b.code),'ko')); x.parts=[];
     x.subs.forEach(s=>wrongOf(s).forEach(q=>x.parts.push({ code:s.code, q, sid:s.id }))); return x; })
     .sort((a,b)=>(a.school||'').localeCompare(b.school||'','ko')||(a.grade||'').localeCompare(b.grade||'','ko')||a.name.localeCompare(b.name,'ko'));
