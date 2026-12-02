@@ -70,8 +70,9 @@
   .nl-dots i.on{ background:var(--lav-d); border-color:var(--lav-d); }
   .nl-dots i.es{ border-style:dashed; }
   .nl-dots b{ position:absolute; top:46px; transform:translateX(-50%); font-size:10px; font-weight:400; color:var(--muted); font-family:'Gowun Dodum',sans-serif; }
-  .nl-sk{ position:absolute; top:0; width:38px; height:38px; margin-left:-19px; transition:left .45s cubic-bezier(.3,1.4,.6,1); pointer-events:none; }
+  .nl-sk{ position:absolute; top:0; width:38px; height:38px; margin-left:-19px; transform:scaleX(-1); transition:left .45s cubic-bezier(.3,1.4,.6,1); pointer-events:none; }
   .nl-end{ position:absolute; right:-32px; top:31px; font-size:10px; padding:2px 5px; border-radius:99px; background:#ede4f4; color:#4a4266; }
+  .nl-sk.done{ transform:none; }   /* 날아가는 슈콩이 그림은 왼쪽을 보고 있어 오른쪽(끝)으로 가게 뒤집는다 */
   @media (prefers-reduced-motion: reduce){ .nl-sk, .nl-line > i{ transition:none; } }
 
   .sec-label{ margin:14px 16px 4px; font-size:12px; letter-spacing:1px; color:var(--lav-d); font-weight:700; }
@@ -1158,7 +1159,7 @@
     dots.innerHTML=h;
     fill.style.width=pos(n)+'%';
     sk.style.left=pos(n)+'%';
-    const done=total&&n>=total; sk.src=done?'assets/sk-proud.png':'assets/sk-fly.png';
+    const done=total&&n>=total; sk.src=done?'assets/sk-proud.png':'assets/sk-fly.png'; sk.classList.toggle('done', !!done);
   }
   function updateProgress(){
     const total=meta?meta.count:0;
