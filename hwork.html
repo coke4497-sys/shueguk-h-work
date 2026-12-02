@@ -61,6 +61,18 @@
   .progress-info b{ color:var(--lav-d); font-size:14px; }
   .bar{ height:7px; background:var(--line); border-radius:99px; overflow:hidden; }
   .bar > i{ display:block; height:100%; width:0; background:linear-gradient(90deg,var(--sage),var(--lav)); transition:width .3s; }
+  /* 답안 작성 현황 = 슈콩이가 날아가는 수직선(2026-12-02 원장님) — 문항마다 눈금, 답한 문항은 채움, 슈콩이는 답한 수만큼 */
+  .nl{ position:relative; height:58px; margin:2px 14px 0 10px; }
+  .nl-line{ position:absolute; left:0; right:0; top:38px; height:4px; border-radius:99px; background:var(--line); }
+  .nl-line > i{ display:block; height:100%; width:0; border-radius:99px; background:var(--lav); transition:width .4s; }
+  .nl-dots{ position:absolute; left:0; right:0; top:0; height:100%; }
+  .nl-dots i{ position:absolute; top:36px; width:8px; height:8px; margin-left:-4px; border-radius:50%; background:#fff; border:1.5px solid #c9d3ce; box-sizing:border-box; }
+  .nl-dots i.on{ background:var(--lav-d); border-color:var(--lav-d); }
+  .nl-dots i.es{ border-style:dashed; }
+  .nl-dots b{ position:absolute; top:46px; transform:translateX(-50%); font-size:10px; font-weight:400; color:var(--muted); font-family:'Gowun Dodum',sans-serif; }
+  .nl-sk{ position:absolute; top:0; width:38px; height:38px; margin-left:-19px; transition:left .45s cubic-bezier(.3,1.4,.6,1); pointer-events:none; }
+  .nl-end{ position:absolute; right:-14px; top:31px; font-size:10px; padding:2px 5px; border-radius:99px; background:#ede4f4; color:#4a4266; }
+  @media (prefers-reduced-motion: reduce){ .nl-sk, .nl-line > i{ transition:none; } }
 
   .sec-label{ margin:14px 16px 4px; font-size:12px; letter-spacing:1px; color:var(--lav-d); font-weight:700; }
   .q{
@@ -94,10 +106,21 @@
   .pvunits{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
   .pvunits a{ font-size:12.5px; padding:5px 11px; border-radius:999px; background:#f2f5f3; color:#4f5c56; text-decoration:none; }
   .pvunits a.on{ background:#ede4f4; color:#4a4266; font-weight:700; }
-  .pvdays{ margin-top:12px; }
-  .pvdays a{ font-size:14px; padding:7px 14px; }
-  .pvdays a.on{ background:#4a4266; color:#fff; }
-  .pvdays .pvn{ font-size:11px; margin-left:5px; opacity:.75; }
+  .pvacc{ margin-top:12px; display:flex; flex-direction:column; gap:6px; }
+  .pvday{ display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:12px; background:#f2f5f3; color:#2a332f; text-decoration:none; }
+  .pvday .dn{ font-weight:700; font-size:15px; }
+  .pvday .dc{ flex:1; font-size:12px; color:#5c6a64; }
+  .pvday .ar{ font-size:12px; color:#5c6a64; }
+  .pvday.on{ background:#4a4266; color:#fff; border-radius:12px 12px 0 0; }
+  .pvday.on .dc, .pvday.on .ar{ color:#e6e2f2; }
+  .pvlist{ margin-top:-6px; border-radius:0 0 12px 12px; background:#f6f3fa; padding:6px; border:1.5px solid #4a4266; border-top:0; }
+  .pvlist a{ display:flex; align-items:center; gap:10px; padding:10px; border-radius:10px; text-decoration:none; color:#2a332f; font-size:14px; }
+  .pvlist a+a{ margin-top:2px; }
+  .pvlist a .no{ flex:none; width:26px; height:26px; border-radius:50%; background:#fff; color:#5c6a64; font-size:12px; display:flex; align-items:center; justify-content:center; }
+  .pvlist a .tt{ flex:1; min-width:0; }
+  .pvlist a .qn{ flex:none; font-size:12px; color:#5c6a64; }
+  .pvlist a.on{ background:#ede4f4; color:#4a4266; font-weight:700; }
+  .pvlist a.on .no{ background:#4a4266; color:#fff; }
   body:not(.pvhide) .pvok{ outline:3px solid #8db8ad; outline-offset:2px; }
   .choices button.sel{ background:var(--sage-d); border-color:var(--sage-d); color:#fff; font-weight:700; box-shadow:0 2px 6px rgba(127,160,143,.4); }
   .ox{ display:flex; gap:8px; }
@@ -186,7 +209,7 @@
   .qnote:focus{ outline:none; border-color:var(--lav-d); }
 
   .footer{
-    position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px;
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; z-index:30;
     padding:12px 16px 22px; background:linear-gradient(to top,var(--paper) 70%,transparent);
   }
   #submit{
@@ -429,7 +452,7 @@
 
   <div class="progress-wrap">
     <div class="progress-info"><span>답안 작성 현황</span><span><b id="cnt">0</b> / <span id="tot">0</span></span></div>
-    <div class="bar"><i id="barFill"></i></div>
+    <div class="nl" id="nl" aria-hidden="true"><div class="nl-line"><i id="nlFill"></i></div><div class="nl-dots" id="nlDots"></div><img class="nl-sk" id="nlSk" src="assets/sk-fly.png" alt=""><span class="nl-end">끝</span></div>
     <div class="omr" id="omr" aria-label="답안표 — 번호를 누르면 그 문항으로 가요"></div>
   </div>
 
@@ -833,14 +856,17 @@
   // 휴대폰은 주간지 화면에서 같은 탭으로 넘어온다 — 돌아갈 곳(2026-12-02)
   const PV_BACK='https://coke4497-sys.github.io/shueguk-hub/wkly.html';
   // 단원 고르기 = DAY 알약 한 줄 → 그 DAY 의 단원 알약 한 줄(2026-12-02 원장님 "DAY01부터 DAY06까지 보이고 DAY01을 누르고 세부 리스트를 선택")
+  // 단원 고르기 = DAY 줄마다, 고른 DAY 바로 아래에 그 DAY 단원을 펼친다(2026-12-02 원장님 "리스트가 아래에 있어서 1일차인지 불분명")
   function pvUnitNav(units, u){
     const dayOf=x=>{ const l=String(x.label||x.code||''); const i=l.indexOf(' · '); return i>0?l.slice(0,i):l; };
     const restOf=x=>{ const l=String(x.label||x.code||''); const i=l.indexOf(' · '); return i>0?l.slice(i+3):l; };
-    const days=[]; units.forEach((x,i)=>{ const d=dayOf(x); if(!days.some(y=>y.d===d)) days.push({d, i, n:0}); days.find(y=>y.d===d).n++; });
+    const days=[]; units.forEach((x,i)=>{ const d=dayOf(x); let y=days.find(z=>z.d===d); if(!y){ y={d, first:i, list:[]}; days.push(y); } y.list.push({x,i}); });
     const cur=dayOf(units[u]);
-    let h=`<div class="pvunits pvdays">${days.map(y=>`<a href="?preview=local&u=${y.i}" class="${y.d===cur?'on':''}">${escapeHtml(y.d)}<span class="pvn">${y.n}</span></a>`).join('')}</div>`;
-    h+=`<div class="pvunits">${units.map((x,i)=>dayOf(x)===cur?`<a href="?preview=local&u=${i}" class="${i===u?'on':''}">${escapeHtml(restOf(x))}</a>`:'').join('')}</div>`;
-    return h;
+    return `<div class="pvacc">${days.map(y=>{ const open=y.d===cur;
+      const head=`<a class="pvday${open?' on':''}" href="?preview=local&u=${y.first}"><span class="dn">${escapeHtml(y.d)}</span><span class="dc">단원 ${y.list.length}개</span><span class="ar">${open?'▾':'▸'}</span></a>`;
+      if(!open) return head;
+      return head+`<div class="pvlist">${y.list.map(({x,i})=>{ const r=restOf(x), m=r.match(/^(\d+)\s+(.*)$/);
+        return `<a href="?preview=local&u=${i}" class="${i===u?'on':''}"><span class="no">${escapeHtml(m?m[1]:'')}</span><span class="tt">${escapeHtml(m?m[2]:r)}</span><span class="qn">${(x.rows||[]).length}문항</span></a>`; }).join('')}</div>`; }).join('')}</div>`;
   }
   function pvLocalDraw(P){
     if(!P||!P.units||!P.units.length){ showErr('미리볼 문항이 없습니다. 주간지 화면에서 [학생 화면 미리보기]를 다시 눌러 주세요.'); document.getElementById('infoCard').style.display='none'; return; }
@@ -1121,11 +1147,24 @@
     document.getElementById('ask'+q).classList.toggle('has', !!val);
   }
 
+  function nlDraw(total, n){
+    const dots=document.getElementById('nlDots'), sk=document.getElementById('nlSk'), fill=document.getElementById('nlFill');
+    if(!dots) return;
+    const pos=k=> total? (k/total*100):0, step=total>30?10:total>12?5:1;
+    let h='';
+    for(let q=1;q<=total;q++){ const v=picks[q], on=v!=null&&v!=='', es=meta&&meta.items&&meta.items[q]&&meta.items[q].type==='essay';
+      h+=`<i class="${on?'on':''}${es?' es':''}" style="left:${pos(q)}%"></i>`;
+      if(q===1||q===total||q%step===0) h+=`<b style="left:${pos(q)}%">${q}</b>`; }
+    dots.innerHTML=h;
+    fill.style.width=pos(n)+'%';
+    sk.style.left=pos(n)+'%';
+    const done=total&&n>=total; sk.src=done?'assets/sk-proud.png':'assets/sk-fly.png';
+  }
   function updateProgress(){
     const total=meta?meta.count:0;
     const n=Object.keys(picks).length;
     document.getElementById('cnt').textContent=n;
-    document.getElementById('barFill').style.width=(total? n/total*100:0)+'%';
+    nlDraw(total, n);
     for(let q=1;q<=total;q++){ const b=document.getElementById('om'+q); if(!b) continue; const v=picks[q], on=v!=null&&v!=='';
       b.classList.toggle('on', on); b.innerHTML = on && (typeof v==='number' || v==='O' || v==='X') ? q+'<b>'+(typeof v==='number'?CIRC[v-1]:v)+'</b>' : (on?q+'<b>✓</b>':String(q)); }
   }

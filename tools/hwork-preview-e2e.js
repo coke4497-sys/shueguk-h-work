@@ -40,6 +40,8 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   t('칸 채우기 = 품사·성분 풀이', /아기 가 — 명사 · 조사 \/ 주어/.test(R.a[4]) && /웃는다 — 동사 \/ 서술어/.test(R.a[4]), R.a[4]);
   t('정답 버튼 표시(③④·X·기여)', R.ok === 4, R.ok);
   await p.click('#q1 .choices button:nth-child(2)');
+  const NL = await p.evaluate(() => ({ dots: document.querySelectorAll('#nlDots i').length, on: document.querySelectorAll('#nlDots i.on').length, sk: document.getElementById('nlSk').style.left, fill: document.getElementById('nlFill').style.width }));
+  t('답안 작성 현황 수직선 — 눈금 5 · 답한 1 · 슈콩이 20%', NL.dots === 5 && NL.on === 1 && NL.sk === '20%' && NL.fill === '20%', NL);
   t('미리보기에서 답 눌러 보기', await p.$eval('#q1 .choices button:nth-child(2)', e => e.classList.contains('sel')));
   await p.click('#pvtog');
   t('정답 숨기기', await p.$eval('.pvans', e => getComputedStyle(e).display) === 'none' && await p.$eval('#pvtog', e => e.textContent) === '정답 보이기');
@@ -61,8 +63,8 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
     { code: 'wk · DAY02 · 01 시', label: 'DAY02 · 01 시', passages: { 'p1': '<p>지문 본문</p>' }, rows: [{ item: { type: 'ox', ans: 'O' }, html: '<div>문항 일</div>', pid: 'p1', expl: '해설 일' }, { item: { type: 'choice5', ans: '2' }, html: '<div>문항 이</div>', pid: 'p1' }] },
     { code: 'wk · DAY02 · 02 독서', label: 'DAY02 · 02 독서', passages: {}, rows: [{ item: { type: 'text', ans: '기여', btns: ['기여', '단절'] }, html: '<div>문항 삼</div>', pid: '' }] }] })));
   await p3.reload(); await p3.waitForSelector('.pvans');
-  t('출제 전 미리보기 — DAY 알약 1 · 단원 알약 2 · 지문·정답', await p3.$$eval('.pvdays a', x => x.length) === 1 && await p3.$$eval('.pvunits:not(.pvdays) a', x => x.length) === 2 && /^01 시/.test(await p3.textContent('.pvunits:not(.pvdays) a')) && /지문 본문/.test(await p3.textContent('#qwrap')) && await p3.$$eval('.pvans', x => x.length) === 2);
-  await p3.click('.pvunits:not(.pvdays) a:nth-child(2)'); await p3.waitForSelector('.pvans');
+  t('출제 전 미리보기 — DAY 알약 1 · 단원 알약 2 · 지문·정답', await p3.$$eval('.pvday', x => x.length) === 1 && await p3.$$eval('.pvlist a', x => x.length) === 2 && /^01시2문항$/.test(await p3.textContent('.pvlist a')) && /지문 본문/.test(await p3.textContent('#qwrap')) && await p3.$$eval('.pvans', x => x.length) === 2);
+  await p3.click('.pvlist a:nth-of-type(2)'); await p3.waitForSelector('.pvans');
   t('둘째 단원 · 버튼 정답 표시', await p3.$$eval('.pvans', x => x.length) === 1 && await p3.$$eval('.pvok', x => x.length) === 1);
   // 배정하기 목록 링크 — 함수만 떼어 확인
   const as = fs.readFileSync(path.join(ROOT, 'hwork_assign.html'), 'utf8');
