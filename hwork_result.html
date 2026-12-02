@@ -528,7 +528,7 @@ async function resetSub(){
     if(paths.length){ try{ const still=new Set(((await sb('/hwork_reply_files?select=path&path=in.('+paths.map(x=>'"'+x.replace(/"/g,'')+'"').join(',')+')'))||[]).map(f=>f.path)); paths=paths.filter(x=>!still.has(x)); }catch(e){ paths=[]; } }   // 지난 답장 불러오기로 다른 답장이 같은 파일을 쓰면 남긴다
     if(paths.length){ try{ await fetch(SB_STORE+'/object/'+BUCKET,{ method:'DELETE', headers:{ apikey:SB_KEY, 'Content-Type':'application/json' }, body:JSON.stringify({ prefixes:paths }) }); }catch(e){} }
     if(window.shuegukActivity) shuegukActivity('H WORK', '제출 초기화', SUB.name, SUB.code, true);
-    alert(SUB.name+' 학생의 제출을 초기화했습니다. 학생 페이지에서 이 과제가 다시 「아직 안 냄」으로 보여요.');
+    alert(SUB.name+' 학생의 제출을 초기화했습니다. 슈퍼스타 페이지에서 이 과제가 다시 「아직 안 냄」으로 보여요.');
     location.href=$('backList').href;
   }catch(e){ toast('초기화하지 못했어요: '+e.message); }
   finally{ if(b){ b.disabled=false; b.textContent='제출 초기화'; } }
@@ -735,7 +735,7 @@ function rtHtml(){
       h+=`<div class="m"><span class="st ok">리테스트 ${RT.got} / ${RT.total}</span> ${esc(RT.submitted_at)} 제출 · ${still.length?'또 틀림 '+still.join(', ')+'번':'모두 맞힘'}</div>`; }
     else h+=`<div class="m"><span class="st wait">아직 안 풂</span> ${qs.length}문항 · ${qs.join(', ')}번</div><button type="button" class="del" id="rtDel">리테스트 지우기</button>`;
   }else if(!wq.length) h+='<div class="m">틀린 문항이 없어 리테스트를 낼 수 없습니다.</div>';
-  else h+=`<div class="m">틀린 ${wq.length}문항(${wq.join(', ')}번)만 모아 이 학생에게만 다시 풀게 합니다. 학생 페이지 H WORK 목록에 바로 보여요. 별은 주지 않습니다.</div><button type="button" id="rtMake">리테스트 내기</button>`;
+  else h+=`<div class="m">틀린 ${wq.length}문항(${wq.join(', ')}번)만 모아 이 학생에게만 다시 풀게 합니다. 슈퍼스타 페이지 H WORK 목록에 바로 보여요. 별은 주지 않습니다.</div><button type="button" id="rtMake">리테스트 내기</button>`;
   return h+'</section>';
 }
 async function loadRt(){ try{ RT=(await sb('/hwork_retests?select=id,qs,submitted_at,got,total,detail&src_id=eq.'+SUB.id))[0]||null; }catch(e){ RT=false; } }

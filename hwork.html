@@ -638,7 +638,7 @@
       document.getElementById('footer').style.display='none';
       document.querySelector('.progress-wrap').style.display='none';
       const n=document.getElementById('topErr'); n.className='notice'; n.style.display='block';
-      n.textContent='이미 제출한 과제입니다. 학생 페이지의 H WORK 목록에서 다시 열면 결과와 정답지를 볼 수 있어요.';
+      n.textContent='이미 제출한 과제입니다. 슈퍼스타 페이지의 H WORK 목록에서 다시 열면 결과와 정답지를 볼 수 있어요.';
       return;
     }
     if(hw.closed){ showErr('마감된 과제입니다. 선생님께 문의해 주세요.'); document.getElementById('footer').style.display='none'; return; }
@@ -664,7 +664,7 @@
     const row=(k,v,c)=>`<div class="frow"><span class="fk">${k}</span><span class="fv${c?' '+c:''}">${escapeHtml(v||'')}</span></div>`;
     box.innerHTML=row('과제', FX.code, 'code')+row('담당 강사', FX.teacher)
       +(full? row('학교', school)+row('학년', grade)+row('이름', name) : '')
-      +'<div class="fnote">학생 페이지에서 연 배정 과제라 바꿀 수 없습니다. 아래에서 답안만 입력하세요.</div>';
+      +'<div class="fnote">슈퍼스타 페이지에서 연 배정 과제라 바꿀 수 없습니다. 아래에서 답안만 입력하세요.</div>';
   }
 
   function onTeacher(){
@@ -1496,7 +1496,7 @@
       <div class="thr" id="qvThr">${msgs.length?msgs.map(bubble).join(''):'<div class="none">아직 나눈 이야기가 없어요. 궁금한 점을 적어 보세요.</div>'}</div>
       <textarea class="qa-in" id="qvIn" maxlength="1000" placeholder="어디가 헷갈렸는지, 왜 그 답을 골랐는지 적어 주세요."></textarea>
       <button type="button" class="qa-send" id="qvSend" onclick="qaSend(${q})">선생님께 보내기</button>
-      <div class="qa-tip">문항 번호와 내가 고른 답이 함께 전달됩니다. 선생님 답장이 오면 이 화면과 학생 페이지에 표시돼요.</div>`;
+      <div class="qa-tip">문항 번호와 내가 고른 답이 함께 전달됩니다. 선생님 답장이 오면 이 화면과 슈퍼스타 페이지에 표시돼요.</div>`;
     document.getElementById('qv').classList.add('on');
     const t=document.getElementById('qvThr'); t.scrollTop=t.scrollHeight; rfThumbs();
   }
@@ -1651,7 +1651,7 @@
     window.scrollTo(0,0);
   }
   async function initRetest(){
-    if(!RTM.key && !RTM.st){ rtShell('<section><div class="guide">학생 페이지의 H WORK 메뉴에서 [리테스트 풀기]를 눌러 열어 주세요.</div></section>'); return; }
+    if(!RTM.key && !RTM.st){ rtShell('<section><div class="guide">슈퍼스타 페이지의 H WORK 메뉴에서 [리테스트 풀기]를 눌러 열어 주세요.</div></section>'); return; }
     rtShell('<section><div class="guide">불러오는 중…</div></section>');
     let d;
     try{ d=await sbRpc('hwork_retest_open', { p:{ key:RTM.key, student:RTM.st, id:RTM.id } }); }

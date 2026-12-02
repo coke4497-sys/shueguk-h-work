@@ -92,7 +92,7 @@
 <div class="wrap">
   <a class="back" href="https://coke4497-sys.github.io/shueguk-hub/hwork.html">← H WORK 메뉴</a>
   <h1>오답 리테스트 만들기</h1>
-  <p class="lead">과제와 학생을 고르면 학생마다 틀린 문항을 한 장으로 모읍니다. 학생 페이지에 온라인 리테스트로 내거나, 학생용·교사용으로 인쇄할 수 있어요.</p>
+  <p class="lead">과제와 학생을 고르면 학생마다 틀린 문항을 한 장으로 모읍니다. 슈퍼스타 페이지에 온라인 리테스트로 내거나, 학생용·교사용으로 인쇄할 수 있어요.</p>
   <div class="cols">
     <div class="card">
       <h2>1. 과제 고르기 <small id="hwN"></small></h2>
@@ -408,7 +408,7 @@ $('goOn').onclick=async()=>{
   const P=picked().filter(r=>r.parts.length); if(!P.length) return;
   const t=$('tSel').value, title=$('title').value.trim()||autoTitle();
   const n=P.reduce((a,r)=>a+r.parts.length,0);
-  if(!confirm(`「${title}」\n\n학생 ${P.length}명에게 각자 틀린 문항(모두 ${n}문항)으로 리테스트를 냅니다.\n학생 페이지 H WORK 목록에 바로 보이고, 한 번만 풀 수 있어요. 별은 주지 않습니다.\n낼까요?`)) return;
+  if(!confirm(`「${title}」\n\n학생 ${P.length}명에게 각자 틀린 문항(모두 ${n}문항)으로 리테스트를 냅니다.\n슈퍼스타 페이지 H WORK 목록에 바로 보이고, 한 번만 풀 수 있어요. 별은 주지 않습니다.\n낼까요?`)) return;
   const btn=$('goOn'); btn.disabled=true; btn.textContent='내는 중…'; $('msg').className='msg'; $('msg').textContent='';
   try{
     const who=await myName(), rows=[], skip=[];
