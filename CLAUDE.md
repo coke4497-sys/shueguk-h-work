@@ -239,3 +239,6 @@
 - hwork.html `?preview=1&t=선생님&c=과제` = 학생 화면 그대로 + 제출·시간 기록·이 기기 저장 없음(`PV` — footer·이름 칸·방해 금지 상자 숨김, 마감한 과제도 열림). 위 연보라 띠 `#pvband`(정답 숨기기/보이기 `pvToggle`). 정답은 허브 개인 로그인 신분(`pvTok`)으로 `hwork_homeworks` data.items 의 ans(문항 은행은 gbank_items ans·answer·good·bad, 교재는 hwork_src_items expl·wrong)를 읽어 문항마다 `.pvans`(5지 '③, ④ (둘 다 정답)'·'모두 정답'·서술형 '예시 답'·칸 채우기는 어절마다 품사·성분 풀이 `pvGridHtml`) + 정답 버튼 테두리 `.pvok`. 로그인이 없으면 로그인 안내만. 입구 = 배정하기 과제 목록 줄마다 연보라 [미리보기](새 탭).
 - `?preview=local` = **출제 전** 미리보기 — 허브 wkly.html [학생 화면 미리보기]/DAY [미리보기]가 출제와 같은 `dayUnits`로 만든 단원 문항(학생 화면 모양 + 정답·해설)을 이 기기 localStorage `hw_preview_v1`에 담아 연다(같은 github.io 출처). 위 단원 알약 `.pvunits`(`&u=번호`). DB 를 읽지도 쓰지도 않는다.
 - 검증: `NODE_PATH=$(npm root -g) LC_ALL=C.UTF-8 node tools/hwork-preview-e2e.js`(16건) + 허브 wkly-e2e(미리보기 5건).
+
+## GitHub Pages 배포가 멈추면 (2026-12-02)
+- #111 머지 뒤 'pages build and deployment'가 ghcr.io 에서 배포 도구를 받다 실패했고(Docker pull EOF — GitHub 쪽 일시 오류), 실패한 작업 다시 돌리기는 queued 에서 움직이지 않았다(취소도 409). 문법 저장소 9/13 과 같은 일 — 기다리지 말고 **새 커밋을 main 에 올려 배포를 새로 시작**한다. 상태는 `gh api repos/coke4497-sys/shueguk-h-work/actions/runs?per_page=1`로 본다.
