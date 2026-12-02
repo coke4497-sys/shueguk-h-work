@@ -234,3 +234,8 @@
 ## 배정하기 과제 목록 — 묶음별 접기 (2026-12-03 원장님 "목록을 찾기가 어렵네요")
 - hwork_assign.html '과제 선택' 목록을 묶음(`groupOf` — SHUEGUK REAL 은 권, Shuefit 문법은 단원(중세 국어 = 국어사, 앞 '[1125]' 날짜 무시), 그 밖은 첫 ' · ' 앞: Shuefit 독서·문학 지문·주간지 호·지필 워크북·모의 기말)으로 접어 보인다. 최근에 낸 묶음이 위, 처음엔 모두 접힘(고른 과제가 있거나 찾는 중이면 펼침, 펼친 묶음은 `GOPEN`에 기억). 묶음 머리 체크 = 그 묶음 모두 선택, 'n개 선택 · m개'. 과제가 하나뿐인 묶음은 맨 아래 '그 밖의 과제'로 모은다. 묶음 안 줄은 묶음 이름을 뗀 나머지만(전체 이름은 title).
 - 검증: `NODE_PATH=$(npm root -g) LC_ALL=C.UTF-8 node tools/assign-groups-e2e.js [과제목록.json] [캡처 폴더]`(9건).
+
+## 선생님 미리보기 — 정답 표시 (2026-12-02 원장님 "아직 배정하지 않지만 미리 보고싶으면요?" → "정답도 보이게")
+- hwork.html `?preview=1&t=선생님&c=과제` = 학생 화면 그대로 + 제출·시간 기록·이 기기 저장 없음(`PV` — footer·이름 칸·방해 금지 상자 숨김, 마감한 과제도 열림). 위 연보라 띠 `#pvband`(정답 숨기기/보이기 `pvToggle`). 정답은 허브 개인 로그인 신분(`pvTok`)으로 `hwork_homeworks` data.items 의 ans(문항 은행은 gbank_items ans·answer·good·bad, 교재는 hwork_src_items expl·wrong)를 읽어 문항마다 `.pvans`(5지 '③, ④ (둘 다 정답)'·'모두 정답'·서술형 '예시 답'·칸 채우기는 어절마다 품사·성분 풀이 `pvGridHtml`) + 정답 버튼 테두리 `.pvok`. 로그인이 없으면 로그인 안내만. 입구 = 배정하기 과제 목록 줄마다 연보라 [미리보기](새 탭).
+- `?preview=local` = **출제 전** 미리보기 — 허브 wkly.html [학생 화면 미리보기]/DAY [미리보기]가 출제와 같은 `dayUnits`로 만든 단원 문항(학생 화면 모양 + 정답·해설)을 이 기기 localStorage `hw_preview_v1`에 담아 연다(같은 github.io 출처). 위 단원 알약 `.pvunits`(`&u=번호`). DB 를 읽지도 쓰지도 않는다.
+- 검증: `NODE_PATH=$(npm root -g) LC_ALL=C.UTF-8 node tools/hwork-preview-e2e.js`(16건) + 허브 wkly-e2e(미리보기 5건).
