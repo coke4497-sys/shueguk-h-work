@@ -61,8 +61,8 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
     { code: 'wk · DAY02 · 01 시', label: 'DAY02 · 01 시', passages: { 'p1': '<p>지문 본문</p>' }, rows: [{ item: { type: 'ox', ans: 'O' }, html: '<div>문항 일</div>', pid: 'p1', expl: '해설 일' }, { item: { type: 'choice5', ans: '2' }, html: '<div>문항 이</div>', pid: 'p1' }] },
     { code: 'wk · DAY02 · 02 독서', label: 'DAY02 · 02 독서', passages: {}, rows: [{ item: { type: 'text', ans: '기여', btns: ['기여', '단절'] }, html: '<div>문항 삼</div>', pid: '' }] }] })));
   await p3.reload(); await p3.waitForSelector('.pvans');
-  t('출제 전 미리보기 — 단원 알약·지문·정답', await p3.$$eval('.pvunits a', x => x.length) === 2 && /지문 본문/.test(await p3.textContent('#qwrap')) && await p3.$$eval('.pvans', x => x.length) === 2);
-  await p3.click('.pvunits a:nth-child(2)'); await p3.waitForSelector('.pvans');
+  t('출제 전 미리보기 — DAY 알약 1 · 단원 알약 2 · 지문·정답', await p3.$$eval('.pvdays a', x => x.length) === 1 && await p3.$$eval('.pvunits:not(.pvdays) a', x => x.length) === 2 && /^01 시/.test(await p3.textContent('.pvunits:not(.pvdays) a')) && /지문 본문/.test(await p3.textContent('#qwrap')) && await p3.$$eval('.pvans', x => x.length) === 2);
+  await p3.click('.pvunits:not(.pvdays) a:nth-child(2)'); await p3.waitForSelector('.pvans');
   t('둘째 단원 · 버튼 정답 표시', await p3.$$eval('.pvans', x => x.length) === 1 && await p3.$$eval('.pvok', x => x.length) === 1);
   // 배정하기 목록 링크 — 함수만 떼어 확인
   const as = fs.readFileSync(path.join(ROOT, 'hwork_assign.html'), 'utf8');
