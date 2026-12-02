@@ -62,7 +62,7 @@
   .bar{ height:7px; background:var(--line); border-radius:99px; overflow:hidden; }
   .bar > i{ display:block; height:100%; width:0; background:linear-gradient(90deg,var(--sage),var(--lav)); transition:width .3s; }
   /* 답안 작성 현황 = 슈콩이가 날아가는 수직선(2026-12-02 원장님) — 문항마다 눈금, 답한 문항은 채움, 슈콩이는 답한 수만큼 */
-  .nl{ position:relative; height:58px; margin:2px 14px 0 10px; }
+  .nl{ position:relative; height:58px; margin:2px 34px 0 16px; }
   .nl-line{ position:absolute; left:0; right:0; top:38px; height:4px; border-radius:99px; background:var(--line); }
   .nl-line > i{ display:block; height:100%; width:0; border-radius:99px; background:var(--lav); transition:width .4s; }
   .nl-dots{ position:absolute; left:0; right:0; top:0; height:100%; }
@@ -71,7 +71,7 @@
   .nl-dots i.es{ border-style:dashed; }
   .nl-dots b{ position:absolute; top:46px; transform:translateX(-50%); font-size:10px; font-weight:400; color:var(--muted); font-family:'Gowun Dodum',sans-serif; }
   .nl-sk{ position:absolute; top:0; width:38px; height:38px; margin-left:-19px; transition:left .45s cubic-bezier(.3,1.4,.6,1); pointer-events:none; }
-  .nl-end{ position:absolute; right:-14px; top:31px; font-size:10px; padding:2px 5px; border-radius:99px; background:#ede4f4; color:#4a4266; }
+  .nl-end{ position:absolute; right:-32px; top:31px; font-size:10px; padding:2px 5px; border-radius:99px; background:#ede4f4; color:#4a4266; }
   @media (prefers-reduced-motion: reduce){ .nl-sk, .nl-line > i{ transition:none; } }
 
   .sec-label{ margin:14px 16px 4px; font-size:12px; letter-spacing:1px; color:var(--lav-d); font-weight:700; }
@@ -110,7 +110,7 @@
   .pvday{ display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:12px; background:#f2f5f3; color:#2a332f; text-decoration:none; }
   .pvday .dn{ font-weight:700; font-size:15px; }
   .pvday .dc{ flex:1; font-size:12px; color:#5c6a64; }
-  .pvday .ar{ font-size:12px; color:#5c6a64; }
+  .pvday .ar{ font-size:16px; color:#5c6a64; }
   .pvday.on{ background:#4a4266; color:#fff; border-radius:12px 12px 0 0; }
   .pvday.on .dc, .pvday.on .ar{ color:#e6e2f2; }
   .pvlist{ margin-top:-6px; border-radius:0 0 12px 12px; background:#f6f3fa; padding:6px; border:1.5px solid #4a4266; border-top:0; }
