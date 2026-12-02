@@ -80,6 +80,21 @@
     -webkit-tap-highlight-color:transparent; touch-action:manipulation;
   }
   .choices button:active{ transform:scale(.94); }
+  .pvband{ position:sticky; top:0; z-index:30; display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#ede4f4; color:#4a4266; border-radius:14px; padding:10px 14px; margin:0 0 12px; font-size:13.5px; line-height:1.5; box-shadow:0 2px 8px rgba(74,66,102,.12); }
+  .pvband b{ font-family:'Do Hyeon',sans-serif; font-weight:400; font-size:16px; }
+  .pvband button{ margin-left:auto; border:0; border-radius:999px; background:#4a4266; color:#fff; font-family:inherit; font-size:13px; padding:6px 14px; cursor:pointer; }
+  .pvans{ margin-top:10px; background:#f4f9f7; border:1px solid #c3dcd5; border-radius:12px; padding:9px 12px; font-size:14px; line-height:1.6; color:#24443d; }
+  .pvans .k{ font-family:'Do Hyeon',sans-serif; font-size:13px; color:#3d675d; margin-right:6px; }
+  .pvans .a{ font-weight:700; }
+  .pvans .g{ display:block; font-size:13px; color:#3d675d; }
+  .pvans details{ margin-top:4px; font-size:13px; color:#4f5c56; }
+  .pvans details summary{ cursor:pointer; color:#5a4a6a; }
+  .pvans details div{ margin-top:4px; }
+  .pvhide .pvans{ display:none; }
+  .pvunits{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .pvunits a{ font-size:12.5px; padding:5px 11px; border-radius:999px; background:#f2f5f3; color:#4f5c56; text-decoration:none; }
+  .pvunits a.on{ background:#ede4f4; color:#4a4266; font-weight:700; }
+  body:not(.pvhide) .pvok{ outline:3px solid #8db8ad; outline-offset:2px; }
   .choices button.sel{ background:var(--sage-d); border-color:var(--sage-d); color:#fff; font-weight:700; box-shadow:0 2px 6px rgba(127,160,143,.4); }
   .ox{ display:flex; gap:8px; }
   .ox button{
@@ -479,6 +494,11 @@
              next:(q.get('nx')||'').split('\n').map(x=>{ const i=x.indexOf('\t'); return i<0?null:{ t:x.slice(0,i).trim(), c:x.slice(i+1).trim() }; })
                   .filter(x=>x&&x.c&&x.c!==c) };
   })();
+  /* 선생님 미리보기 (2026-12-02 원장님 "아직 배정하지 않지만 미리 보고 싶으면" → "정답도 보이게") —
+   * 배정하기 목록의 [학생 화면 미리보기]가 ?c=&t=&preview=1 로 연다. 학생과 같은 화면이되 제출·시간 기록·이 기기 저장은 하지 않고,
+   * 허브 개인 로그인 신분으로 과제 정답(hwork_homeworks)·문항 은행/교재 해설을 읽어 문항마다 보여 준다. 마감한 과제도 열린다. */
+  const PVL = new URLSearchParams(location.search).get('preview')==='local';   // 주간지 등 출제 전 미리보기 — 문항을 이 기기 localStorage(hw_preview_v1)로 받음
+  const PV = PVL || !!(FX && new URLSearchParams(location.search).get('preview')==='1');
   let meta=null;     // 선택된 H WORK 메타(정답 없음)
   let QS=null;       // 문항 은행 과제의 문제 화면 {items:{q:{html,pid,src}}, passages:{pid:html}} (067 hwork_qs)
   const CIRC='①②③④⑤';
@@ -600,6 +620,7 @@
     }
     FX.teacher=hw.teacher;
     optOnly('teacherSel', hw.teacher); optOnly('codeSel', hw.code);
+    if(PV){ pvStart(hw); return; }
     const gSel=document.getElementById('gradeSel');
     if(FX.grade && [...gSel.options].some(o=>o.value===FX.grade)){ gSel.value=FX.grade; gSel.disabled=true; }
     if(FX.name){ const n=document.getElementById('name'); n.value=FX.name; n.readOnly=true; }
@@ -687,7 +708,7 @@
       catch(e){ console.warn('수파베이스 문항 조회 실패 — 기존 백엔드로 폴백', e);
         json=await fetchJSON(API_URL+'?action=meta&teacher='+encodeURIComponent(teacher)+'&code='+encodeURIComponent(code)); }
       if(!json.ok){ showErr('H WORK을 불러오지 못했습니다: '+(json.error||'')); return; }
-      if(json.meta && json.meta.closed){ showErr('마감된 과제입니다 (마감 '+json.meta.due+'). 선생님께 문의해 주세요.'); return; }
+      if(json.meta && json.meta.closed && !PV){ showErr('마감된 과제입니다 (마감 '+json.meta.due+'). 선생님께 문의해 주세요.'); return; }
       meta=json.meta;
       QS=null;
       if(meta.bank){   // 문항 은행 과제 — 문제를 화면에 띄운다(정답·해설은 오지 않음)
@@ -697,6 +718,7 @@
       fillSchools(meta.schools||[]);
       if(FX) lockSchool();
       buildQuiz(meta);
+      if(PV) pvAfterBuild();
     }catch(err){ showErr('서버 연결 실패: '+err); }
   }
 
@@ -713,6 +735,120 @@
     document.getElementById('schoolOther').style.display = (v==='__OTHER__')?'block':'none';
   }
 
+  /* ── 선생님 미리보기 ── */
+  function pvStart(hw){
+    document.querySelector('.title-bar').textContent='선생님 미리보기';
+    document.getElementById('pickBox').style.display='none';
+    const box=document.getElementById('fixedBox'); box.style.display='block';
+    box.innerHTML=`<div class="frow"><span class="fk">과제</span><span class="fv code">${escapeHtml(hw.code)}</span></div>`
+      +`<div class="frow"><span class="fk">출제 선생님</span><span class="fv">${escapeHtml(hw.teacher)}</span></div>`
+      +`<div class="fnote">학생에게 보이는 화면 그대로입니다. 제출되지 않고 아무것도 기록되지 않습니다.${hw.closed?' (마감한 과제)':''}</div>`;
+    document.getElementById('footer').style.display='none';
+    onCode();
+  }
+  function pvTok(){
+    const LS='shueguk_teacher_session_v2'; let s=null;
+    try{ s=JSON.parse(localStorage.getItem(LS)||'null'); }catch(e){}
+    if(!s||!s.access_token) return Promise.resolve('');
+    if(Number(s.expires_at||0)>Date.now()/1000+90 || !s.refresh_token) return Promise.resolve(s.access_token);
+    return fetch('https://bangdbhqpphqqdwcledg.supabase.co/auth/v1/token?grant_type=refresh_token',{ method:'POST', headers:{ apikey:SB_KEY, 'Content-Type':'application/json' }, body:JSON.stringify({ refresh_token:s.refresh_token }) })
+      .then(r=>r.json()).then(d=>{ if(!d||!d.access_token) return '';
+        try{ localStorage.setItem(LS, JSON.stringify({ access_token:d.access_token, refresh_token:d.refresh_token, expires_at:Number(d.expires_at||(Date.now()/1000+Number(d.expires_in||3600))), user:d.user||s.user||null })); }catch(e){}
+        return d.access_token; }).catch(()=>'');
+  }
+  async function pvGet(tok, path){
+    const r=await fetch(SB_REST+path,{ headers:{ apikey:SB_KEY, Authorization:'Bearer '+tok } });
+    if(!r.ok) throw new Error(r.status); return r.json();
+  }
+  function pvLines(t){ return String(t||'').split(/(?=[①②③④⑤])/).map(x=>x.trim()).filter(Boolean); }
+  function pvAnsText(q, a){
+    const it=(meta.items&&meta.items[q])||{}, t=it.type||'choice5';
+    if(a==null||a==='') return '';
+    if(String(a).trim()==='*') return '모두 정답 (오류 문항)';
+    if(t==='choice5') return String(a).split(/[,\s]+/).filter(Boolean).map(x=>CIRC[Number(x)-1]||x).join(', ')+(/,/.test(String(a))?' (둘 다 정답)':'');
+    return String(a);
+  }
+  function pvGridHtml(it, a){
+    const g=it.grid, P={}, S={}; (g.P||[]).forEach(x=>P[x[0]]=x[1]); (g.S||[]).forEach(x=>S[x[0]]=x[1]);
+    const v=gridVals(g, a); let k=0;
+    return (g.lines||[]).map(L=>L.map(e=>{ const ps=(e.w||[]).map(()=>v[k++]); const se=e.e?v[k++]:'';
+      return `<span class="g">${escapeHtml((e.w||[]).join(' '))} — ${ps.map(x=>escapeHtml(P[x]||x||'?')).join(' · ')}${e.e?' / '+escapeHtml(S[se]||se||'?'):''}</span>`; }).join('')).join('');
+  }
+  function pvMark(q, a){   // 정답 버튼에 테두리
+    const it=(meta.items&&meta.items[q])||{}, t=it.type||'choice5', el=document.getElementById('q'+q); if(!el||a==null) return;
+    const A=String(a).trim(); if(A==='*') return;
+    if(t==='choice5') A.split(/[,\s]+/).forEach(x=>{ const b=el.querySelectorAll('.choices button')[Number(x)-1]; if(b) b.classList.add('pvok'); });
+    else if(t==='ox') el.querySelectorAll('.ox button').forEach(b=>{ if(b.textContent.trim().charAt(0)===A.toUpperCase()) b.classList.add('pvok'); });
+    else if(btnItem(q) && !btnItem(q).grid) el.querySelectorAll('.lbtns button').forEach(b=>{ if(b.textContent.trim()===A) b.classList.add('pvok'); });
+  }
+  function pvBand(){
+    const b=document.getElementById('dndBox'); if(b) b.style.display='none';
+    const w=document.getElementById('qwrap'); if(w) w.style.display='';
+    const band=document.createElement('div'); band.className='pvband'; band.id='pvband';
+    band.innerHTML='<span><b>선생님 미리보기</b> · 제출되지 않습니다. <span id="pvmsg">정답을 불러오는 중…</span></span><button type="button" id="pvtog" onclick="pvToggle()">정답 숨기기</button>';
+    const quiz=document.getElementById('quiz'); quiz.insertBefore(band, quiz.firstChild);
+  }
+  function pvFill(ANS, EX){
+    let n=0;
+    for(let q=1;q<=meta.count;q++){
+      const el=document.getElementById('q'+q); if(!el) continue;
+      const it=(meta.items&&meta.items[q])||{}, a=ANS[q];
+      if(a==null&&!EX[q]) continue;
+      const box=document.createElement('div'); box.className='pvans';
+      let html=`<span class="k">${it.type==='essay'?'예시 답':'정답'}</span>`;
+      html+= (it.grid && a && String(a).trim()!=='*') ? pvGridHtml(it, a) : `<span class="a">${escapeHtml(pvAnsText(q,a)||'(정답 없음)')}</span>`;
+      if(EX[q]) html+=`<details><summary>해설 보기</summary>${EX[q]}</details>`;
+      box.innerHTML=html; el.appendChild(box); pvMark(q, a); n++;
+    }
+    document.getElementById('pvmsg').textContent=n?`문항 ${n}개에 정답을 표시했습니다.`:'저장된 정답이 없습니다.';
+  }
+  /* 출제 전 미리보기 — wkly.html 이 단원별 문항(학생 화면과 같은 모양 + 정답·해설)을 localStorage 에 담아 연다 */
+  function pvLocal(){
+    let P=null; try{ P=JSON.parse(localStorage.getItem('hw_preview_v1')||'null'); }catch(e){}
+    document.querySelector('.title-bar').textContent='선생님 미리보기 (출제 전)';
+    document.getElementById('footer').style.display='none';
+    if(!P||!P.units||!P.units.length){ showErr('미리볼 문항이 없습니다. 주간지 화면에서 [학생 화면 미리보기]를 다시 눌러 주세요.'); document.getElementById('infoCard').style.display='none'; return; }
+    let u=Number(new URLSearchParams(location.search).get('u')||0); if(!(u>=0&&u<P.units.length)) u=0;
+    const U=P.units[u];
+    document.getElementById('pickBox').style.display='none';
+    const box=document.getElementById('fixedBox'); box.style.display='block';
+    box.innerHTML=`<div class="frow"><span class="fk">과제</span><span class="fv code">${escapeHtml(U.code)}</span></div>`
+      +`<div class="frow"><span class="fk">출제 선생님</span><span class="fv">${escapeHtml(P.teacher||'')}</span></div>`
+      +`<div class="fnote">아직 H WORK로 내지 않은 과제를 학생 화면 그대로 보여 줍니다. 제출되지 않고 아무것도 기록되지 않습니다.</div>`
+      +(P.units.length>1?`<div class="pvunits">${P.units.map((x,i)=>`<a href="?preview=local&u=${i}" class="${i===u?'on':''}">${escapeHtml(x.label||x.code)}</a>`).join('')}</div>`:'');
+    const items={}, ANS={}, EX={}; QS={ style:'real', items:{}, passages:U.passages||{} };
+    U.rows.forEach((x,i)=>{ const n=i+1, it=Object.assign({}, x.item); ANS[n]=it.ans; delete it.ans; items[n]=it;
+      QS.items[n]={ html:x.html, pid:x.pid||'' }; if(x.expl) EX[n]=`<div>${escapeHtml(x.expl)}</div>`; });
+    meta={ teacher:P.teacher||'', code:U.code, count:U.rows.length, items, schools:[] };
+    buildQuiz(meta); pvBand(); pvFill(ANS, EX);
+  }
+  async function pvAfterBuild(){
+    pvBand();
+    const tok=await pvTok();
+    const msg=document.getElementById('pvmsg');
+    if(!tok){ msg.innerHTML='정답은 허브에 로그인해야 보입니다. <a href="https://coke4497-sys.github.io/shueguk-hub/login.html?next='+encodeURIComponent(location.href)+'">로그인</a>'; return; }
+    try{
+      const enc=encodeURIComponent, t=meta.teacher||FX.teacher, c=meta.code||FX.code;
+      const r=await pvGet(tok, '/hwork_homeworks?select=data&teacher=eq.'+enc(t)+'&code=eq.'+enc(c)+'&limit=1');
+      const d=(r[0]&&r[0].data)||{}, ANS={}, EX={};
+      Object.keys(d.items||{}).forEach(n=>{ const a=d.items[n]&&d.items[n].ans; if(a!=null&&a!=='') ANS[n]=Array.isArray(a)?a.join(', '):String(a); });
+      if(d.bank && typeof d.bank==='object'){
+        const ids=[...new Set(Object.values(d.bank))].filter(x=>x!=null);
+        if(ids.length){ let g=[]; try{ g=await pvGet(tok,'/gbank_items?select=id,ans,qtype,answer,good,bad&id=in.('+ids.join(',')+')'); }catch(e){ g=await pvGet(tok,'/gbank_items?select=id,ans,good,bad&id=in.('+ids.join(',')+')'); }
+          const by={}; g.forEach(x=>by[x.id]=x);
+          Object.keys(d.bank).forEach(n=>{ const x=by[d.bank[n]]; if(!x) return; if(ANS[n]==null) ANS[n]=x.answer||String(x.ans);
+            if(x.good||(x.bad&&x.bad.length)) EX[n]=(x.good?`<div>${x.good}</div>`:'')+(Array.isArray(x.bad)?x.bad:[]).map(v=>`<div>${v}</div>`).join(''); }); }
+      }else{
+        let rows=[]; try{ rows=await pvGet(tok,'/hwork_src_items?select=no,expl,wrong&code=eq.'+enc(c)); }catch(e){}
+        rows.forEach(x=>{ if(x.expl||x.wrong) EX[x.no]=(x.expl?`<div>${escapeHtml(x.expl)}</div>`:'')+pvLines(x.wrong).map(v=>`<div>${escapeHtml(v)}</div>`).join(''); });
+      }
+      pvFill(ANS, EX);
+    }catch(e){ msg.textContent='정답을 불러오지 못했습니다. 허브에 다시 로그인해 주세요.'; }
+  }
+  function pvToggle(){
+    const h=document.body.classList.toggle('pvhide');
+    document.getElementById('pvtog').textContent=h?'정답 보이기':'정답 숨기기';
+  }
   function buildQuiz(meta){
     const quiz=document.getElementById('quiz');
     quiz.innerHTML='';
@@ -1572,7 +1708,8 @@
   }
 
   if(RTM) initRetest();
-  else { drawResume(); init(); }
+  else if(PVL) pvLocal();
+  else { if(!PV) drawResume(); init(); }
 </script>
 <script src="https://coke4497-sys.github.io/shueguk-report/me-back.js"></script>
 <script src="oh.js"></script>

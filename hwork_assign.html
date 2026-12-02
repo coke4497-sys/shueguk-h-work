@@ -64,6 +64,9 @@
   .codelist label.ci.on{background:#E9F0EE;}
   .codelist label.ci input{margin-top:3px;width:16px;height:16px;accent-color:var(--accent);flex:none;}
   .codelist label.ci .dz{margin-left:auto;color:#8B928C;font-size:12px;flex:none;}
+  .codelist label.ci a.pv{flex:none;margin-left:8px;font-size:12px;color:#5A4A6A;background:#EDE4F4;border-radius:999px;padding:2px 10px;text-decoration:none;white-space:nowrap;}
+  .codelist label.ci .dz+a.pv{margin-left:8px;}
+  .codelist label.ci span+a.pv{margin-left:auto;}
   .codelist .empty{padding:14px;color:#8B928C;font-size:13px;text-align:center;}
   /* 묶음별 접기 (2026-12-03 원장님 "목록을 찾기가 어렵네요") */
   .codelist details.cg{border-bottom:1px solid var(--line-soft);}
@@ -431,7 +434,8 @@
           var h = dueOf(c), on = !!PICKED[c];
           var dz = h && h.due ? ('<span class="dz">'+(h.closed?'마감 ':'~')+esc(fmtDue(h.due))+'</span>') : '';
           var t = c.indexOf(g)===0 && c.length>g.length ? c.slice(g.length).replace(/^\s*·\s*/,'') : c;
-          return '<label class="ci'+(on?' on':'')+'" title="'+esc(c)+'"><input type="checkbox" value="'+esc(c)+'"'+(on?' checked':'')+'><span>'+esc(t)+'</span>'+dz+'</label>';
+          var pv = 'hwork.html?preview=1&t='+encodeURIComponent(document.getElementById('teacherSel').value)+'&c='+encodeURIComponent(c);
+          return '<label class="ci'+(on?' on':'')+'" title="'+esc(c)+'"><input type="checkbox" value="'+esc(c)+'"'+(on?' checked':'')+'><span>'+esc(t)+'</span>'+dz+'<a class="pv" href="'+esc(pv)+'" target="_blank" rel="noopener" title="학생 화면 미리보기 · 정답 표시 · 기록되지 않음">미리보기</a></label>';
         }).join('') + '</details>';
     }).join('');
     countCodes();
