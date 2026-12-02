@@ -807,6 +807,25 @@
     let P=null; try{ P=JSON.parse(localStorage.getItem('hw_preview_v1')||'null'); }catch(e){}
     document.querySelector('.title-bar').textContent='선생님 미리보기 (출제 전)';
     document.getElementById('footer').style.display='none';
+    // 주간지 화면이 주소(s=시각)를 먼저 열고 문항은 뒤에 담는다 — 그 시각의 문항이 올 때까지 기다린다(최대 3분)
+    const S=Number(new URLSearchParams(location.search).get('s')||0);
+    if(S && !(P && Number(P.at)===S)){
+      const n=document.getElementById('topErr'); n.className='notice'; n.style.display='block';
+      n.textContent='미리보기를 만드는 중입니다… 주간지 화면에서 문항을 모으고 있어요. 단원이 많으면 30초쯤 걸립니다.';
+      document.getElementById('infoCard').style.display='none';
+      const t0=Date.now(), iv=setInterval(()=>{
+        let Q=null; try{ Q=JSON.parse(localStorage.getItem('hw_preview_v1')||'null'); }catch(e){}
+        if(Q && Number(Q.at)===S){ clearInterval(iv); n.style.display='none'; document.getElementById('infoCard').style.display='';
+          if(Q.error){ showErr('미리보기를 만들지 못했습니다. ('+Q.error+')'); document.getElementById('infoCard').style.display='none'; return; }
+          pvLocalDraw(Q); return; }
+        if(Date.now()-t0>180000){ clearInterval(iv); n.className='notice bad';
+          n.textContent='미리보기 문항이 오지 않았습니다. 주간지 화면의 안내 줄에 있는 [미리보기 열기]를 눌러 주세요.'; }
+      }, 700);
+      return;
+    }
+    pvLocalDraw(P);
+  }
+  function pvLocalDraw(P){
     if(!P||!P.units||!P.units.length){ showErr('미리볼 문항이 없습니다. 주간지 화면에서 [학생 화면 미리보기]를 다시 눌러 주세요.'); document.getElementById('infoCard').style.display='none'; return; }
     let u=Number(new URLSearchParams(location.search).get('u')||0); if(!(u>=0&&u<P.units.length)) u=0;
     const U=P.units[u];
