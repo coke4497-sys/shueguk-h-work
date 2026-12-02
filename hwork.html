@@ -825,6 +825,8 @@
     }
     pvLocalDraw(P);
   }
+  // 휴대폰은 주간지 화면에서 같은 탭으로 넘어온다 — 돌아갈 곳(2026-12-02)
+  const PV_BACK='https://coke4497-sys.github.io/shueguk-hub/wkly.html';
   function pvLocalDraw(P){
     if(!P||!P.units||!P.units.length){ showErr('미리볼 문항이 없습니다. 주간지 화면에서 [학생 화면 미리보기]를 다시 눌러 주세요.'); document.getElementById('infoCard').style.display='none'; return; }
     let u=Number(new URLSearchParams(location.search).get('u')||0); if(!(u>=0&&u<P.units.length)) u=0;
@@ -834,6 +836,7 @@
     box.innerHTML=`<div class="frow"><span class="fk">과제</span><span class="fv code">${escapeHtml(U.code)}</span></div>`
       +`<div class="frow"><span class="fk">출제 선생님</span><span class="fv">${escapeHtml(P.teacher||'')}</span></div>`
       +`<div class="fnote">아직 H WORK로 내지 않은 과제를 학생 화면 그대로 보여 줍니다. 제출되지 않고 아무것도 기록되지 않습니다.</div>`
+      +`<div class="fnote"><a id="pvback" href="${PV_BACK}">← 주간지 화면으로 돌아가기</a></div>`
       +(P.units.length>1?`<div class="pvunits">${P.units.map((x,i)=>`<a href="?preview=local&u=${i}" class="${i===u?'on':''}">${escapeHtml(x.label||x.code)}</a>`).join('')}</div>`:'');
     const items={}, ANS={}, EX={}; QS={ style:'real', items:{}, passages:U.passages||{} };
     U.rows.forEach((x,i)=>{ const n=i+1, it=Object.assign({}, x.item); ANS[n]=it.ans; delete it.ans; items[n]=it;
