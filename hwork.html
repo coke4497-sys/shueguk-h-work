@@ -132,6 +132,28 @@
   .omr button b{ display:block; font-size:13px; color:#fff; font-family:'Gowun Batang',serif; }
   .omr button.on{ background:var(--sage-d); border-color:var(--sage-d); color:#e8f1ec; }
   .omr button.essay{ border-style:dashed; }
+  /* 버튼으로 답 고르기 (2026-12-02 원장님 "어휘 문법은 간단히 버튼을 눌러 해결") — 단답(text) 문항에 btns(고를 말) · grid(품사·문장 성분 칸) */
+  #qwrap .gq .gg{ display:none; }   /* 문제 글의 빈 칸 표 대신 아래 버튼 칸으로 채운다 */
+  .lbtns{ display:flex; flex-wrap:wrap; gap:7px; }
+  .lbtns button{ flex:1 1 auto; width:auto; min-height:44px; padding:6px 14px; border:1.5px solid var(--line); background:#fff; border-radius:12px;
+    font-size:16px; color:#4f5a55; font-family:'Gowun Dodum',sans-serif; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  .lbtns button.sel{ background:var(--sage-d); border-color:var(--sage-d); color:#fff; font-weight:700; }
+  .gg{ display:flex; flex-direction:column; gap:10px; }
+  .gg .gl{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:flex-start; }
+  .gg .ej{ display:flex; flex-direction:column; align-items:stretch; gap:3px; }
+  .gg .ws{ display:flex; gap:2px; }
+  .gg .wd{ display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .gg .wt{ font-family:'Gowun Batang',serif; font-size:17px; color:#2a332f; padding:0 2px; }
+  .gg .gc{ min-width:34px; height:34px; border:1.5px dashed #b9cfc4; background:#f4faf7; border-radius:8px; font-size:15px; color:#3d675d;
+    font-family:'Gowun Dodum',sans-serif; cursor:pointer; padding:0 4px; -webkit-tap-highlight-color:transparent; }
+  .gg .gc.s{ border-color:#cbbfe0; background:#f6f2fb; color:#5a4a6a; width:100%; }
+  .gg .gc.f{ border-style:solid; font-weight:700; }
+  .gg .gc.cur{ outline:2.5px solid var(--lav-d); outline-offset:1px; }
+  .gpal{ margin-top:10px; }
+  .gpal .gpl{ font-size:12px; color:var(--muted); margin-bottom:5px; }
+  .gpal .lbtns button{ flex:0 0 auto; min-width:52px; font-size:15px; padding:4px 10px; }
+  .gpal .lbtns button small{ display:block; font-size:10.5px; color:#8a938e; }
+  .gpal .lbtns button.sel small{ color:#e8f1ec; }
   .tans{ width:100%; padding:11px 13px; border:1.5px solid var(--line); border-radius:10px;
     font-size:16px; font-family:inherit; background:#fafafb; }
   .tans:focus{ outline:none; border-color:var(--lav); background:#fff; }
@@ -761,6 +783,7 @@
       const t=(meta.items[q]&&meta.items[q].type)||'choice5';
       if(t==='choice5'){ const btn=box.querySelectorAll('.choices button')[Number(v)-1]; if(btn && !btn.classList.contains('sel')) pickChoice(Number(q), Number(v), btn); }
       else if(t==='ox'){ const btn=[...box.querySelectorAll('.ox button')].find(b=>b.textContent.trim().charAt(0)===v); if(btn && !btn.classList.contains('sel')) pickOX(Number(q), v, btn); }
+      else if(btnItem(q)){ btnFill('p', Number(q), v); btnPickMain(Number(q), v); }
       else { const el=box.querySelector('textarea.eans, input.tans'); if(el){ el.value=v; pickText(Number(q), v); } } });
     Object.keys(dr.notes||{}).forEach(q=>{ const t=document.getElementById('note'+q); if(t){ t.value=dr.notes[q]; t.style.display='block'; setNote(Number(q), dr.notes[q]); } });
   }
@@ -821,6 +844,8 @@
         <button type="button" onclick="pickOX(${q},'X',this)">X<small>틀리다</small></button></div>`;
     }else if(type==='essay'){
       body=`<div class="qtype">${tlabel}</div><textarea class="eans" placeholder="답안을 적어 주세요. 제출하면 예시 답과 비교할 수 있어요." oninput="pickText(${q},this.value)"></textarea>`;
+    }else if(btnItem(q)){
+      body=`<div class="qtype">${btnItem(q).grid?'품사 · 문장 성분 고르기':'버튼으로 고르기'}</div><div class="pickh" id="ph${q}">${btnItem(q).grid?'칸을 누르고 아래 버튼에서 고르세요':'답을 하나 누르세요'}</div>${btnUI('p', q, btnItem(q), '')}`;
     }else{
       body=`<div class="qtype">${tlabel}</div><input type="text" class="tans" placeholder="답 입력" oninput="pickText(${q},this.value)">`;
     }
@@ -851,6 +876,65 @@
     updateProgress();
   }
 
+  /* ── 버튼으로 답 고르기 ──
+   * item.btns = ['사회 방언','채무',…] — 누른 말이 그대로 답(단답 채점 그대로).
+   * item.grid = {lines:[[{w:['아기','가'], e:1}, …]], P:[[줄임말,이름]…], S:[…]} — 정답은 싣지 않는다(답 글 ans 에만)
+   *   답 글 = 어절마다 '[품사 품사]성분'을 띄어 이음, 줄은 ' | ' — 빈 칸은 '_'. 정답(ans)도 같은 꼴이라 단답 채점 그대로. */
+  const GS={};
+  function btnItem(q){ const it=meta&&meta.items&&meta.items[q]; return it&&it.type==='text'&&((it.btns&&it.btns.length)||it.grid)?it:null; }
+  function gridSlots(g){ const out=[]; (g.lines||[]).forEach(L=>L.forEach(e=>{ (e.w||[]).forEach(()=>out.push('P')); if(e.e) out.push('S'); })); return out; }
+  function gridStr(g, vals){ let k=0; return (g.lines||[]).map(L=>L.map(e=>{ const ps=(e.w||[]).map(()=>vals[k++]||'_'); return '['+ps.join(' ')+']'+(e.e?(vals[k++]||'_'):''); }).join(' ')).join(' | '); }
+  function gridVals(g, str){ const n=gridSlots(g).length, m=String(str||'').match(/[^\s\[\]|]/g)||[]; return m.length===n? m.map(x=>x==='_'?'':x) : Array(n).fill(''); }
+  function gridHole(q){ const it=btnItem(q); return !!(it&&it.grid&&picks[q]!=null&&/_/.test(picks[q])); }
+  function btnUI(ns, q, it, v){
+    if(!it.grid) return `<div class="lbtns" id="${ns}b${q}">${it.btns.map((b,i)=>`<button type="button" class="${v===b?'sel':''}" onclick="btnTap('${ns}',${q},${i},this)">${escapeHtml(b)}</button>`).join('')}</div>`;
+    const g=it.grid, vals=gridVals(g, v); GS[ns+q]={vals, cur:vals.indexOf('')<0?0:vals.indexOf('')};
+    let k=0;
+    const cells=(g.lines||[]).map(L=>'<div class="gl">'+L.map(e=>{
+      const ws=(e.w||[]).map(w=>{ const i=k++; return `<div class="wd"><span class="wt">${escapeHtml(w)}</span><button type="button" class="gc${vals[i]?' f':''}" id="${ns}c${q}_${i}" onclick="gridCur('${ns}',${q},${i})">${escapeHtml(vals[i])}</button></div>`; }).join('');
+      let sb=''; if(e.e){ const i=k++; sb=`<button type="button" class="gc s${vals[i]?' f':''}" id="${ns}c${q}_${i}" onclick="gridCur('${ns}',${q},${i})">${escapeHtml(vals[i])}</button>`; }
+      return `<div class="ej"><div class="ws">${ws}</div>${sb}</div>`; }).join('')+'</div>').join('');
+    return `<div class="gg" id="${ns}g${q}">${cells}</div><div class="gpal" id="${ns}p${q}"></div>`;
+  }
+  function gridPal(ns, q){
+    const it=btnItem(q), st=GS[ns+q], el=document.getElementById(ns+'p'+q); if(!it||!st||!el) return;
+    const kind=gridSlots(it.grid)[st.cur], L=kind==='S'?(it.grid.S||[]):(it.grid.P||[]);
+    document.querySelectorAll('[id^="'+ns+'c'+q+'_"]').forEach(b=>b.classList.toggle('cur', b.id===ns+'c'+q+'_'+st.cur));
+    el.innerHTML=`<div class="gpl">${kind==='S'?'문장 성분 (보라 칸)':'품사 (민트 칸)'} · ${st.cur+1}번째 칸</div><div class="lbtns">${L.map(x=>`<button type="button" class="${st.vals[st.cur]===x[0]?'sel':''}" onclick="gridSet('${ns}',${q},'${x[0]}')">${escapeHtml(x[0])}<small>${escapeHtml(x[1]||'')}</small></button>`).join('')}</div>`;
+  }
+  function gridCur(ns, q, i){ const st=GS[ns+q]; if(!st) return; st.cur=i; gridPal(ns, q); }
+  function gridSet(ns, q, v){
+    const it=btnItem(q), st=GS[ns+q]; if(!it||!st) return;
+    st.vals[st.cur] = st.vals[st.cur]===v ? '' : v;   // 같은 버튼을 다시 누르면 지운다
+    const c=document.getElementById(ns+'c'+q+'_'+st.cur); if(c){ c.textContent=st.vals[st.cur]; c.classList.toggle('f', !!st.vals[st.cur]); }
+    if(st.vals[st.cur]){ const n=st.vals.length; for(let j=1;j<=n;j++){ const t=(st.cur+j)%n; if(!st.vals[t]){ st.cur=t; break; } } }
+    const str=st.vals.some(x=>x)?gridStr(it.grid, st.vals):'';
+    if(ns==='p') btnPickMain(q, str); else setDraft(q,'pick',str);
+    gridPal(ns, q);
+  }
+  function btnTap(ns, q, i, btn){
+    const it=btnItem(q), v=it.btns[i], again=btn.classList.contains('sel');
+    btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('sel'));
+    if(!again) btn.classList.add('sel');
+    if(ns==='p') btnPickMain(q, again?'':v); else setDraft(q,'pick',again?'':v);
+  }
+  function btnFill(ns, q, v){   // 이 기기에 남은 답을 화면에 다시 채운다
+    const it=btnItem(q); if(!it) return;
+    if(it.grid){ const w=document.getElementById(ns+'g'+q); if(!w) return; const tmp=document.createElement('div'); tmp.innerHTML=btnUI(ns, q, it, v);
+      w.replaceWith(tmp.firstElementChild); const pal=document.getElementById(ns+'p'+q); if(pal) pal.innerHTML=''; return; }
+    const w=document.getElementById(ns+'b'+q); if(w) w.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('sel', it.btns[i]===v));
+  }
+  function btnPickMain(q, v){
+    const it=btnItem(q), val=String(v||'');
+    if(val) picks[q]=val; else delete picks[q];
+    if(TL.on) tlSave();
+    const done=!!val && !(it&&it.grid&&/_/.test(val));
+    document.getElementById('q'+q).classList.toggle('answered', done);
+    const h=document.getElementById('ph'+q);
+    if(h){ if(it&&it.grid){ const left=(val.match(/_/g)||[]).length; h.innerHTML = !val ? '칸을 누르고 아래 버튼에서 고르세요' : left ? '남은 칸 '+left+'개' : '<b>모든 칸을 채웠어요</b> · 칸을 눌러 고칠 수 있어요'; }
+      else h.innerHTML = val ? '<b>'+escapeHtml(val)+' 골랐어요</b> · 다시 누르면 지워요' : '답을 하나 누르세요'; }
+    updateProgress();
+  }
   function toggleAsk(q){
     const t=document.getElementById('note'+q);
     const show = (t.style.display==='none' || !t.style.display);
@@ -892,7 +976,7 @@
     // 교재에 '오류 문항'으로 표시된 문항(2026-11-20 원장님) — 모두 정답 처리라 풀지 않아도 되고, 제출 때 알린다.
     const errs=errQs();
     const missing=[];
-    for(let q=1;q<=meta.count;q++) if(picks[q]==null && errs.indexOf(q)<0) missing.push(q);
+    for(let q=1;q<=meta.count;q++) if((picks[q]==null || gridHole(q)) && errs.indexOf(q)<0) missing.push(q);
     const errNote = errs.length ? `${errs.join(', ')}번은 오류 문항이라 어떤 답이든 정답으로 처리됩니다.` : '';
     if(missing.length){ if(!confirm(`미응답 ${missing.length}문항이 있습니다 (${missing.slice(0,5).join(', ')}${missing.length>5?'…':''}).${errNote?'\n'+errNote:''}\n그대로 제출할까요?`)) return; }
     else if(errNote && !confirm(errNote+'\n제출할까요?')) return;
@@ -1095,6 +1179,9 @@
   }
   function pickInput(q,t,v){
     if(t==='ox') return `<div class="ox">${['O','X'].map(x=>`<button class="${v===x?'sel':''}" onclick="pickRe(${q},'${x}',this)">${x}</button>`).join('')}</div>`;
+    if(t==='text' && btnItem(q)){   // 칸 채우기는 틀린 답을 채운 채로 열어 틀린 칸만 고치게
+      if(btnItem(q).grid && !v){ v=String(curWrong(q)||''); if(v) setDraft(q,'pick',v); }
+      return btnUI('r', q, btnItem(q), v||''); }
     if(t==='text') return `<input type="text" class="tans" placeholder="답 입력" value="${escapeHtml(v||'')}" oninput="setDraft(${q},'pick',this.value.trim())">`;
     let h='<div class="choices">';
     for(let j=1;j<=5;j++) h+=`<button type="button" aria-label="${j}번" class="${v===String(j)?'sel':''}" onclick="pickRe(${q},'${j}',this)">${'①②③④⑤'[j-1]}</button>`;

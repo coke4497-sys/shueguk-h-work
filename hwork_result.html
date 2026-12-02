@@ -251,6 +251,8 @@ async function myName(){   // 답장 이름 = 허브에 로그인한 선생님(t
 /* 문항 은행 문항의 정답 표시 — 5지선다 번호 · OX 글자 · 단답은 답 칸에 정답 글 (리포트 093) */
 function gMark(x){
   const t=x.qtype||'choice5';
+  if(t==='short' && /class="gg"/.test(x.html)){ const v=String(x.answer||'').match(/[^\s\[\]|]/g)||[]; let k=0;   // 품사·문장 성분 칸 (2026-12-02)
+    return x.html.replace(/<span class="gc( s)?"><\/span>/g,(m0,s1)=>'<span class="gc'+(s1||'')+'">'+(v[k++]||'')+'</span>'); }
   if(t==='short') return x.html.replace('<span class="sat"></span>','<span class="sat">'+String(x.answer||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</span>');
   const d=t==='ox'?(x.ans===1?'O':'X'):x.ans;
   return x.html.replace(new RegExp('<span class="cn" data-d="'+d+'">'),'<span class="cn ok" data-d="'+d+'">');

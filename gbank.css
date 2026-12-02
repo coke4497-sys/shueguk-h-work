@@ -110,3 +110,12 @@
 .gq table.chtab th,.gq table.chtab td{border:.2mm solid #b9cfc9;padding:.8mm 1.4mm;text-align:center;font-weight:400;vertical-align:middle}
 .gq table.chtab th{background:#f2f6f4}
 .gq table.chtab td.cc{width:2.2em}
+/* 품사·문장 성분 칸 채우기 (2026-12-02, 리포트 tools/gbank_manual.py type 'grid') — 단어 아래 민트 칸 = 품사, 어절 아래 보라 칸 = 문장 성분 */
+.gq .gg{display:flex;flex-direction:column;gap:2.2mm;margin:1.6mm 0 .6mm}
+.gq .gg .gl{display:flex;flex-wrap:wrap;gap:1.6mm 2.4mm;align-items:flex-start}
+.gq .gg .ej{display:flex;flex-direction:column;gap:.7mm}
+.gq .gg .ws{display:flex;gap:.6mm}
+.gq .gg .wd{display:flex;flex-direction:column;align-items:center;gap:.6mm}
+.gq .gg .wt{font-size:1em;padding:0 .4mm}
+.gq .gg .gc{display:inline-block;min-width:6.4mm;height:6.4mm;line-height:6.4mm;text-align:center;border:.25mm solid #8db8ad;border-radius:1.2mm;background:#f4f9f7;color:#3d675d;font-weight:700}
+.gq .gg .gc.s{display:block;width:100%;border-color:#b9a5cc;background:#f6f2fb;color:#5a4a6a}
