@@ -818,8 +818,9 @@
         if(Q && Number(Q.at)===S){ clearInterval(iv); n.style.display='none'; document.getElementById('infoCard').style.display='';
           if(Q.error){ showErr('미리보기를 만들지 못했습니다. ('+Q.error+')'); document.getElementById('infoCard').style.display='none'; return; }
           pvLocalDraw(Q); return; }
-        if(Date.now()-t0>180000){ clearInterval(iv); n.className='notice bad';
-          n.textContent='미리보기 문항이 오지 않았습니다. 주간지 화면의 안내 줄에 있는 [미리보기 열기]를 눌러 주세요.'; }
+        // 주간지 화면은 문항을 다 담은 뒤 연다(2026-12-02) — 금방 안 오면 앱에서 따로 열린 창(저장 공간이 다름)이다
+        if(Date.now()-t0>8000){ clearInterval(iv); n.className='notice bad';
+          n.textContent='이 창에서는 주간지 화면이 담아 둔 미리보기 문항을 읽을 수 없습니다(앱 밖에서 따로 열린 창). 이 창을 닫고 주간지 화면을 새로고침한 뒤 [학생 화면 미리보기]를 다시 눌러 주세요. 미리보기는 주간지 화면 위에 바로 열립니다.'; }
       }, 700);
       return;
     }

@@ -54,6 +54,9 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   const p3 = await ctx.newPage(); p3.on('pageerror', e => errs.push(e.message));
   await p3.goto(`http://localhost:${PORT}/hwork.html?preview=local`);
   t('출제 전 미리보기 — 문항이 없으면 안내', /미리볼 문항이 없습니다/.test(await p3.textContent('#topErr')));
+  await p3.goto(`http://localhost:${PORT}/hwork.html?preview=local&s=12345`); await p3.waitForTimeout(9000);
+  t('출제 전 미리보기 — 문항이 안 오면 8초 뒤 앱 밖 창 안내', /따로 열린 창/.test(await p3.textContent('#topErr')));
+  await p3.goto(`http://localhost:${PORT}/hwork.html?preview=local`);
   await p3.evaluate(() => localStorage.setItem('hw_preview_v1', JSON.stringify({ teacher: '이선생', units: [
     { code: 'wk · DAY02 · 01 시', label: 'DAY02 · 01 시', passages: { 'p1': '<p>지문 본문</p>' }, rows: [{ item: { type: 'ox', ans: 'O' }, html: '<div>문항 일</div>', pid: 'p1', expl: '해설 일' }, { item: { type: 'choice5', ans: '2' }, html: '<div>문항 이</div>', pid: 'p1' }] },
     { code: 'wk · DAY02 · 02 독서', label: 'DAY02 · 02 독서', passages: {}, rows: [{ item: { type: 'text', ans: '기여', btns: ['기여', '단절'] }, html: '<div>문항 삼</div>', pid: '' }] }] })));
