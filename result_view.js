@@ -165,6 +165,11 @@
   .rv2 .expl div{margin-top:3px}
   .rv2 .lock{font-size:13px;color:#8a978f}
   .rv2 .ess .box{background:#f1f4f1;border-radius:12px;padding:10px 12px;font-size:14px;white-space:pre-wrap}
+  .rv2 .ess img.rvph{display:block;max-width:100%;max-height:420px;border-radius:12px;background:#f1f4f1;cursor:zoom-in;object-fit:contain}
+  .rv2 .ess .phr{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:#a35a4f}
+  .rv2 .ess .phr label{background:#e6e2f2;color:#4a4266;border-radius:999px;padding:7px 14px;font-weight:700;cursor:pointer}
+  .rvphbig{position:fixed;inset:0;z-index:200;background:rgba(20,24,22,.88);display:flex;align-items:center;justify-content:center;padding:12px;cursor:zoom-out}
+  .rvphbig img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
   .rv2 .empty{color:#8a978f;text-align:center;padding:18px 6px;font-size:14px}
   `;
   function css(){ if(document.getElementById('rv2css')) return; const s=document.createElement('style'); s.id='rv2css'; s.textContent=CSS; document.head.appendChild(s); }
@@ -173,6 +178,7 @@
   function show(a, type){ a=String(a==null?'':a); if(a==='') return '무응답'; if(a==='*') return '모두 정답'; return a; }
   function stateOf(c, q){
     const d=c.detail[q]||{}, r=(c.review||{})[q]||{}, tries=r.tries||[];
+    if(d.type==='essay'&&(c.photoQs||{})[q]) return { k:'essay', label:(c.photos||{})[q]?'사진 제출':'사진 없음', bg:(c.photos||{})[q]?'#e6e2f2':'#fbeeea', fg:(c.photos||{})[q]?'#4a4266':'#a35a4f', nb:'#f1f4f1', nf:'#54655c', bd:'#e3e8e4', tip:'사진 제출' };
     if(d.type==='essay') return { k:'essay', label:'서술형 · 예시 답과 비교', bg:'#f1f4f1', fg:'#54655c', nb:'#f1f4f1', nf:'#54655c', bd:'#e3e8e4', tip:'서술형' };
     if(d.ok===true) return { k:'ok', label:'1차 정답', bg:'#dcebe3', fg:'#4b6157', nb:'#8fb3a0', nf:'#fff', bd:'#e3e8e4', tip:'1차 정답' };
     if(r.cleared_at) return { k:'clr', label:r.via==='qa'?'클리어 · 답장 보고 이해':r.via==='class'?'클리어 · 수업에서 확인':'클리어 · '+Math.max(1,tries.length)+'번째', bg:'#dcebe3', fg:'#4b6157', nb:'#dcebe3', nf:'#4b6157', bd:'#e3e8e4', tip:'오답하기 클리어' };
@@ -203,6 +209,8 @@
     const canOpen=true, open=c.ui.open.has(String(q));
     const mine=d.type==='essay'?'서술형':(d.mine!=null&&String(d.mine)!==''?esc(d.mine):'무응답');
     const key=keyOf(c,q);
+    // 사진 제출 문항(2026-12-02 원장님 — 백지 테스트·개념 필사, 리포트 098): c.photoQs[q] 참, c.photos[q] = 올린 사진(data URL)
+    const isPh=!!(c.photoQs||{})[q], phs=(c.photos||{})[q]||'';
     const msgs=msgsOf(c,q), last=msgs[msgs.length-1];
     const newN=c.mode==='student'?msgs.filter(m=>m.who==='선생님'&&!m.read).length:msgs.filter(m=>m.who==='학생'&&!m.read).length;
     const chk=(c.checked||{})[q]||(c.checkDone&&d.type!=='essay'?c.checkDone:null);
@@ -212,7 +220,7 @@
     const qf=qaFlag(c,q);
     const pills=(qf==='wait'?`<span class="pill wt">${c.mode==='student'?'답장 기다림':'답장 필요'}</span>`:'')+`<span class="pill" style="background:${s.bg};color:${s.fg}">${esc(s.label)}</span>`;
     const head=`<div class="qh2 tg" data-rv-tog="${q}"><span class="bd" style="background:${s.nb};color:${s.nf}">${q}</span>
-      <div class="an">${d.type==='essay'?'<span>서술형 문항</span>':`<span>${c.mode==='student'?'내 답':'학생 답'} <b class="${d.ok===false?'ng':''}">${mine}</b></span>
+      <div class="an">${d.type==='essay'?(isPh?`<span>사진 제출 문항${phs?'':' · <b class="ng">사진 없음</b>'}</span>`:'<span>서술형 문항</span>'):`<span>${c.mode==='student'?'내 답':'학생 답'} <b class="${d.ok===false?'ng':''}">${mine}</b></span>
         <span>정답 ${key!=null?`<b>${key}</b>`:'<span class="hid">클리어하면 보여요</span>'}</span>
         ${d.ok===true||d.ok===false?`<span class="mk ${d.ok?'ok':'ng'}">${d.ok?'○':'×'}</span>`:''}`}${hk}${nw}</div>
       <div class="stt">${pills}<span class="chev">${open?'▲':'▼'}</span></div></div>`;
@@ -223,7 +231,8 @@
       const parts=[];
       const qh=h.qhtml?h.qhtml(q):null;
       if(qh&&qh.html) parts.push(`<details class="qbox"${c.mode==='teacher'||d.ok===false?' open':''}><summary>${q}번 문제 보기</summary><div class="qbd">${qh.pas?`<div class="pas">${qh.pas}</div>`:''}${qh.html}</div></details>`);
-      if(d.type==='essay') parts.push(`<div class="ess"><div class="lab">${c.mode==='student'?'내 답안':'학생 답안'}</div><div class="box">${esc(d.mine||'')||'—'}</div><div class="lab" style="margin-top:6px">예시 답</div><div class="box">${esc(d.ans||'')}</div></div>`);
+      if(isPh){ const rt=h.photoRetry?h.photoRetry(q):''; parts.push(`<div class="ess"><div class="lab">${c.mode==='student'?'내가 올린 사진':'학생이 올린 사진'}</div>${phs?`<img class="rvph" src="${phs}" alt="${q}번 사진" data-rv-ph="1" title="눌러서 크게 보기">`:`<div class="box">${c.photosLoading?'사진을 불러오는 중…':'사진이 아직 올라오지 않았어요.'}</div>`}${rt||''}${String(d.ans||'').trim()?`<div class="lab" style="margin-top:6px">예시 답</div><div class="box">${esc(d.ans)}</div>`:''}</div>`); }
+      else if(d.type==='essay') parts.push(`<div class="ess"><div class="lab">${c.mode==='student'?'내 답안':'학생 답안'}</div><div class="box">${esc(d.mine||'')||'—'}</div><div class="lab" style="margin-top:6px">예시 답</div><div class="box">${esc(d.ans||'')}</div></div>`);
       tries.forEach((t,i)=>parts.push(`<div class="lgc"><span class="r">${i+1}차</span><div class="c">
         <span><span class="lab">틀린 답 ${esc(show(t.wrong))} · 고른 이유</span><br>${esc(t.why_wrong||'')}</span>
         <span><span class="lab">다시 고른 답</span> <b class="${t.ok?'ok':'ng'}">${esc(t.pick)} ${t.ok?'○':'×'}</b></span>
@@ -305,6 +314,7 @@
     if(!el._rvBound){ el._rvBound=true;
       el.addEventListener('click', e=>{
         const cx=el._rv; if(!cx) return;
+        const ph=e.target.closest('[data-rv-ph]'); if(ph){ const bg=document.createElement('div'); bg.className='rvphbig'; bg.innerHTML='<img alt="">'; bg.firstChild.src=ph.src; bg.onclick=()=>bg.remove(); document.body.appendChild(bg); return; }
         const f=e.target.closest('[data-rv-flt]'); if(f){ setFilter(el, f.dataset.rvFlt); return; }
         const b=e.target.closest('[data-rv-bar]'); if(b){ const q=b.dataset.rvBar; cx.ui.filter='전체'; cx.ui.open.add(q); draw(el,cx); const t=document.getElementById('rvq'+q); if(t) t.scrollIntoView({ behavior:'smooth', block:'start' }); if(cx.hooks&&cx.hooks.opened) cx.hooks.opened(q); return; }
         const g=e.target.closest('[data-rv-tog]'); if(g && !e.target.closest('button,textarea,input,a,summary,select')){ const q=g.dataset.rvTog;

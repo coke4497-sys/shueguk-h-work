@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="gbank.css">
 <link rel="stylesheet" href="real.css">
-<script src="result_view.js?v=20261121a"></script>
+<script src="result_view.js?v=20261202a"></script>
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#e4efea;color:#33443c;font-family:'Gowun Dodum',sans-serif;font-size:15px;line-height:1.55}
@@ -262,11 +262,17 @@ function wrongLines(t){ return String(t||'').split(/(?=[①②③④⑤])/).map(
 function explHtml(q){ const x=EXPL[q]; if(!x) return '';
   if(x.bank) return `<details class="expl"><summary>해설 보기</summary>${x.good?`<div>${x.good}</div>`:''}${(Array.isArray(x.bad)?x.bad:[]).map(w=>`<div>${w}</div>`).join('')}</details>`;   // 문항 은행 해설(gbank good·bad — 우리가 만든 HTML)
   return `<details class="expl"><summary>교재 해설 보기</summary>${x.expl?`<div>${esc(x.expl)}</div>`:''}${wrongLines(x.wrong).map(w=>`<div>${esc(w)}</div>`).join('')}</details>`; }
+/* 사진 제출 문항(리포트 098) — 학생이 올린 사진. 표 hwork_answer_photos 를 교사 신분으로 읽는다(098 전이면 없음) */
+const PHQ={}, PHOTOS={};
+async function loadPhotos(){
+  if(!Object.keys(PHQ).length) return;
+  try{ (await sb('/hwork_answer_photos?select=q,photo&sub_id=eq.'+SUB.id)).forEach(r=>{ PHOTOS[r.q]=r.photo; }); }catch(e){}
+}
 async function loadQs(s){
   try{
     const r=await sb('/hwork_homeworks?select=data&teacher=eq.'+enc(s.teacher)+'&code=eq.'+enc(s.code)+'&limit=1');
     const d=(r[0]&&r[0].data)||{};
-    Object.keys(d.items||{}).forEach(n=>{ const a=d.items[n]&&d.items[n].ans; if(a!=null&&a!=='') ANS[n]=Array.isArray(a)?a.join(', '):String(a); });
+    Object.keys(d.items||{}).forEach(n=>{ const a=d.items[n]&&d.items[n].ans; if(a!=null&&a!=='') ANS[n]=Array.isArray(a)?a.join(', '):String(a); if(d.items[n]&&d.items[n].photo===true) PHQ[n]=true; });
     if(d.bank && typeof d.bank==='object'){
       STYLE='gq'; BANK=d.bank; const ids=[...new Set(Object.values(d.bank))];
       let g=[]; if(ids.length){ try{ g=await sb('/gbank_items?select=id,html,pid,ans,qtype,answer,good,bad&id=in.('+ids.join(',')+')'); }catch(e){ g=await sb('/gbank_items?select=id,html,pid,ans,good,bad&id=in.('+ids.join(',')+')'); } }   // 093 전 DB 면 옛 열
@@ -795,6 +801,7 @@ function draw(){
   if(!CTX){
     CTX={ mode:'teacher', st:{ name:SUB.name, school:SUB.school, grade:SUB.grade, teacher:SUB.teacher, code:SUB.code, ts:SUB.ts },
       got:Number(SUB.got)||0, total:Number(SUB.total)||0, n, detail:SUB.detail||{}, review:SUB.review||{}, answers:ANS,
+      photoQs:PHQ, photos:PHOTOS,
       away:Number(SUB.away_n)>0?{ n:Number(SUB.away_n), sec:Number(SUB.away_sec)||0 }:null, time:SUB.timelog||null, reviewAt:SUB.review_at||'', qa:QA,
       hooks:{
         qhtml:q=>{ const x=QS[q]; if(!x) return null; return { pas:x.pid&&QP[x.pid]?`<div class="${STYLE}">${QP[x.pid]}</div>`:'', html:`<div class="${STYLE}">${x.html}</div>` }; },
@@ -820,6 +827,7 @@ async function boot(){
   try{ SUB=(await sb('/hwork_submissions?select=*&id=eq.'+SID))[0]; }catch(e){}
   if(!SUB){ $('view').innerHTML='<div class="wl"><p>제출 기록을 찾지 못했습니다.</p></div>'; return; }
   await Promise.all([loadQs(SUB), loadQa(), loadRt()]);
+  await loadPhotos();
   await loadDrafts();
   await loadPrev();
   alimReady();
