@@ -65,6 +65,17 @@
   .codelist label.ci input{margin-top:3px;width:16px;height:16px;accent-color:var(--accent);flex:none;}
   .codelist label.ci .dz{margin-left:auto;color:#8B928C;font-size:12px;flex:none;}
   .codelist .empty{padding:14px;color:#8B928C;font-size:13px;text-align:center;}
+  /* 묶음별 접기 (2026-12-03 원장님 "목록을 찾기가 어렵네요") */
+  .codelist details.cg{border-bottom:1px solid var(--line-soft);}
+  .codelist details.cg:last-child{border-bottom:none;}
+  .codelist details.cg>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 13px;cursor:pointer;background:#F3F1EA;font-size:13.5px;color:var(--ink);font-weight:700;}
+  .codelist details.cg>summary::-webkit-details-marker{display:none;}
+  .codelist details.cg>summary::before{content:'▸';color:#8B928C;font-size:12px;width:10px;flex:none;}
+  .codelist details.cg[open]>summary::before{content:'▾';}
+  .codelist details.cg>summary .gn{margin-left:auto;font-weight:400;font-size:12px;color:#8B928C;flex:none;}
+  .codelist details.cg>summary .gn b{color:var(--accent);}
+  .codelist details.cg>summary input{width:16px;height:16px;accent-color:var(--accent);flex:none;margin:0;}
+  .codelist details.cg label.ci{padding-left:40px;}
   .cl-count{font-size:13px;color:var(--accent);font-weight:700;margin-top:8px;}
   .sel-items{margin:0 0 12px;padding:10px 13px;border-radius:11px;background:#E9F0EE;font-size:13px;color:var(--ink);line-height:1.6;}
   .sel-items b{color:var(--accent);}
@@ -347,6 +358,7 @@
     });
     document.getElementById('teacherSel').addEventListener('change', onTeacher);
     document.getElementById('codeList').addEventListener('change', onCode);
+    document.getElementById('codeList').addEventListener('toggle', function(e){ var d=e.target; if(d.tagName==='DETAILS' && !document.getElementById('codeFind').value.trim()) GOPEN[d.dataset.g]=d.open; }, true);
     document.getElementById('codeFind').addEventListener('input', drawCodes);
     document.getElementById('clAll').addEventListener('click', function(){
       visibleCodes().forEach(function(c){ PICKED[c]=true; }); drawCodes(); afterSelect(); });
@@ -392,15 +404,35 @@
     for(var i=0;i<HW.length;i++) if(HW[i].teacher===t && HW[i].code===code) return HW[i];
     return null;
   }
+  /* 과제 묶음 — 이름으로 가른다: SHUEGUK REAL 은 권, Shuefit 문법은 단원, 그 밖은 첫 ' · ' 앞(지문·주간지 호·워크북) */
+  function groupOf(c){
+    var m=c.match(/^(SHUEGUK REAL .*?\d+권(?:\([^)]*\))?)/); if(m) return m[1];
+    m=c.match(/^(?:\[\d+\]\s*)?Shuefit 문법: (.+)$/);
+    if(m){ var A=['단어 형성법','한글 맞춤법','문법 요소','단어의 의미','중세 국어','국어사','형태소','음운','품사','문장','담화'];
+      for(var k=0;k<A.length;k++) if(m[1].indexOf(A[k])===0) return 'Shuefit 문법: '+(A[k]==='중세 국어'?'국어사':A[k]);
+      return 'Shuefit 문법'; }
+    var i=c.indexOf(' · '); return i>0 ? c.slice(0,i) : '그 밖의 과제';
+  }
+  var GOPEN = {};
   function drawCodes(){
     var box = document.getElementById('codeList');
     if(!document.getElementById('teacherSel').value){ box.innerHTML='<div class="empty">강사를 먼저 선택하세요.</div>'; countCodes(); return; }
-    var vis = visibleCodes();
+    var vis = visibleCodes(), q = document.getElementById('codeFind').value.trim();
     if(!vis.length){ box.innerHTML='<div class="empty">'+(CODES.length?'찾는 제목이 없어요.':'이 강사의 과제가 없어요.')+'</div>'; countCodes(); return; }
-    box.innerHTML = vis.map(function(c){
-      var h = dueOf(c), on = !!PICKED[c];
-      var dz = h && h.due ? ('<span class="dz">'+(h.closed?'마감 ':'~')+esc(fmtDue(h.due))+'</span>') : '';
-      return '<label class="ci'+(on?' on':'')+'"><input type="checkbox" value="'+esc(c)+'"'+(on?' checked':'')+'><span>'+esc(c)+'</span>'+dz+'</label>';
+    var order=[], by={};
+    vis.forEach(function(c){ var g=groupOf(c); if(!by[g]){ by[g]=[]; order.push(g); } by[g].push(c); });
+    order.reverse();   // 최근에 낸 묶음이 위로(시트는 오래된 것부터)
+    var solo=order.filter(function(g){ return by[g].length===1 && g!=='그 밖의 과제'; });
+    if(solo.length>1){ var rest=[]; solo.forEach(function(g){ rest=rest.concat(by[g]); delete by[g]; }); order=order.filter(function(g){ return by[g]; }); if(!by['그 밖의 과제']) order.push('그 밖의 과제'); by['그 밖의 과제']=(by['그 밖의 과제']||[]).concat(rest); }
+    box.innerHTML = order.map(function(g){
+      var L=by[g], np=L.filter(function(c){ return PICKED[c]; }).length, open=!!q || GOPEN[g] || np>0;
+      return '<details class="cg" data-g="'+esc(g)+'"'+(open?' open':'')+'><summary><input type="checkbox" class="gall" title="이 묶음 모두 선택"'+(np===L.length?' checked':'')+'><span>'+esc(g)+'</span><span class="gn">'+(np?'<b>'+np+'개 선택</b> · ':'')+L.length+'개</span></summary>'
+        + L.map(function(c){
+          var h = dueOf(c), on = !!PICKED[c];
+          var dz = h && h.due ? ('<span class="dz">'+(h.closed?'마감 ':'~')+esc(fmtDue(h.due))+'</span>') : '';
+          var t = c.indexOf(g)===0 && c.length>g.length ? c.slice(g.length).replace(/^\s*·\s*/,'') : c;
+          return '<label class="ci'+(on?' on':'')+'" title="'+esc(c)+'"><input type="checkbox" value="'+esc(c)+'"'+(on?' checked':'')+'><span>'+esc(t)+'</span>'+dz+'</label>';
+        }).join('') + '</details>';
     }).join('');
     countCodes();
   }
@@ -410,6 +442,10 @@
   }
   function onCode(e){
     var cb = e && e.target; if(!cb || cb.type!=='checkbox') return;
+    if(cb.classList.contains('gall')){
+      var d=cb.closest('details'); [].forEach.call(d.querySelectorAll('label.ci input'),function(x){ if(cb.checked) PICKED[x.value]=true; else delete PICKED[x.value]; });
+      GOPEN[d.dataset.g]=true; drawCodes(); afterSelect(); return;
+    }
     if(cb.checked) PICKED[cb.value]=true; else delete PICKED[cb.value];
     cb.parentNode.classList.toggle('on', cb.checked);
     countCodes();
