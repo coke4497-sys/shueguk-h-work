@@ -1266,8 +1266,21 @@
          time:s.time||null, away:Number(s.away_n)>0?{ n:Number(s.away_n), sec:Number(s.away_sec)||0 }:null };
     RS.stage=calcStage();
     rsRemember(); drawReport(); window.scrollTo(0,0);
+    metaForFix(s.teacher, s.code);
     // 하트 팝업은 답장 목록을 받은 뒤에 — '질문에 답장이 왔습니다'를 함께 알리려고 (2026-11-17 원장님)
     Promise.race([qaLoad(s.teacher, s.code), new Promise(r=>setTimeout(r,2500))]).then(heartMaybe, heartMaybe);
+  }
+  // 결과 화면을 바로 열면(이어 하기·학생 페이지·다른 기기) 문항 정보 meta 가 없어 칸 채우기·버튼 문항의
+  // 오답하기 '다시 고른 답'이 글 입력칸으로 떨어졌다(2026-12-03 원장님 캡처) — btns·grid 를 받아 다시 그린다
+  async function metaForFix(teacher, code){
+    if(meta && meta.code===code && meta.items) return;
+    try{
+      const j=await sbRpc('hwork_meta', { p:{ teacher:teacher, code:code } });
+      if(!j||!j.ok||!j.meta||!j.meta.items) return;
+      const has=Object.keys(j.meta.items).some(q=>{ const it=j.meta.items[q]; return it&&it.type==='text'&&((it.btns&&it.btns.length)||it.grid); });
+      if(!has || !RS || !RS.st || RS.st.code!==code) return;
+      meta=j.meta; drawReport();
+    }catch(e){}
   }
   function ansOf(q, d){
     if(d.ok!==false || RS.stage==='legacy') return escapeHtml(d.ans||'');

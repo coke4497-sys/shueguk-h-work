@@ -231,7 +231,8 @@
 - 학생에게 btns·grid 가 가려면 리포트 098 `hwork_meta`(068 본문 + btns·grid)가 필요하다(2026-12-02 실제 적용). 옛 백엔드 예비 경로·개인 리테스트는 입력칸으로 떨어진다.
 - 오답하기 다시 고르기도 같은 버튼(칸 채우기는 틀린 답을 채운 채 열려 틀린 칸만 고침). `#qwrap .gq .gg`(문제 글의 빈 칸 표)는 숨긴다. 함수 `btnItem`·`btnUI`·`gridSet`·`btnPickMain`, 스타일 `.lbtns`·`.gg`·`.gpal`(`.sel` 은 고르기 상자 클래스라 버튼에 `width:auto`).
 - 내는 곳: Shuefit 문법 칸 채우기 문항(hwItem) · 주간지 wkly 어휘(vocaRows). gbank.css 끝에 칸 표 모양(.gq .gg — 인쇄·결과 화면), hwork_result.html `gMark`가 교사 보기 칸에 정답.
-- 검증: `NODE_PATH=$(npm root -g) LC_ALL=C.UTF-8 node tools/hwork-btns-e2e.js [캡처 폴더]`(14건).
+- **결과 화면을 바로 열어도 버튼 칸**(2026-12-03 원장님 캡처 — 칸 채우기 문항의 오답하기 '다시 고른 답'이 글 입력칸으로 떴다): 이어 하기·학생 페이지·다른 기기로 결과를 바로 열면(`fromState`) 문항 정보 `meta`가 없어 `btnItem`이 비었다. `metaForFix`가 `hwork_meta`를 받아 btns·grid 가 있으면 다시 그린다.
+- 검증: `NODE_PATH=$(npm root -g) LC_ALL=C.UTF-8 node tools/hwork-btns-e2e.js [캡처 폴더]`(16건).
 
 ## 배정하기 과제 목록 — 묶음별 접기 (2026-12-03 원장님 "목록을 찾기가 어렵네요")
 - hwork_assign.html '과제 선택' 목록을 묶음(`groupOf` — SHUEGUK REAL 은 권, Shuefit 문법은 단원(중세 국어 = 국어사, 앞 '[1125]' 날짜 무시), 그 밖은 첫 ' · ' 앞: Shuefit 독서·문학 지문·주간지 호·지필 워크북·모의 기말)으로 접어 보인다. 최근에 낸 묶음이 위, 처음엔 모두 접힘(고른 과제가 있거나 찾는 중이면 펼침, 펼친 묶음은 `GOPEN`에 기억). 묶음 머리 체크 = 그 묶음 모두 선택, 'n개 선택 · m개'. 과제가 하나뿐인 묶음은 맨 아래 '그 밖의 과제'로 모은다. 묶음 안 줄은 묶음 이름을 뗀 나머지만(전체 이름은 title).
