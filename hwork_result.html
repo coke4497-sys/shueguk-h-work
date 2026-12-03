@@ -91,6 +91,8 @@
   .wl .wtool{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 4px 12px}
   .wl .wtool button{border:0;border-radius:999px;background:#ede4f4;color:#5a4a6a;padding:10px 16px;font-size:14px;font-family:inherit;cursor:pointer}
   .wl .wtool #sendAll{background:#4a4266;color:#fff}
+  .wl .wtool .walim{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:#4f5c56;cursor:pointer}
+  .wl .wtool .walim input{width:16px;height:16px;accent-color:#5a4a6a}
   .wl .wsort{margin-left:auto;display:flex;gap:4px}
   .wl .wtool .wsort button{background:#fff;color:#5c6a64;padding:8px 12px;font-size:13px}
   .wl .wtool .wsort button.on{background:#ede4f4;color:#5a4a6a;font-weight:700}
@@ -841,7 +843,7 @@ async function waitList(){
   if(!WL.timer) WL.timer=setInterval(async()=>{ if(document.hidden||WL.busy) return; const n=Object.keys(WL.drafts).length; await wlLoadDrafts(); if(Object.keys(WL.drafts).length!==n) wlDraw(); }, 30000);
 }
 /* 답장 기다리는 질문 목록 — 클로슈 초안 보고 고쳐 보내기·전체 답변 생성 요청·전체 발송 (2026-11-24 원장님, 리포트 092) */
-const WL={ rows:[], drafts:{}, open:new Set(), text:{}, busy:false, timer:null, q:{}, hw:{} };
+const WL={ rows:[], drafts:{}, open:new Set(), text:{}, busy:false, timer:null, q:{}, hw:{}, sent:{} };
 /* 정렬 — 최근 제출순(기본, 2026-11-26 원장님 "선생님이 질문 답변하는 리스트에서는 최근 제출순 필요") / 최근 질문순. 이 기기에 기억 */
 WL.sort=(()=>{ try{ return localStorage.getItem('hw_wl_sort')==='q'?'q':'sub'; }catch(e){ return 'sub'; } })();
 function wlSubMs(r){ const m=String((r.s&&r.s.ts)||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})(?:\D+(\d{1,2})\D+(\d{1,2}))?/); return m?Date.UTC(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)):0; }
@@ -897,7 +899,7 @@ function wlDraw(){
       <textarea data-wk="${esc(k)}" maxlength="5000" placeholder="학생에게 보낼 답장">${esc(wlText(k))}</textarea>
       <div class="wact"><button type="button" class="go" data-wsend="${esc(k)}">보내기</button>${d?`<button type="button" class="sub" data-wdrop="${esc(k)}">초안 지우기</button>`:''}<a href="?sid=${r.sub_id}&q=${enc(r.q)}${window.HWT&&HWT.t?'&t='+enc(HWT.t):''}" target="_blank">문제·채점 화면에서 보기 ↗</a></div></div>`; };
   $('view').innerHTML=`<div class="wl"><h1>답장을 기다리는 H WORK 질문</h1><p>줄을 누르면 클로슈가 쓴 답장 초안이 열립니다. 고친 뒤 [보내기]를 누르면 그 학생에게 갑니다. 수업 시간에 직접 설명했다면 [수업에서 처리 · 완료]를 누르세요.</p>
-    ${WL.rows.length?`<div class="wtool"><button type="button" id="genAll">전체 답변 생성하기</button><button type="button" id="sendAll" ${ready?'':'disabled'}>초안 ${ready}개 모두 보내기</button><span class="wsort"><button type="button" class="${WL.sort==='sub'?'on':''}" onclick="wlSetSort('sub')">최근 제출순</button><button type="button" class="${WL.sort==='q'?'on':''}" onclick="wlSetSort('q')">최근 질문순</button></span><span class="wmsg" id="wmsg">${WL.reqAt?'클로슈에게 '+esc(WL.reqAt)+'에 요청했어요. 보통 몇 분 안에 초안이 채워집니다(30초마다 다시 확인).':''}${chk?` · 정답 확인 필요 ${chk}개는 모두 보내기에서 빠집니다`:''}</span></div>`:''}
+    ${WL.rows.length?`<div class="wtool"><button type="button" id="genAll">전체 답변 생성하기</button><button type="button" id="sendAll" ${ready?'':'disabled'}>초안 ${ready}개 모두 보내기</button><label class="walim" title="질문에 모두 답한 과제는 학생에게 H WORK 답장 알림톡을 한 통씩 보냅니다(과제마다 한 번)"><input type="checkbox" id="wlAlim" ${WL.alimOn===false?'':'checked'} onchange="WL.alimOn=this.checked"> 답장 알림톡도 함께</label><span class="wsort"><button type="button" class="${WL.sort==='sub'?'on':''}" onclick="wlSetSort('sub')">최근 제출순</button><button type="button" class="${WL.sort==='q'?'on':''}" onclick="wlSetSort('q')">최근 질문순</button></span><span class="wmsg" id="wmsg">${WL.reqAt?'클로슈에게 '+esc(WL.reqAt)+'에 요청했어요. 보통 몇 분 안에 초안이 채워집니다(30초마다 다시 확인).':''}${chk?` · 정답 확인 필요 ${chk}개는 모두 보내기에서 빠집니다`:''}</span></div>`:''}
     ${WL.rows.length?WL.rows.map(r=>`<div class="wrow${WL.open.has(wlKey(r))?' open':''}"><div class="row" role="button" tabindex="0" data-wopen="${esc(wlKey(r))}"><b>${esc(r.s.name)}</b> · ${esc(r.q)}번${tag(r)}<small>${esc(r.s.code)} · ${esc(r.s.teacher)} · 제출 ${esc(r.s.ts||'')} · 질문 ${esc(kst(r.at))}</small>${esc(r.body)}</div><button type="button" class="cls" data-sid="${r.sub_id}" data-q="${esc(r.q)}" data-nm="${esc(r.s.name)}" onclick="classRow(this)">수업에서 처리 · 완료</button>${body(r)}</div>`).join(''):'<p>답장을 기다리는 질문이 없습니다.</p>'}</div>`;
 }
 async function wlSend(k, quiet){
@@ -905,11 +907,55 @@ async function wlSend(k, quiet){
   const t=document.querySelector('.wl textarea[data-wk="'+k+'"]'); const body=(t?t.value:wlText(k)).trim();
   if(!body){ if(!quiet) toast('답장을 적어 주세요'); return false; }
   const name=await myName(); if(!name){ toast('허브 로그인 이름을 찾지 못했어요. 다시 로그인해 주세요'); return false; }
-  await sb('/hwork_qa',{ method:'POST', headers:{ Prefer:'return=minimal' }, body:JSON.stringify({ sub_id:r.sub_id, q:String(r.q), who:'선생님', name, body }) });
+  const ins=await sb('/hwork_qa',{ method:'POST', headers:{ Prefer:'return=representation' }, body:JSON.stringify({ sub_id:r.sub_id, q:String(r.q), who:'선생님', name, body }) });
+  const nid=Number(((ins||[])[0]||{}).id)||0; if(nid){ const o=WL.sent[r.sub_id]; WL.sent[r.sub_id]={ s:r.s, last:Math.max(nid, o?o.last:0) }; }
   const d=WL.drafts[k]; if(d){ try{ await sb('/hwork_qa_drafts?id=eq.'+d.id,{ method:'PATCH', headers:{ Prefer:'return=minimal' }, body:JSON.stringify({ used_at:new Date().toISOString(), used_by:name }) }); }catch(e){} }
   WL.rows=WL.rows.filter(x=>x!==r); delete WL.drafts[k]; delete WL.text[k]; WL.open.delete(k);
   if(window.shuegukActivity) shuegukActivity('H WORK', '질문 답장', r.s.name+' '+r.q+'번', r.s.code, false);
   return true;
+}
+/* 목록에서 답장을 보낸 뒤 답장 알림톡 — 그 과제(제출)의 답장 기다리는 질문을 다 처리했을 때만, 과제마다 한 통 (2026-12-03 원장님 "H WORK 답장 알림톡 보내는 방법 개선" → "질문 목록에서 한 번에")
+ * 결과 화면 alimSend('hwork_reply') 와 같은 본문 · 같은 중복 열쇠('H:제출|마지막 답장 번호'). 알림톡을 끄면(#wlAlim) 보내지 않는다. */
+function wlAlimOn(){ const c=document.getElementById('wlAlim'); return c?c.checked:WL.alimOn!==false; }
+async function wlAlimReady(){
+  if(WL.alimReady!=null) return WL.alimReady;
+  try{ const d=await (await fetch(REPORT_API+'?'+new URLSearchParams({ action:'alimConfig', pw:REPORT_KEY, t:Date.now() }))).json();
+    WL.alimReady=!!(d&&d.result==='success'&&d.ready!==false&&d.templates&&d.templates.hwork_reply&&d.templates.hwork_reply.ready); }
+  catch(e){ WL.alimReady=false; }
+  return WL.alimReady;
+}
+async function wlAlimSend(){
+  const out={ ok:0, dup:0, skip:[], wait:0, fail:0 };
+  const subs=Object.keys(WL.sent); if(!subs.length) return out;
+  const ready=subs.filter(id=>!WL.rows.some(r=>String(r.sub_id)===String(id)));   // 아직 답장 기다리는 질문이 남은 과제는 다음에
+  out.wait=subs.length-ready.length;
+  if(!ready.length) return out;
+  if(!(await wlAlimReady())){ out.skip.push('알림톡 템플릿 준비 전'); ready.forEach(id=>delete WL.sent[id]); return out; }
+  if(!STU){ const all=[]; for(let off=0;;off+=1000){ const r=await sb('/students?select=code,name,school,grade,enrolled,phone_student&order=id.asc&limit=1000&offset='+off); all.push(...r); if(r.length<1000) break; } STU=all.filter(x=>!LEFT_RE.test(String(x.enrolled||''))); }
+  const items=[], seen=new Set();
+  ready.forEach(id=>{ const x=WL.sent[id], s=x.s; delete WL.sent[id];
+    const hit=STU.filter(st=>stuIsSub(st, s));
+    if(hit.length!==1){ out.skip.push(s.name+(hit.length?'(같은 이름 여럿)':'(명단에 없음)')); return; }
+    const st=hit[0], to=String(st.phone_student||'').replace(/\D/g,'');
+    if(!to){ out.skip.push(s.name+'(학생 번호 없음)'); return; }
+    if(!st.code){ out.skip.push(s.name+'(접근코드 없음)'); return; }
+    const title=String(s.code||'').replace(/^SHUEGUK REAL 내신 기출\s*/,'').replace(/^\[[^\]]*\]\s*/,'');
+    items.push({ student:s.name, to, who:'학생', cls:'H WORK', date:'H:'+id+'|'+x.last, vars:{ 학생명:String(s.name||'').replace(/[A-Za-z]$/,''), 과제:title.slice(0,60), 접근코드:st.code } }); });
+  const by=await myName();
+  for(let i=0;i<items.length;i+=50){
+    try{ const r=await fetch(REPORT_API,{ method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify({ pw:REPORT_KEY, action:'alimSend', kind:'hwork_reply', by, items:items.slice(i,i+50) }) });
+      const j=await r.json(); ((j&&j.sent)||[]).forEach(x=>{ if(x.ok&&x.dup) out.dup++; else if(x.ok) out.ok++; else out.fail++; });
+      if(!(j&&j.sent)) out.fail+=Math.min(50, items.length-i); }
+    catch(e){ out.fail+=Math.min(50, items.length-i); }
+  }
+  if(out.ok&&window.shuegukActivity) shuegukActivity('H WORK', '답장 알림톡', out.ok+'명', '질문 목록에서', false);
+  return out;
+}
+function wlAlimMsg(a){
+  const t=[]; if(a.ok) t.push('답장 알림톡 '+a.ok+'통'); if(a.dup) t.push('이미 보낸 '+a.dup+'통은 건너뜀');
+  if(a.fail) t.push('알림톡 '+a.fail+'통은 못 보냄'); if(a.skip.length) t.push('알림톡 못 보낸 학생: '+a.skip.join(', '));
+  if(a.wait) t.push('질문이 남은 과제 '+a.wait+'개는 다 답한 뒤 보냄');
+  return t.length?' · '+t.join(' · '):'';
 }
 document.addEventListener('input', e=>{ const t=e.target; if(t.matches&&t.matches('.wl textarea[data-wk]')){ WL.text[t.dataset.wk]=t.value; t.style.height='auto'; t.style.height=Math.min(t.scrollHeight+4, innerHeight*0.6)+'px'; } });
 document.addEventListener('click', async e=>{
@@ -917,7 +963,7 @@ document.addEventListener('click', async e=>{
   if(o){ const k=o.dataset.wopen; WL.open.has(k)?WL.open.delete(k):WL.open.add(k); wlDraw(); const t=document.querySelector('.wl textarea[data-wk="'+k+'"]'); if(t){ t.style.height=Math.min(t.scrollHeight+4, innerHeight*0.6)+'px'; } return; }
   const s1=e.target.closest&&e.target.closest('[data-wsend]');
   if(s1){ s1.disabled=true; s1.textContent='보내는 중…'; WL.busy=true;
-    try{ if(await wlSend(s1.dataset.wsend)){ toast('답장을 보냈어요'); wlDraw(); } else { s1.disabled=false; s1.textContent='보내기'; } }
+    try{ if(await wlSend(s1.dataset.wsend)){ wlDraw(); const a=wlAlimOn()?await wlAlimSend():{ ok:0,dup:0,skip:[],wait:0,fail:0 }; if(!wlAlimOn()) WL.sent={}; toast('답장을 보냈어요'+wlAlimMsg(a)); } else { s1.disabled=false; s1.textContent='보내기'; } }
     catch(err){ toast('보내지 못했어요. 다시 눌러 주세요'); s1.disabled=false; s1.textContent='보내기'; }
     WL.busy=false; return; }
   const dr=e.target.closest&&e.target.closest('[data-wdrop]');
@@ -938,11 +984,14 @@ document.addEventListener('click', async e=>{
   if(e.target.id==='sendAll'){
     const ks=WL.rows.map(wlKey).filter(k=>{ const d=WL.drafts[k]; return d&&d.kind==='초안'&&wlText(k).trim(); });
     if(!ks.length) return;
-    if(!confirm('클로슈 초안이 있는 질문 '+ks.length+'개에 답장을 보낼까요?\n고친 글이 있으면 고친 글로 갑니다. 「정답 확인 필요」는 빠집니다.')) return;
+    const al=wlAlimOn();
+    if(!confirm('클로슈 초안이 있는 질문 '+ks.length+'개에 답장을 보낼까요?\n고친 글이 있으면 고친 글로 갑니다. 「정답 확인 필요」는 빠집니다.'+(al?'\n\n질문에 모두 답한 과제는 학생에게 답장 알림톡도 한 통씩 함께 보냅니다(과제마다 한 번).':''))) return;
     document.querySelectorAll('.wl textarea[data-wk]').forEach(t=>{ WL.text[t.dataset.wk]=t.value; });
     const b=e.target; b.disabled=true; WL.busy=true; let okN=0, fail=0;
     for(const k of ks){ b.textContent='보내는 중… ('+(okN+fail+1)+'/'+ks.length+')'; try{ (await wlSend(k, true))?okN++:fail++; }catch(err){ fail++; } }
-    WL.busy=false; wlDraw(); toast('답장 '+okN+'개를 보냈어요'+(fail?' · '+fail+'개는 못 보냈어요':'')); return; }
+    let a={ ok:0,dup:0,skip:[],wait:0,fail:0 };
+    if(al){ b.textContent='알림톡 보내는 중…'; try{ a=await wlAlimSend(); }catch(err){ a.fail++; } } else WL.sent={};
+    WL.busy=false; wlDraw(); toast('답장 '+okN+'개를 보냈어요'+(fail?' · '+fail+'개는 못 보냈어요':'')+wlAlimMsg(a)); return; }
 });
 boot();
 </script>

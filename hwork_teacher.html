@@ -192,7 +192,7 @@
 <script src="hw-teacher.js?v=20261121b"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="class-done.js?v=20261121a"></script><!-- 수업에서 처리 · 완료 -->
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
-<script src="hw-alim.js?v=20261203a"></script><!-- 배정 미제출 · 한꺼번에 알림톡 (2026-11-25) -->
+<script src="hw-alim.js?v=20261203b"></script><!-- 배정 미제출 · 한꺼번에 알림톡 (2026-11-25) -->
 </head>
 <body>
 
@@ -348,16 +348,18 @@
       }
       // 질문 대화 — 문항마다 마지막 글이 학생이면 '답장 필요' (2026-11-17)
       try{
-        const qa=await sbAllRows('/hwork_qa?select=id,sub_id,q,who,at&order=id');
+        const qa=await sbAllRows('/hwork_qa?select=id,sub_id,q,who,at,read_at&order=id');
         const by={}, ck={};
         list.forEach(r=>{ if(r._id) ck[r._id]=r.checked||{}; });
         const kst=iso=>{ const d=new Date(new Date(iso).getTime()+9*3600e3); if(isNaN(d)) return ''; const p=n=>String(n).padStart(2,'0'); return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()); };
+        const unread={};   // 학생이 아직 읽지 않은 선생님 답장 — 답장 알림톡 한꺼번에(2026-12-03)
+        qa.forEach(m=>{ if(m.who==='선생님' && !m.read_at) unread[m.sub_id]=(unread[m.sub_id]||0)+1; });
         qa.forEach(m=>{ const k=m.sub_id+'|'+m.q; by[k]=m.who;
           // [잘 고쳤습니다]를 마지막 학생 글 뒤에 눌렀으면 처리로 친다 (2026-11-19 원장님) — result_view.js qaFlag 와 같은 규칙
           if(m.who==='학생'){ const c=(ck[m.sub_id]||{})[m.q]; if(c && String(c.at||'')>=kst(m.at)) by[k]='선생님'; } });
         const st={};
         Object.keys(by).forEach(k=>{ const [sid,qq]=k.split('|'); const o=st[sid]||(st[sid]={ need:0, ans:0, qs:[] }); if(by[k]==='선생님') o.ans++; else { o.need++; o.qs.push(qq); } });
-        list.forEach(r=>{ if(r._id){ const o=st[r._id]; r.qaNeed=o?o.need:0; r.qaAns=o?o.ans:0; r.qaQs=o?o.qs:[]; r.qaOn=true; } });
+        list.forEach(r=>{ if(r._id){ const o=st[r._id]; r.qaNeed=o?o.need:0; r.qaAns=o?o.ans:0; r.qaQs=o?o.qs:[]; r.qaUnread=unread[r._id]||0; r.qaOn=true; } });
       }catch(e){ console.warn('질문 대화 읽기 실패', e); }
       ALL=list;
       // 배정 · 재원 명단 — 배정된 과제 중 아직 안 낸 학생 (2026-11-25 원장님)
@@ -365,7 +367,7 @@
         const [asg, stus]=await Promise.all([
           sbAllRows('/assignments?tool=eq.'+encodeURIComponent('H WORK')+'&select=seq,date,item,type,target,due&order=seq'),
           sbAllRows('/students?select=name,school,grade,enrolled,code,phone_student,phone_parent1,phone_parent2&order=id') ]);
-        const subs=ALL.map(r=>({ name:r.name, school:r.school, grade:r.grade, code:r.code, teacher:r.teacher, got:r.got, total:r.total, review_at:r.reviewed?'1':null, qaNeed:r.qaNeed||0, handled:(r.fix&&r.fix.handled)||0 }));
+        const subs=ALL.map(r=>({ _id:r._id, name:r.name, school:r.school, grade:r.grade, code:r.code, teacher:r.teacher, got:r.got, total:r.total, review_at:r.reviewed?'1':null, qaNeed:r.qaNeed||0, handled:(r.fix&&r.fix.handled)||0 }));
         WORKS=HWA.build(asg, subs, stus);
         // 주차 = 그 과제를 처음 배정한 날 (2026-11-26 원장님 — 4주차 11/24~)
         WEEK={}; WORKS.forEach(w=>{ const k=w.teacher+'|'+w.code, n=HWA.weekOf(w.first, w.code); if(n && (!WEEK[k] || n<WEEK[k])) WEEK[k]=n; });
@@ -373,6 +375,7 @@
         WORKS.forEach(w=>w.assigned.forEach(st=>{ if(!w.done[HWA.stuKey(st)]) NONE.push({ st:'none', none:true, name:st.name, school:st.school, grade:HWA.normGrade(st.grade)||st.grade,
           teacher:w.teacher, code:w.code, due:w.due, stu:st, wk:WEEK[w.teacher+'|'+w.code]||0 }); }));
         ALL.forEach(r=>{ r.wk=WEEK[r.teacher+'|'+r.code]||0; });
+        STU_OF={}; WORKS.forEach(w=>w.assigned.forEach(st=>{ const x=w.done[HWA.stuKey(st)]; if(x&&x._id) STU_OF[x._id]=st; }));
         ASG_OK=true;
       }catch(e){ console.warn('배정 읽기 실패 — 미제출 줄 없이', e); ASG_OK=false; NONE=[]; WORKS=[]; }
       fillSel('fTeacher', uniq(ALL.map(r=>r.teacher)), '전체 강사');
@@ -429,6 +432,7 @@
     if(ST_F!=='all' && !cnt[ST_F]) ST_F='all';
     document.getElementById('stchips').innerHTML=[['all','전체'],['need','답장 필요'],['ing','오답하기 중'],['wait','검사 대기'],['done','검사 완료']].concat(ASG_OK?[['none','미제출']]:[])
       .map(([k,l])=>`<button class="stchip${k==='need'?' need':''}${ST_F===k?' on':''}" onclick="setStF('${k}')">${l}<b>${cnt[k]}</b></button>`).join('')
+      +(ASG_OK&&replyRows().length?`<button class="alimbulk" onclick="alimReply()" title="질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제 — ‘H WORK 질문 답장 안내’ 알림톡">답장 알림톡 ${replyRows().length}건</button>`:'')
       +((cnt.ing||cnt.none)&&ASG_OK?`<button class="alimbulk" onclick="alimBulk()" title="지금 거르기 안의 오답하기 중·미제출 학생에게 ‘H WORK 과제 미완료 안내’ 알림톡">오답 중·미제출 알림톡</button>`:'')
       +`<a class="qalink" href="${(window.HWT?HWT.url:String)('hwork_result.html')}" target="_blank" title="답장을 기다리는 질문 목록 — 클로슈 초안 보기·[전체 답변 생성하기]·[초안 모두 보내기]">질문 답장 · 답변 생성 ↗</a>`
       +(cnt.wait?`<button class="bulkchk" onclick="bulkCheck()" title="오답하기를 끝낸 제출을 모두 과제 검사 완료로 — 학생에게 하트가 갑니다">검사 대기 ${cnt.wait}건 한 번에 검사 완료 ♥</button>`:'')
@@ -482,6 +486,16 @@
         if(!ingKey[w.code+'|'+x.name]) return;   // 화면 거르기(학교·학년·이름)와 같은 줄만
         list.push({ stu:st, code:w.code, kind:'ing' }); }); });
     HWA.open(list, t+' 선생님 과제'+(c?' · '+HWA.shortTitle(c):'')+([s,g,q].filter(Boolean).length?' · '+[s,g,q].filter(Boolean).join(' · '):''));
+  }
+  /* 답장 알림톡 한꺼번에 (2026-12-03 원장님 "미완료 친구들을 보내는 것처럼 한번에 답변완료 학생들에게도") — 지금 거르기 안의 제출 중
+   * 답장 기다리는 질문이 하나도 없고(모두 답함), 학생이 아직 읽지 않은 선생님 답장이 있는 것. 종류 'H WORK 질문 답장 안내'(hwork_reply), 학생 한 명에게 하루 한 통 */
+  let STU_OF={};
+  function replyRows(){ return LAST_BASE.filter(r=>r._id && !r.none && !(r.qaNeed>0) && r.qaUnread>0 && STU_OF[r._id]); }
+  function alimReply(){
+    const t=document.getElementById('fTeacher').value, c=document.getElementById('fCode').value, s=document.getElementById('fSchool').value,
+          g=document.getElementById('fGrade').value, q=document.getElementById('q').value.trim();
+    const list=replyRows().map(r=>({ stu:STU_OF[r._id], code:r.code, kind:'reply', sub:r._id }));
+    HWA.open(list, t+' 선생님 과제'+(c?' · '+HWA.shortTitle(c):'')+([s,g,q].filter(Boolean).length?' · '+[s,g,q].filter(Boolean).join(' · '):''), 'reply');
   }
   function setStF(k){ ST_F=k; applyFilter(); }
   /* 줄 순서 (2026-11-20 원장님 "제출 시간 최근부터 확인 리스트") — 상태별(답장 필요 먼저) / 최근 제출순(상태 상관없이 제출 시각 내림차순). 이 기기에 기억 */

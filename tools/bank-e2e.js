@@ -37,7 +37,7 @@ function fake(rt, u, method, body) {
   if (u.includes('/auth/v1/token')) return rt.fulfill({ json: { access_token: 'T', expires_in: 3600 } });
   if (u.includes('fonts.g')) return rt.fulfill({ body: '' });
   if (u.includes('script.google.com') && u.includes('alimConfig')) return rt.fulfill({ json: { result: 'success', ready: true, templates: { hwork_reply: { ready: true }, hwork_todo: { ready: true } } } });
-  if (u.includes('script.google.com')) { const b = JSON.parse(body || '{}'); DB.posts.push(b); if (b.action === 'alimSend') return rt.fulfill({ json: { result: 'success', sent: [{ ok: true }] } }); return rt.fulfill({ json: { ok: true, msg: '저장되었습니다' } }); }
+  if (u.includes('script.google.com')) { const b = JSON.parse(body || '{}'); DB.posts.push(b); if (b.action === 'alimSend') return rt.fulfill({ json: { result: 'success', sent: [{ ok: true }] } }); return rt.fulfill({ json: { ok: true, result: 'success', msg: '저장되었습니다' } }); }
   const rest = u.split('/rest/v1')[1] || '';
   if (rest.startsWith('/gbank_items')) {
     const m = rest.match(/id=eq\.(\d+)/), mi = rest.match(/id=in\.\(([\d,]+)\)/);
@@ -347,7 +347,7 @@ function rpc(fn, p) {
   ok(lp.length === 1 && lp[0].r.body === '목록에서 고친 답장' && lp[0].r.sub_id === 57 && (DB.draftPatch || []).some(x => x.rest.includes('id=eq.1') && x.b.used_at), '목록 — 개별 보내기: 고친 글이 가고 초안은 쓴 것으로, 줄이 빠짐');
   await tw.close();
   // 전체 발송 · 전체 답변 생성하기
-  DB.qa.push({ id: 71, sub_id: 58, q: '1', who: '학생', name: '최하나', body: '1번?', mine: '1', at: '2026-11-24T06:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 58, name: '최하나', ts: '2026-11-25 10:00' }) });
+  DB.qa.push({ id: 71, sub_id: 58, q: '1', who: '학생', name: '최하나', body: '1번?', mine: '1', at: '2026-11-24T06:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 58, name: '김철수', ts: '2026-11-25 10:00' }) });
   DB.qa.push({ id: 72, sub_id: 59, q: '3', who: '학생', name: '정두리', body: '3번?', mine: '1', at: '2026-11-24T06:01:00Z', read_at: null, s: Object.assign({}, sub, { id: 59, name: '정두리', ts: '2026-11-20 10:00' }) });
   DB.drafts = [{ id: 3, sub_id: 58, q: '1', after_id: 71, kind: '초안', body: '하나 답장', note: '' }, { id: 4, sub_id: 59, q: '3', after_id: 72, kind: '확인 필요', body: '참고', note: '정답 의심' }];
   DB.draftPatch = []; DB.posts = [];
@@ -364,6 +364,11 @@ function rpc(fn, p) {
   await ta.click('#sendAll'); await ta.waitForFunction(() => !document.querySelector('.wl [data-wopen="58|1"]'));
   const ap = DB.calls.filter(c => c.fn === 'qa-post').slice(qb2);
   ok(ap.length === 1 && ap[0].r.body === '하나 답장' && await ta.locator('.wl [data-wopen="59|3"]').count() === 1, '전체 발송 — 초안만 보내고 정답 확인 필요는 남김');
+  // 답장 알림톡도 함께(2026-12-03 원장님 "질문 목록에서 한 번에") — 질문을 다 답한 과제(58)만, 남은 59는 안 보냄
+  await ta.waitForFunction(() => /답장 알림톡 1통/.test(document.body.textContent));
+  const wa = DB.posts.filter(x => x.action === 'alimSend' && x.kind === 'hwork_reply');
+  ok(wa.length === 1 && wa[0].items.length === 1 && wa[0].items[0].student === '김철수' && wa[0].items[0].to === '01012345678' && /^H:58\|\d+$/.test(wa[0].items[0].date) && wa[0].items[0].vars.접근코드 === 'tok-kim' && wa[0].by === '이현지', '전체 발송 — 다 답한 과제 학생에게 답장 알림톡 한 통');
+  ok(await ta.isChecked('#wlAlim'), '전체 발송 — [답장 알림톡도 함께] 기본 켜짐');
   await ta.click('#genAll'); await ta.waitForFunction(() => (document.getElementById('wmsg') || {}).textContent.includes('요청했어요'));
   const gp = DB.posts.find(x => x.action === 'editReqAdd');
   ok(gp && gp.screen === 'H WORK 답장 초안' && gp.writer === '이현지', '전체 답변 생성하기 — 수정 요청함에 「H WORK 답장 초안」 요청');
