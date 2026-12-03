@@ -364,11 +364,9 @@ function rpc(fn, p) {
   await ta.click('#sendAll'); await ta.waitForFunction(() => !document.querySelector('.wl [data-wopen="58|1"]'));
   const ap = DB.calls.filter(c => c.fn === 'qa-post').slice(qb2);
   ok(ap.length === 1 && ap[0].r.body === '하나 답장' && await ta.locator('.wl [data-wopen="59|3"]').count() === 1, '전체 발송 — 초안만 보내고 정답 확인 필요는 남김');
-  // 답장 알림톡도 함께(2026-12-03 원장님 "질문 목록에서 한 번에") — 질문을 다 답한 과제(58)만, 남은 59는 안 보냄
-  await ta.waitForFunction(() => /답장 알림톡 1통/.test(document.body.textContent));
-  const wa = DB.posts.filter(x => x.action === 'alimSend' && x.kind === 'hwork_reply');
-  ok(wa.length === 1 && wa[0].items.length === 1 && wa[0].items[0].student === '김철수' && wa[0].items[0].to === '01012345678' && /^H:58\|\d+$/.test(wa[0].items[0].date) && wa[0].items[0].vars.접근코드 === 'tok-kim' && wa[0].by === '이현지', '전체 발송 — 다 답한 과제 학생에게 답장 알림톡 한 통');
-  ok(await ta.isChecked('#wlAlim'), '전체 발송 — [답장 알림톡도 함께] 기본 켜짐');
+  // 답장 알림톡 자동 발송은 껐다(2026-12-03 원장님 — 채점·질문 확인에서 한꺼번에)
+  await ta.waitForTimeout(400);
+  ok(!DB.posts.some(x => x.action === 'alimSend') && !(await ta.locator('#wlAlim').count()), '전체 발송 — 답장 알림톡 자동 발송 없음 · 체크 칸 없음');
   await ta.click('#genAll'); await ta.waitForFunction(() => (document.getElementById('wmsg') || {}).textContent.includes('요청했어요'));
   const gp = DB.posts.find(x => x.action === 'editReqAdd');
   ok(gp && gp.screen === 'H WORK 답장 초안' && gp.writer === '이현지', '전체 답변 생성하기 — 수정 요청함에 「H WORK 답장 초안」 요청');
