@@ -148,7 +148,10 @@
   function todayKst(){ var d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }
 
   /* ── 알림톡 창 ── */
-  var CFG = null, CUR = null;
+  var CFGS = {}, CFG = null, CUR = null;
+  /* 창 종류 — todo: 미완료 안내(미제출·오답하기 중) / reply: 질문 답장 안내(답장 알림톡 한꺼번에, 2026-12-03) */
+  var MODES = { todo: { tpl: 'hwork_todo', name: 'H WORK 과제 미완료 안내', key: 'TA:', act: '미완료 알림톡 한꺼번에', empty: '미제출·오답하기 중인 학생이 없어요.' },
+    reply: { tpl: 'hwork_reply', name: 'H WORK 질문 답장 안내', key: 'RA:', act: '답장 알림톡 한꺼번에', empty: '질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제가 없어요.' } };
   function css(){
     if (document.getElementById('hwaCss')) return;
     var s = document.createElement('style'); s.id = 'hwaCss';
@@ -161,7 +164,7 @@
       + '#hwa .list{max-height:300px;overflow:auto;border:1px solid #e5ede8;border-radius:14px;margin:8px 0}'
       + '#hwa .it{display:flex;gap:9px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid #f0f3f1;font-size:14px}#hwa .it:last-child{border-bottom:0}'
       + '#hwa .it.off{opacity:.55}#hwa .it .nm{font-weight:700}#hwa .it small{display:block;color:#6a7871;font-size:12.5px;margin-top:2px;line-height:1.45}'
-      + '#hwa .k{display:inline-block;font-size:11.5px;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}#hwa .k.none{background:#fbe6e9;color:#a23a4c}#hwa .k.ing{background:#fdf1d8;color:#8a6a1f}'
+      + '#hwa .k{display:inline-block;font-size:11.5px;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}#hwa .k.none{background:#fbe6e9;color:#a23a4c}#hwa .k.ing{background:#fdf1d8;color:#8a6a1f}#hwa .k.reply{background:#e6e2f2;color:#4a4266}'
       + '#hwa .pv{background:#fdf9ef;border-radius:14px;padding:12px 14px;font-size:13px;white-space:pre-wrap;line-height:1.6;color:#4b4433}'
       + '#hwa .ft{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:14px}#hwa .ft .sum{margin-right:auto;font-size:14px;color:#4f5c56}'
       + '#hwa .go{border:0;border-radius:14px;padding:11px 18px;font:inherit;font-size:15px;font-weight:700;background:#4a4266;color:#fff;cursor:pointer}#hwa .go:disabled{background:#c9c6d3;cursor:default}'
@@ -203,7 +206,7 @@
   }
   function draw(){
     var box = document.getElementById('hwa'); if (!box) return;
-    var gs = CUR.groups, nNone = 0, nIng = 0;
+    var gs = CUR.groups, nNone = 0, nIng = 0, M = MODES[CUR.mode];
     gs.forEach(function(g){ if (g.kinds.none) nNone++; if (g.kinds.ing) nIng++; });
     var send = gs.filter(function(g){ return g.on && !why(g); });
     var msgs = 0, seen = {};
@@ -214,37 +217,39 @@
     var P0 = box.querySelector('.p'), L0 = box.querySelector('.list');
     var keep = { p: P0 ? P0.scrollTop : 0, b: box.scrollTop, l: L0 ? L0.scrollTop : 0 };
     box.querySelector('.p').innerHTML =
-      '<h3>H WORK 알림톡 보내기</h3>'
-      + '<div class="sub">'+esc(CUR.title)+'<br>알림톡 종류는 ‘H WORK 과제 미완료 안내’입니다. 학생 한 명에게 하루 한 통만 가고, 과제가 여럿이면 ‘첫 과제 외 n개’로 묶어 보내요.</div>'
-      + '<div class="row"><span class="lb">보낼 학생</span>'
+      '<h3>H WORK '+(CUR.mode === 'reply' ? '답장 ' : '')+'알림톡 보내기</h3>'
+      + '<div class="sub">'+esc(CUR.title)+'<br>알림톡 종류는 ‘'+M.name+'’입니다. '+(CUR.mode === 'reply' ? '질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제가 있는 학생입니다. ' : '')+'학생 한 명에게 하루 한 통만 가고, 과제가 여럿이면 ‘첫 과제 외 n개’로 묶어 보내요.</div>'
+      + (CUR.mode === 'reply' ? '<div class="row"><span class="lb">보낼 학생</span><span class="pill on">답장 완료 '+gs.length+'명</span></div>'
+      : '<div class="row"><span class="lb">보낼 학생</span>'
       +   '<button type="button" class="pill'+(CUR.kinds.none?' on':'')+'" data-kind="none">미제출 '+nNone+'명</button>'
-      +   '<button type="button" class="pill'+(CUR.kinds.ing?' on':'')+'" data-kind="ing">오답하기 중 '+nIng+'명</button></div>'
+      +   '<button type="button" class="pill'+(CUR.kinds.ing?' on':'')+'" data-kind="ing">오답하기 중 '+nIng+'명</button></div>')
       + '<div class="row"><span class="lb">받는 분</span>'
       +   ['학생','학부모1','학부모2'].map(function(w){ return '<label class="ck"><input type="checkbox" data-who="'+w+'"'+(CUR.who[w]?' checked':'')+'> '+(w==='학생'?'학생':w.replace('학부모','학부모님'))+'</label>'; }).join('') + '</div>'
       + '<div class="list">' + (gs.length ? gs.map(function(g, i){
-          var w = why(g), ws = g.works.map(function(x){ return '<span class="k '+x.kind+'">'+(x.kind==='none'?'미제출':'오답 중')+'</span> '+esc(shortTitle(x.code)); });
+          var w = why(g), ws = g.works.map(function(x){ return '<span class="k '+x.kind+'">'+(x.kind==='none'?'미제출':x.kind==='reply'?'답장 완료':'오답 중')+'</span> '+esc(shortTitle(x.code)); });
           return '<label class="it'+(w?' off':'')+'"><input type="checkbox" data-i="'+i+'"'+(g.on&&!w?' checked':'')+(w?' disabled':'')+'><span><span class="nm">'+esc(g.stu.name)+'</span> <small style="display:inline">'+esc([g.stu.school, normGrade(g.stu.grade)].filter(Boolean).join(' '))+'</small>'
             + '<small>'+ws.slice(0, 3).join('<br>')+(ws.length>3?'<br>그 밖에 '+(ws.length-3)+'개':'')+(w?'<br>· '+esc(w):'')+'</small></span></label>';
-        }).join('') : '<div class="it">미제출·오답하기 중인 학생이 없어요.</div>') + '</div>'
+        }).join('') : '<div class="it">'+M.empty+'</div>') + '</div>'
       + (pv ? '<div class="lb" style="margin:6px 0 4px">미리보기 · '+esc(first.stu.name)+'</div><div class="pv">'+esc(pv)+'</div>' : '')
-      + '<div class="msg'+(CUR.err?' err':'')+'" id="hwaMsg">'+esc(CUR.msg || (CFG === false ? '알림톡 설정을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.' : (CFG && !CFG.ready ? '‘H WORK 과제 미완료 안내’ 템플릿이 아직 준비 전이에요.' : '')))+'</div>'
+      + '<div class="msg'+(CUR.err?' err':'')+'" id="hwaMsg">'+esc(CUR.msg || (CFG === false ? '알림톡 설정을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.' : (CFG && !CFG.ready ? '‘'+M.name+'’ 템플릿이 아직 준비 전이에요.' : '')))+'</div>'
       + '<div class="ft"><span class="sum">학생 '+send.length+'명 · 알림톡 '+msgs+'통</span><button type="button" class="cx" data-x="1">닫기</button>'
       + '<button type="button" class="go" data-go="1"'+(!send.length||!msgs||!CFG||!CFG.ready||CUR.busy?' disabled':'')+'>'+(CUR.busy?'보내는 중…':'알림톡 보내기')+'</button></div>';
     var L1 = box.querySelector('.list'); if (L1) L1.scrollTop = keep.l;   // 체크를 바꿔도 보던 자리 그대로
     if (P0) box.querySelector('.p').scrollTop = keep.p; box.scrollTop = keep.b;
   }
   function loadCfg(){
-    if (CFG) return Promise.resolve(CFG);
+    var tp = MODES[CUR.mode].tpl;
+    if (CFGS[tp]) { CFG = CFGS[tp]; return Promise.resolve(CFG); }
     return fetch(API + '?' + new URLSearchParams({ action: 'alimConfig', pw: KEY, t: Date.now() })).then(function(r){ return r.json(); }).then(function(d){
-      var T = (d && d.templates) || {}, t = T.hwork_todo || {};
-      CFG = { ready: !!(d && d.result === 'success' && d.ready !== false && t.ready), text: t.text || '' };
+      var T = (d && d.templates) || {}, t = T[tp] || {};
+      CFG = CFGS[tp] = { ready: !!(d && d.result === 'success' && d.ready !== false && t.ready), text: t.text || '' };
       return CFG;
     }).catch(function(){ CFG = false; return CFG; });
   }
   function myName(){ try { return window.shuegukTeacherName ? shuegukTeacherName().then(function(x){ return x || ''; }) : Promise.resolve(''); } catch (e) { return Promise.resolve(''); } }
   function post(items, by){
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ pw: KEY, action: 'alimSend', kind: 'hwork_todo', by: by, items: items }) }).then(function(r){ return r.json(); });
+      body: JSON.stringify({ pw: KEY, action: 'alimSend', kind: MODES[CUR.mode].tpl, by: by, items: items }) }).then(function(r){ return r.json(); });
   }
   function sendAll(){
     var send = CUR.groups.filter(function(g){ return g.on && !why(g); });
@@ -254,7 +259,7 @@
       phonesOf(g).forEach(function(p){
         if (seen[p.to]) return; seen[p.to] = 1;
         items.push({ student: g.stu.name, to: p.to, who: p.who, cls: 'H WORK',
-          date: 'TA:' + g.stu.school + '|' + today,
+          date: MODES[CUR.mode].key + g.stu.school + '|' + today,
           vars: { 학생명: baseName(g.stu.name), 과제: taskText(g), 접근코드: g.stu.code } });
       });
     });
@@ -275,14 +280,14 @@
         CUR.busy = false;
         CUR.msg = '보냄 ' + ok + '통' + (dup ? ' · 오늘 이미 보낸 ' + dup + '통은 건너뜀' : '') + (fail.length ? ' · 못 보냄 ' + fail.length + '통: ' + fail.slice(0, 6).join(', ') : '');
         CUR.err = !!fail.length; draw();
-        if (ok && window.shuegukActivity) shuegukActivity('H WORK', '미완료 알림톡 한꺼번에', ok + '통', CUR.title, false);
+        if (ok && window.shuegukActivity) shuegukActivity('H WORK', MODES[CUR.mode].act, ok + '통', CUR.title, false);
       });
     });
   }
-  function open(list, title){
-    css();
+  function open(list, title, mode){
+    css(); mode = MODES[mode] ? mode : 'todo';
     var old = document.getElementById('hwa'); if (old) old.remove();
-    CUR = { groups: group(list), kinds: { none: true, ing: true }, who: { '학생': true, '학부모1': false, '학부모2': false }, title: title || '', msg: '', err: false, busy: false };
+    CUR = { mode: mode, groups: group(list), kinds: { none: true, ing: true, reply: true }, who: { '학생': true, '학부모1': false, '학부모2': false }, title: title || '', msg: '', err: false, busy: false };
     var box = document.createElement('div'); box.id = 'hwa'; box.innerHTML = '<div class="p"><div class="sub">알림톡 설정을 불러오는 중…</div></div>';
     document.body.appendChild(box);
     box.addEventListener('click', function(e){

@@ -251,7 +251,7 @@ function rpc(fn, p) {
     }
     if (u.endsWith('/rest/v1/hwork_qa') && rt.request().method() === 'POST') { QAPOST.push(JSON.parse(rt.request().postData())); return rt.fulfill({ status: 201, body: '' }); }
     if (u.includes('/rest/v1/hwork_qa?select=id,sub_id,q,who')) return rt.fulfill({ json: (q => (q.get('offset') && q.get('offset') !== '0') ? [] : [
-      { id: 1, sub_id: 41, q: '3', who: '학생' }, { id: 2, sub_id: 41, q: '3', who: '선생님' }, { id: 3, sub_id: 42, q: '2', who: '학생' }])(new URL(u).searchParams) });
+      { id: 1, sub_id: 41, q: '3', who: '학생' }, { id: 2, sub_id: 41, q: '3', who: '선생님', read_at: null }, { id: 3, sub_id: 42, q: '2', who: '학생' }])(new URL(u).searchParams) });
     if (u.includes('/rest/v1/hwork_qa?select=q,who')) { const sid = new URL(u).searchParams.get('sub_id'); return rt.fulfill({ json: [{ sub_id: 41, q: '3', who: '학생' }, { sub_id: 41, q: '3', who: '선생님' }, { sub_id: 42, q: '2', who: '학생' }].filter(m => 'eq.' + m.sub_id === sid) }); }
     // 배정 · 재원 명단 — 미제출 줄과 한꺼번에 알림톡 (2026-11-25)
     if (u.includes('/rest/v1/assignments')) return rt.fulfill({ json: (new URL(u).searchParams.get('offset') || '0') !== '0' ? [] : [
@@ -261,7 +261,7 @@ function rpc(fn, p) {
       { name: '정해인', school: '무원고', grade: '2026 고등 2학년', enrolled: '재원', code: 'K2', phone_student: '010-1111-0002', phone_parent1: '010-2222-0002' },
       { name: '김수현', school: '무원고', grade: '2026 고등 2학년', enrolled: '재원', code: 'K3', phone_student: '010-1111-0003', phone_parent1: '010-2222-0003' },
       { name: '이도윤', school: '무원고', grade: '2026 고등 2학년', enrolled: '재원', code: '', phone_student: '010-1111-0004', phone_parent1: '' }] });
-    if (u.includes('script.google.com') && u.includes('alimConfig')) return rt.fulfill({ json: { result: 'success', ready: true, templates: { hwork_todo: { ready: true, text: '[이수경국어학원] H WORK 과제 미완료 안내\n#{학생명} 학생의 H WORK 과제가 아직 완료되지 않았습니다.\n\n▶ #{과제}' } } } });
+    if (u.includes('script.google.com') && u.includes('alimConfig')) return rt.fulfill({ json: { result: 'success', ready: true, templates: { hwork_todo: { ready: true, text: '[이수경국어학원] H WORK 과제 미완료 안내\n#{학생명} 학생의 H WORK 과제가 아직 완료되지 않았습니다.\n\n▶ #{과제}' }, hwork_reply: { ready: true, text: '[이수경국어학원] H WORK 질문 답장 안내\n#{학생명} 학생의 질문에 답장이 왔습니다.\n\n▶ #{과제}' } } } });
     if (u.includes('script.google.com') && rt.request().method() === 'POST') { const bd = JSON.parse(rt.request().postData() || '{}'); if (bd.action === 'alimSend') { ALIMPOST.push(bd); return rt.fulfill({ json: { result: 'success', sent: bd.items.map(x => ({ ok: true, student: x.student, who: x.who })) } }); } }
     if (/\/rest\/v1\/(hwork_qa|hwork_homeworks|hwork_retests|hwork_src_items|hwork_src_passages|students)/.test(u)) return rt.fulfill({ json: [] });
     if (u.endsWith('.js')) return rt.fulfill({ body: '', contentType: 'text/javascript' });
@@ -283,7 +283,7 @@ function rpc(fn, p) {
   await tp.click('#stchips .stchip:has-text("미제출")'); await tp.waitForTimeout(100);
   ok(await tp.locator('#listBody tr.nonr').count() === 2 && await tp.locator('#listBody tr.r').count() === 0, '미제출 알약을 누르면 미제출 줄만');
   await tp.click('#stchips .stchip:has-text("전체")'); await tp.waitForTimeout(100);
-  await tp.click('.alimbulk'); await tp.waitForSelector('#hwa .go'); await tp.waitForTimeout(150);
+  await tp.click('.alimbulk:has-text("오답 중")'); await tp.waitForSelector('#hwa .go'); await tp.waitForTimeout(150);
   const hwaTxt = await tp.textContent('#hwa');
   ok(hwaTxt.includes('미제출 2명') && hwaTxt.includes('오답하기 중 1명') && hwaTxt.includes('정해인') && hwaTxt.includes('김수현') && !hwaTxt.includes('박보검'), '알림톡 창 — 미제출 2명 · 오답하기 중 1명(정해인) · 끝낸 박보검은 없음');
   ok(hwaTxt.includes('접근코드가 없어') && (await tp.textContent('#hwa .sum')).includes('학생 2명') , '접근코드 없는 학생(이도윤)은 잠김 · 보낼 학생 2명');
@@ -293,6 +293,16 @@ function rpc(fn, p) {
   const ap = ALIMPOST[0];
   ok(ap && ap.kind === 'hwork_todo' && ap.items.length === 2 && ap.items.every(x => x.who === '학생' && x.vars.과제 === 'T세트' && x.vars.접근코드) && ap.items.some(x => x.to === '01011110003') && /^TA:무원고\|\d{4}-\d{2}-\d{2}$/.test(ap.items[0].date), '보내기 — hwork_todo · 학생 번호 · 과제·접근코드 · 하루 한 번 열쇠 ' + JSON.stringify(ap && ap.items[0]));
   ok((await tp.textContent('#hwaMsg')).includes('보냄 2통'), '결과 — 보냄 2통');
+  await tp.click('#hwa [data-x]');
+  // 답장 알림톡 한꺼번에 (2026-12-03) — 질문에 모두 답했고 학생이 아직 답장을 안 읽은 제출(박보검)만, 답장 기다리는 정해인은 빠짐
+  ok((await tp.textContent('.alimbulk >> nth=0')).includes('답장 알림톡 1건'), '답장 알림톡 버튼 — 1건');
+  await tp.click('.alimbulk >> nth=0'); await tp.waitForSelector('#hwa .go'); await tp.waitForTimeout(150);
+  const hwr = await tp.textContent('#hwa');
+  ok(hwr.includes('H WORK 질문 답장 안내') && hwr.includes('답장 완료 1명') && hwr.includes('박보검') && !hwr.includes('정해인') && (await tp.textContent('#hwa .pv')).includes('답장이 왔습니다'), '답장 알림톡 창 — 박보검만 · 답장 안내 미리보기');
+  tp.once('dialog', d => d.accept());
+  await tp.click('#hwa .go'); await tp.waitForTimeout(600);
+  const rpA = ALIMPOST[ALIMPOST.length - 1];
+  ok(rpA && rpA.kind === "hwork_reply" && rpA.items.length === 1 && rpA.items[0].to === "01011110001" && rpA.items[0].vars.접근코드 === "K1" && /^RA:무원고\|\d{4}-\d{2}-\d{2}$/.test(rpA.items[0].date), '답장 알림톡 보내기 — hwork_reply · 학생 번호 · 하루 한 번 열쇠');
   await tp.click('#hwa [data-x]');
 
   // 목록 가독성 — 답장 필요 맨 위·상태 알약·거르기·제목 두 줄 (2026-11-17)
