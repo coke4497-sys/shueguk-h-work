@@ -250,3 +250,7 @@
 - 데이터의 `<div class="psg"><b>A</b> …</div>`(Shuefit `bracket` 블록)를 `psg.js`가 화면에서 그 연을 감싸는 대괄호 + 왼쪽 글자로 바꾼다(`.psg.brk` · `data-b`, MutationObserver — oh.js 와 같은 방식). hwork.html·hwork_result.html·retest_make.html 에 `<script src="psg.js?v=…">`. 데이터는 그대로.
 - real.css `.rq .psg+.psg` 위 여백 10px(연·문단 구분). real.css 는 `?v=` 로 부른다(고치면 올릴 것).
 - 같은 날 고3 1호 DAY06 「달나라의 장난」 '누구 집을 가보아도 …' 밑줄을 지웠다(Shuefit reading_load edit + hwork_src_passages).
+
+## 단답 입력 안내 · 단답 정답 고치기 (2026-12-03 원장님 고1 1주차 확인 — 동의어는 오답이 된다 → "1~4 진행")
+- hwork.html 단답 칸 위 한 줄 '교재에 나온 표현 그대로 적어요 · 띄어쓰기는 상관없어요'(`.tnote`). 인정 답은 정답에 '/'로 더한다(채점 규칙 그대로 — '반드시/필수적으로').
+- hwork_result.html [정답·해설 고치기]가 단답(text)에도 — [정답 글 고치기 · 인정 답 더하기] 칸 `#fxTxt` + [이 학생 답 「…」을 인정 답으로 더하기], 다시 채점은 `textOk`(리포트 020 hwork_text_ok_ 를 옮김 — 쉼표 묶음마다 '/' 인정 답 중 하나가 들어 있어야 정답). 규칙 두 벌 — 고치면 함께.
