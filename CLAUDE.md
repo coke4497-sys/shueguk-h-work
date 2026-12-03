@@ -248,5 +248,6 @@
 
 ## 지문 대괄호 [A]~[E] · 연 사이 넓히기 (2026-12-03 원장님 "문단 구분의 가시성")
 - 데이터의 `<div class="psg"><b>A</b> …</div>`(Shuefit `bracket` 블록)를 `psg.js`가 화면에서 그 연을 감싸는 대괄호 + 왼쪽 글자로 바꾼다(`.psg.brk` · `data-b`, MutationObserver — oh.js 와 같은 방식). hwork.html·hwork_result.html·retest_make.html 에 `<script src="psg.js?v=…">`. 데이터는 그대로.
+- 2026-12-03 서정고2 [모의 기말] 4~6회(PDF → 문제 원문, 슈T반 9명 배정) 6회 [22~24]처럼 묶음 이름이 ㉠~㉤인 지문도 같은 괄호로 — psg.js 가 A~Z 와 원문자 ㉠~㉿(U+3260~327F)를 받는다.
 - real.css `.rq .psg+.psg` 위 여백 10px(연·문단 구분). real.css 는 `?v=` 로 부른다(고치면 올릴 것).
 - 같은 날 고3 1호 DAY06 「달나라의 장난」 '누구 집을 가보아도 …' 밑줄을 지웠다(Shuefit reading_load edit + hwork_src_passages).

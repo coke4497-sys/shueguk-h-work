@@ -1,4 +1,4 @@
-/* 지문 묶음 표시 — 연 앞 'A'·'B' 같은 글자를 그 연을 감싸는 대괄호로 그린다(2026-12-03 원장님 "문단 구분의 가시성").
+/* 지문 묶음 표시 — 연 앞 'A'·'B'·'㉠' 같은 글자를 그 연을 감싸는 대괄호로 그린다(2026-12-03 원장님 "문단 구분의 가시성").
  * 데이터는 <div class="psg"><b>A</b> 첫 줄<br>…</div> 그대로 두고 화면에서만 바꾼다(문제 화면·결과 화면·리테스트 인쇄).
  * innerHTML 로 다시 그려도 따라가게 MutationObserver 로 본다(oh.js 와 같은 방식). */
 (function(){
@@ -13,7 +13,7 @@
       var d=list[i], b=d.firstElementChild;
       if(!b||b.tagName!=='B'||d.firstChild!==b) continue;
       var t=(b.textContent||'').trim().replace(/^\[|\]$/g,'');
-      if(!/^[A-Z]$/.test(t)) continue;
+      if(!/^([A-Z]|[\u3260-\u327F])$/.test(t)) continue;
       d.classList.add('brk'); d.setAttribute('data-b',t); b.remove();
       if(d.firstChild&&d.firstChild.nodeType===3) d.firstChild.nodeValue=d.firstChild.nodeValue.replace(/^\s+/,'');
     }
