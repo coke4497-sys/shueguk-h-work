@@ -1047,7 +1047,8 @@
     }else if(btnItem(q)){
       body=`<div class="qtype">${btnItem(q).grid?'품사 · 문장 성분 고르기':'버튼으로 고르기'}</div><div class="pickh" id="ph${q}">${btnItem(q).grid?'칸을 누르고 아래 버튼에서 고르세요':'답을 하나 누르세요'}</div>${btnUI('p', q, btnItem(q), '')}`;
     }else{
-      body=`<div class="qtype">${tlabel}</div><input type="text" class="tans" placeholder="답 입력" oninput="pickText(${q},this.value)">`;
+      // 2026-12-03 원장님 — 같은 뜻의 다른 말은 오답이 되므로 교재 표현 그대로(인정 답은 선생님이 정답에 '/'로 더한다)
+      body=`<div class="qtype">${tlabel}</div><div class="pickh tnote">교재에 나온 표현 그대로 적어요 · 띄어쓰기는 상관없어요</div><input type="text" class="tans" placeholder="답 입력" oninput="pickText(${q},this.value)">`;
     }
     div.innerHTML=`<span class="num">${q}</span><div class="qbody">${qHtml(q)}${body}
       <button type="button" class="qask" id="ask${q}" onclick="toggleAsk(${q})">질문</button>
