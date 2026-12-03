@@ -129,14 +129,20 @@
     (subs || []).forEach(function(r){ if (r.id) r.qaNeed = n[r.id] || 0; });
   }
   /* 주차 = 처음 배정한 날로 센다 — 4주차가 11/24(화)부터, 7일마다 한 주 (2026-11-26 원장님 "2주차, 3주차, 4주차(11/24-)").
-   * 리포트 s.html hwWeekOf 와 같은 규칙 — 고치면 함께 */
-  var WEEK_BASE = Date.UTC(2026, 10, 24), WEEK_NO = 4;
-  function weekOf(ymd){
+   * 2026-12-16(수) 주부터는 '정규 n주차'(2026-12-03 원장님 "20261216 주차 · 정규" — 2027 커리큘럼 1주차가 12/16).
+   * 번호(n)는 그대로 이어 세고(12/15 주 = 7) 표시만 weekName 이 '정규 1주차'로 바꾼다 — 거르기·정렬은 번호로.
+   * wkly shueguk 과제는 배정한 날이 아니라 그 호의 주(n호 = 정규 n주차)로 센다(code 를 주면).
+   * 리포트 s.html hwWeekOf·hwWeekName 와 같은 규칙 — 고치면 함께 */
+  var WEEK_BASE = Date.UTC(2026, 10, 24), WEEK_NO = 4, REG_FROM = 7;
+  function weekOf(ymd, code){
+    var w = String(code || '').match(/^wkly shueguk \S+ (\d+)호/);
+    if (w) return REG_FROM - 1 + Number(w[1]);
     var m = String(ymd || '').match(/(\d{4})-(\d{2})-(\d{2})/); if (!m) return 0;
     var n = WEEK_NO + Math.floor((Date.UTC(+m[1], +m[2] - 1, +m[3]) - WEEK_BASE) / (7 * 864e5));
     return n >= 1 ? n : 0;
   }
-  function weekLabel(ymd){ var n = weekOf(ymd); return n ? n + '주차' : ''; }
+  function weekName(n){ return !n ? '' : n >= REG_FROM ? '정규 ' + (n - REG_FROM + 1) + '주차' : n + '주차'; }
+  function weekLabel(ymd, code){ return weekName(weekOf(ymd, code)); }
   function shortTitle(code){ return tr(code).replace(/^SHUEGUK REAL 내신 기출\s*/, '').replace(/^\[[^\]]*\]\s*/, ''); }
   function digits(p){ return String(p || '').replace(/\D/g, ''); }
   function todayKst(){ var d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }
@@ -291,5 +297,5 @@
     });
     loadCfg().then(draw);
   }
-  window.HWA = { build: build, state: state, qaNeed: qaNeed, open: open, normGrade: normGrade, stuKey: stuKey, shortTitle: shortTitle, LEFT_RE: LEFT_RE, weekOf: weekOf, weekLabel: weekLabel };
+  window.HWA = { build: build, state: state, qaNeed: qaNeed, open: open, normGrade: normGrade, stuKey: stuKey, shortTitle: shortTitle, LEFT_RE: LEFT_RE, weekOf: weekOf, weekName: weekName, weekLabel: weekLabel };
 })();

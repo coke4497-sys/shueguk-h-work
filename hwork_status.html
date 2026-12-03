@@ -91,7 +91,7 @@
 <script src="hw-teacher.js?v=20261121b"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="https://coke4497-sys.github.io/shueguk-report/teacher-name.js"></script>
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
-<script src="hw-alim.js?v=20261127a"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
+<script src="hw-alim.js?v=20261203a"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
 </head>
 <body>
 <main class="wrap">
@@ -393,7 +393,7 @@ function build(asg, subs, stus){
     var dates = rows.map(function(a){ return tr(a.date); }).filter(Boolean).sort();
     var dues = rows.map(function(a){ return tr(a.due); }).filter(Boolean).sort();
     return { key: item, teacher: teacher, code: code, rows: rows, assigned: assigned, done: done,
-             date: dates.length ? dates[dates.length - 1] : '', wk: HWA.weekOf(dates[0] || ''), due: dues.length ? dues[dues.length - 1] : '' };
+             date: dates.length ? dates[dates.length - 1] : '', wk: HWA.weekOf(dates[0] || '', code), due: dues.length ? dues[dues.length - 1] : '' };
   });
   works.sort(bookCmp);
   D = { works: works, stus: stuMap };
@@ -403,7 +403,7 @@ function build(asg, subs, stus){
 /* 주차 거르기 (2026-11-26 원장님) — 과제를 처음 배정한 날의 주차, hw-alim.js weekOf */
 function curWeek(){ var y = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); return window.HWA && HWA.weekOf ? HWA.weekOf(y) : 0; }
 function wkOn(w){ if (V.week === 'x') return w.wk !== curWeek(); return !V.week || w.wk === V.week; }
-function wkPill(w){ return w.wk ? '<span class="wkp">'+w.wk+'주차</span>' : ''; }
+function wkPill(w){ return w.wk ? '<span class="wkp">'+HWA.weekName(w.wk)+'</span>' : ''; }
 function stuOn(s){
   if (V.grade && shortGrade(s.grade) !== V.grade) return false;
   if (V.school && s.school !== V.school) return false;
@@ -426,7 +426,7 @@ function fillFilters(){
   var nw = curWeek(), hasOld = nw && wl.some(function(n){ return n < nw; });
   if (V.week === 'x' ? !hasOld : (V.week && wl.indexOf(V.week) < 0)) V.week = 0;
   var fw = document.getElementById('fWeek');
-  fw.innerHTML = '<option value="">모든 주차</option>' + (hasOld ? '<option value="x"'+(V.week==='x'?' selected':'')+'>이번 주('+nw+'주차) 빼고</option>' : '') + wl.map(function(n){ return '<option value="'+n+'"'+(n===V.week?' selected':'')+'>'+n+'주차</option>'; }).join('');
+  fw.innerHTML = '<option value="">모든 주차</option>' + (hasOld ? '<option value="x"'+(V.week==='x'?' selected':'')+'>이번 주('+HWA.weekName(nw)+') 빼고</option>' : '') + wl.map(function(n){ return '<option value="'+n+'"'+(n===V.week?' selected':'')+'>'+HWA.weekName(n)+'</option>'; }).join('');
   fw.style.display = wl.length ? '' : 'none';
   document.getElementById('fTodo').checked = V.todo;
 }
@@ -587,7 +587,7 @@ document.getElementById('alimAll').addEventListener('click', function(){
   var ws = visibleWorks(), q = V.view === 'stu' ? qOf() : '';
   var list = alimTargets(ws);
   if (q) list = list.filter(function(x){ return x.stu.name.replace(/\s+/g,'').toLowerCase().indexOf(q) >= 0; });
-  var scope = [V.week === 'x' ? '이번 주 빼고' : V.week ? V.week + '주차' : '', V.grade, V.school, V.q && ('‘' + V.q + '’')].filter(Boolean).join(' · ');
+  var scope = [V.week === 'x' ? '이번 주 빼고' : V.week ? HWA.weekName(V.week) : '', V.grade, V.school, V.q && ('‘' + V.q + '’')].filter(Boolean).join(' · ');
   HWA.open(list, '과제 ' + ws.length + '개' + (scope ? ' · ' + scope : '') + '에서 미제출·오답하기 중인 학생');
 });
 document.getElementById('list').addEventListener('click', function(e){

@@ -192,7 +192,7 @@
 <script src="hw-teacher.js?v=20261121b"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="class-done.js?v=20261121a"></script><!-- 수업에서 처리 · 완료 -->
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
-<script src="hw-alim.js?v=20261127a"></script><!-- 배정 미제출 · 한꺼번에 알림톡 (2026-11-25) -->
+<script src="hw-alim.js?v=20261203a"></script><!-- 배정 미제출 · 한꺼번에 알림톡 (2026-11-25) -->
 </head>
 <body>
 
@@ -368,7 +368,7 @@
         const subs=ALL.map(r=>({ name:r.name, school:r.school, grade:r.grade, code:r.code, teacher:r.teacher, got:r.got, total:r.total, review_at:r.reviewed?'1':null, qaNeed:r.qaNeed||0, handled:(r.fix&&r.fix.handled)||0 }));
         WORKS=HWA.build(asg, subs, stus);
         // 주차 = 그 과제를 처음 배정한 날 (2026-11-26 원장님 — 4주차 11/24~)
-        WEEK={}; WORKS.forEach(w=>{ const k=w.teacher+'|'+w.code, n=HWA.weekOf(w.first); if(n && (!WEEK[k] || n<WEEK[k])) WEEK[k]=n; });
+        WEEK={}; WORKS.forEach(w=>{ const k=w.teacher+'|'+w.code, n=HWA.weekOf(w.first, w.code); if(n && (!WEEK[k] || n<WEEK[k])) WEEK[k]=n; });
         NONE=[];
         WORKS.forEach(w=>w.assigned.forEach(st=>{ if(!w.done[HWA.stuKey(st)]) NONE.push({ st:'none', none:true, name:st.name, school:st.school, grade:HWA.normGrade(st.grade)||st.grade,
           teacher:w.teacher, code:w.code, due:w.due, stu:st, wk:WEEK[w.teacher+'|'+w.code]||0 }); }));
@@ -386,7 +386,7 @@
       fillSel('fGrade',   uniq(ALL.concat(NONE).map(r=>r.grade)),   '전체 학년');
       { const ws=[...new Set(ALL.concat(NONE).map(r=>r.wk).filter(Boolean))].sort((a,b)=>b-a), sel=document.getElementById('fWeek'), cur=sel.value;
         const nw=curWeek();
-        sel.innerHTML='<option value="">전체 주차</option>'+(nw&&ws.some(n=>n<nw)?`<option value="x"${cur==='x'?' selected':''}>이번 주(${nw}주차) 빼고</option>`:'')+ws.map(n=>`<option value="${n}"${String(n)===cur?' selected':''}>${n}주차</option>`).join('');
+        sel.innerHTML='<option value="">전체 주차</option>'+(nw&&ws.some(n=>n<nw)?`<option value="x"${cur==='x'?' selected':''}>이번 주(${HWA.weekName(nw)}) 빼고</option>`:'')+ws.map(n=>`<option value="${n}"${String(n)===cur?' selected':''}>${HWA.weekName(n)}</option>`).join('');
         sel.style.display=ws.length?'':'none'; }
       document.getElementById('loading').style.display='none';
       applyFilter();
@@ -558,7 +558,7 @@
   }
   /* 제목 두 줄 — 교재 이름(작게) + 차시(굵게) */
   function titleHtml(code, wk){
-    const w=wk?`<span class="wkp">${wk}주차</span>`:'';
+    const w=wk?`<span class="wkp">${HWA.weekName(wk)}</span>`:'';
     return w+titleHtml0(code);
   }
   function titleHtml0(code){
