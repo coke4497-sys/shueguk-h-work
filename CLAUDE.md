@@ -242,3 +242,8 @@
 
 ## 주차 — 12/16 주부터 '정규 n주차' (2026-12-03 원장님)
 - hw-alim.js `weekOf(ymd, code)` — 번호는 이어 세고(12/15 주 = 7) `weekName`이 7 이상을 '정규 (n−6)주차'로. wkly shueguk 과제는 'n호' = 정규 n주차. hwork_teacher.html·hwork_status.html 알약·거르기가 weekName 을 쓴다. 리포트 s.html hwWeekOf·hwWeekName 과 두 벌.
+
+## 지문 대괄호 [A]~[E] · 연 사이 넓히기 (2026-12-03 원장님 "문단 구분의 가시성")
+- 데이터의 `<div class="psg"><b>A</b> …</div>`(Shuefit `bracket` 블록)를 `psg.js`가 화면에서 그 연을 감싸는 대괄호 + 왼쪽 글자로 바꾼다(`.psg.brk` · `data-b`, MutationObserver — oh.js 와 같은 방식). hwork.html·hwork_result.html·retest_make.html 에 `<script src="psg.js?v=…">`. 데이터는 그대로.
+- real.css `.rq .psg+.psg` 위 여백 10px(연·문단 구분). real.css 는 `?v=` 로 부른다(고치면 올릴 것).
+- 같은 날 고3 1호 DAY06 「달나라의 장난」 '누구 집을 가보아도 …' 밑줄을 지웠다(Shuefit reading_load edit + hwork_src_passages).
