@@ -31,7 +31,7 @@
 .rq u{ text-underline-offset:2px; }
 .rq .blank{ height:28px; border-bottom:1.5px solid #8db8ad; margin:0 0 10px 14px; }
 .rq .psg{ font-family:"Gowun Batang",serif; background:#f4f9f7; padding:6px 12px; text-align:justify; line-height:1.8; font-size:14.5px; }
-.rq .psg+.psg{ padding-top:0; }
+.rq .psg+.psg{ padding-top:10px; }   /* 연·문단 사이를 넓혀 구분이 보이게(2026-12-03) */
 .rq .ph{ font-size:14px; color:#24443d; margin-bottom:6px; }
 .rq .ph .prng{ display:inline-block; background:#e3f0ec; border-radius:6px; padding:0 7px; }
 /* 교사 화면 — 정답 번호 */
