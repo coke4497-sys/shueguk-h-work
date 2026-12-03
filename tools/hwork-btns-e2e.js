@@ -61,5 +61,12 @@ function rpc(fn, p) {
   await p.click('#fixBtn2'); await p.waitForTimeout(500);
   ok(DB.fix && DB.fix.pick === '[명 조]주 [동]서', '재채점 답 글 ' + (DB.fix && DB.fix.pick));
   if (SHOT) await p.screenshot({ path: SHOT + '/btn-result.png', fullPage: true });
+  // 결과 화면을 바로 열면(이어 하기·학생 페이지) meta 가 없어 '다시 고른 답'이 글 입력칸이 되던 문제(2026-12-03)
+  const p2 = await ctx.newPage(); p2.on('dialog', d => d.accept());
+  await p2.goto('http://localhost:' + PORT + '/hwork.html'); await p2.waitForTimeout(500);
+  await p2.evaluate(d => fromState(7, 'k'.repeat(32), { teacher: '이수경', code: 'B', name: '박보검', got: 2, total: 3, detail: d, review: {}, answers: {} }), DB.d);
+  await p2.waitForTimeout(800);
+  ok(await p2.locator('#rv2 .gg .gc').count() === 5 && await p2.locator('#rv2 input.tans').count() === 0, '바로 연 결과 화면 — 오답하기 칸도 버튼 칸');
+  ok(await p2.locator('#rv1 .lbtns button').count() === 3 || !(await p2.locator('#rv1').count()), '바로 연 결과 화면 — 말 버튼 문항도 버튼');
   console.log(`\n${pass} passed, ${fail} failed`); await b.close(); srv.close(); process.exit(fail ? 1 : 0);
 })();
