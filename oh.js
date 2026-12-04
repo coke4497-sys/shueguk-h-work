@@ -6,8 +6,13 @@
   var OH='[ᄀ-ᇿꥠ-꥿ힰ-퟿〮〯]';
   var TEST=new RegExp(OH), RUN=new RegExp('(?:[가-힣]|'+OH+')*'+OH+'(?:[가-힣]|'+OH+')*','g');
   var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,OPTION:1,SELECT:1,TITLE:1};
+  // 아이폰·맥 글꼴(애플 SD 고딕 Neo)은 조합형 자모를 모으지 못해 'ㄷ·'·네모로 보인다(2026-12-04 원장님 캡처).
+  // 그래서 옛한글 자모만 남긴 Noto Sans CJK KR 조각(assets/fonts, 145KB, OFL)을 웹 글꼴로 먼저 쓴다 — 현대 한글은 다음 글꼴로 넘어간다.
+  var me=document.currentScript&&document.currentScript.src||'https://coke4497-sys.github.io/shueguk-h-work/oh.js';
+  var fontUrl=me.replace(/oh\.js(\?.*)?$/,'assets/fonts/NotoSansKR-OldHangul.woff2');
   var st=document.createElement('style');
-  st.textContent='.oh{font-family:"Apple SD Gothic Neo","Noto Sans CJK KR","Noto Serif CJK KR","Source Han Sans K","Malgun Gothic","맑은 고딕",sans-serif;}';
+  st.textContent='@font-face{font-family:"ShuegukOH";src:url("'+fontUrl+'") format("woff2");unicode-range:U+1100-11FF,U+A960-A97F,U+D7B0-D7FF,U+302E-302F,U+25CC;font-display:swap;}'+
+    '.oh{font-family:"ShuegukOH","Noto Sans CJK KR","Noto Serif CJK KR","Source Han Sans K","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif;}';
   (document.head||document.documentElement).appendChild(st);
   function fixText(t){
     var s=t.nodeValue, p=t.parentNode;
