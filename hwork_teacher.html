@@ -355,7 +355,9 @@
         const unread={};   // 학생이 아직 읽지 않은 선생님 답장 — 답장 알림톡 한꺼번에(2026-12-03)
         const urid={}, urat={};   // 안 읽은 답장 중 가장 늦은 것 — 같은 답장으로 두 번 알리지 않게(2026-12-04 원장님 "두번 발송했어요")
         qa.forEach(m=>{ if(m.who==='선생님' && !m.read_at){ unread[m.sub_id]=(unread[m.sub_id]||0)+1; if(m.id>(urid[m.sub_id]||0)) urid[m.sub_id]=m.id; const a=kst(m.at); if(a>(urat[m.sub_id]||'')) urat[m.sub_id]=a; } });
-        qa.forEach(m=>{ const k=m.sub_id+'|'+m.q; by[k]=m.who;
+        // 질문 목록에서 [목록 전체 치우기]로 치운 질문은 '답장 필요'에서 뺀다 (2026-12-04, hwork_result.html wlClearAll)
+        const clr=new Set(); try{ (await sbAllRows('/hwork_qa_drafts?select=sub_id,q,after_id&note=eq.'+encodeURIComponent('목록에서 치움'))).forEach(x=>clr.add(x.sub_id+'|'+x.q+'|'+x.after_id)); }catch(e){}
+        qa.forEach(m=>{ const k=m.sub_id+'|'+m.q; by[k]=m.who; if(m.who==='학생' && clr.has(k+'|'+m.id)){ by[k]='선생님'; return; }
           // [잘 고쳤습니다]를 마지막 학생 글 뒤에 눌렀으면 처리로 친다 (2026-11-19 원장님) — result_view.js qaFlag 와 같은 규칙
           if(m.who==='학생'){ const c=(ck[m.sub_id]||{})[m.q]; if(c && String(c.at||'')>=kst(m.at)) by[k]='선생님'; } });
         const st={};

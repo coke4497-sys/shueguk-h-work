@@ -69,6 +69,8 @@ function fake(rt, u, method, body) {
   if (rest.startsWith('/hwork_reply_files')) { DB.files = (DB.files || []).concat(JSON.parse(body)); return rt.fulfill({ status: 201, body: '' }); }
   if (rest.startsWith('/hwork_qa_drafts')) {   // 클로슈 답장 초안(리포트 092)
     if (method === 'PATCH') { DB.draftPatch = (DB.draftPatch || []).concat([{ rest, b: JSON.parse(body) }]); return rt.fulfill({ status: 204, body: '' }); }
+    if (method === 'POST') { DB.draftPost = (DB.draftPost || []).concat([{ rest, b: JSON.parse(body) }]); return rt.fulfill({ status: 201, body: '' }); }
+    if (rest.includes('note=eq.')) return rt.fulfill({ json: (DB.draftPost || []).flatMap(x => x.b) });
     const m = rest.match(/sub_id=eq\.(\d+)/); const L = (DB.drafts || []).filter(d => !d.used_at && !d.dismissed_at);
     return rt.fulfill({ json: m ? L.filter(d => d.sub_id == m[1]) : L });
   }
@@ -373,6 +375,14 @@ function rpc(fn, p) {
   await ta.click('#rplAlim'); await ta.waitForFunction(() => { const x = document.getElementById('hwa'); return x && !/불러오는 중/.test(x.textContent); });
   ok((await ta.textContent('#hwa')).includes('김철수') && (await ta.textContent('#hwa')).includes('답장'), '질문 목록 — [답장 알림톡] 누르면 답장 안내 창(답장 받은 학생)');
   await ta.evaluate(() => { const x = document.getElementById('hwa'); if (x) x.remove(); });
+  // 목록 전체 치우기 (2026-12-04)
+  await ta.click('#clrAll'); await ta.waitForFunction(() => !document.querySelector('.wl [data-wopen]'));
+  const clp = (DB.draftPost || []).slice(-1)[0];
+  ok(clp && clp.rest.includes('on_conflict=sub_id,q,after_id') && clp.b.some(x => x.sub_id === 59 && x.after_id === 72) && clp.b.every(x => x.note === '목록에서 치움' && x.dismissed_at) && !DB.calls.slice(qb2).some(c => c.fn === 'qa-post' && c.r.sub_id === 59), '목록 전체 치우기 — 질문 글은 두고 치움 표시만(학생에게 답장 없음)');
+  await ta.reload(); await ta.waitForSelector('.wl');
+  ok(!(await ta.locator('.wl [data-wopen="59|3"]').count()), '목록 전체 치우기 — 새로고침해도 다시 안 나옴');
+  DB.draftPost = [];
+  await ta.goto(U + 'hwork_result.html'); await ta.waitForSelector('.wl');
   await ta.click('#genAll'); await ta.waitForFunction(() => (document.getElementById('wmsg') || {}).textContent.includes('요청했어요'));
   const gp = DB.posts.find(x => x.action === 'editReqAdd');
   ok(gp && gp.screen === 'H WORK 답장 초안' && gp.writer === '이현지', '전체 답변 생성하기 — 수정 요청함에 「H WORK 답장 초안」 요청');
