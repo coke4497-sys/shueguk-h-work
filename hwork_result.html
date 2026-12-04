@@ -859,14 +859,25 @@ async function boot(){
     const before=QA.length, nd=Object.keys(DRAFT).length; await loadQa(); await loadDrafts(); if(QA.length!==before || Object.keys(DRAFT).length!==nd) draw(); }, 30000);
 }
 /* 주소 없이 열면 — 답장을 기다리는 질문(마지막 글이 학생) 목록 */
-async function waitList(){
+async function waitList(re){
+  if(re){   // 다시 읽기 — 다른 탭(문제·채점 화면)에서 답장을 보냈으면 목록에서 빼기 (2026-12-04 원장님 "보냈는데 리스트가 지워지지 않아요")
+    let rows=[]; try{ rows=await sb('/hwork_qa?select=id,sub_id,q,who,body,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts)&order=id.desc&limit=2000'); }catch(e){ return; }
+    const last={}; rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(!(k in last)) last[k]=r; });
+    const keep=WL.rows.filter(r=>{ const m=last[r.sub_id+'|'+r.q]; return !m||m.who==='학생'; });
+    const seen=new Set(WL.rows.map(r=>r.sub_id+'|'+r.q)), add=[];
+    Object.keys(last).forEach(k=>{ const m=last[k]; if(!seen.has(k)&&m.who==='학생'&&m.s&&(!window.HWT||HWT.mine(m.s.teacher))) add.push(m); });
+    WL.qa=rows;
+    if(keep.length!==WL.rows.length||add.length){ WL.rows=keep.concat(add); wlSortRows(); await wlLoadDrafts(); wlDraw(); wlReplyLoad(); }
+    return;
+  }
   let rows=[];
   try{ rows=await sb('/hwork_qa?select=id,sub_id,q,who,body,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts)&order=id.desc&limit=2000'); }catch(e){}
   const seen=new Set(), wait=[];
   rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(seen.has(k)) return; seen.add(k); if(r.who==='학생'&&r.s&&(!window.HWT||HWT.mine(r.s.teacher))) wait.push(r); });
   WL.rows=wait; WL.qa=rows; wlSortRows(); await wlLoadDrafts(); wlDraw();
   wlReplyLoad();
-  if(!WL.timer) WL.timer=setInterval(async()=>{ if(document.hidden||WL.busy) return; const n=Object.keys(WL.drafts).length; await wlLoadDrafts(); if(Object.keys(WL.drafts).length!==n) wlDraw(); }, 30000);
+  if(!WL.timer){ WL.timer=setInterval(async()=>{ if(document.hidden||WL.busy||document.querySelector('.wl textarea[data-wk]:focus')) return; await waitList(true); const n=Object.keys(WL.drafts).length; await wlLoadDrafts(); if(Object.keys(WL.drafts).length!==n) wlDraw(); }, 30000);
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&!WL.busy) waitList(true); }); }
 }
 /* 답장 알림톡 한꺼번에 — 질문 목록 화면에도 (2026-12-04 원장님 "여기에 알림톡 버튼") — 채점·질문 확인(hwork_teacher.html alimReply)과 같은 규칙:
  * 답장 기다리는 질문이 하나도 없고(모두 답함) 학생이 아직 읽지 않은 선생님 답장이 있는 제출. 같은 답장으로는 한 번만(hw-alim.js reply 열쇠·기록 확인) */
