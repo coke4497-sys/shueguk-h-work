@@ -192,7 +192,7 @@
 <script src="hw-teacher.js?v=20261121b"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="class-done.js?v=20261121a"></script><!-- 수업에서 처리 · 완료 -->
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
-<script src="hw-alim.js?v=20261203b"></script><!-- 배정 미제출 · 한꺼번에 알림톡 (2026-11-25) -->
+<script src="hw-alim.js?v=20261204a"></script><!-- 배정 미제출 · 한꺼번에 알림톡 (2026-11-25) -->
 </head>
 <body>
 
@@ -353,13 +353,14 @@
         list.forEach(r=>{ if(r._id) ck[r._id]=r.checked||{}; });
         const kst=iso=>{ const d=new Date(new Date(iso).getTime()+9*3600e3); if(isNaN(d)) return ''; const p=n=>String(n).padStart(2,'0'); return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()); };
         const unread={};   // 학생이 아직 읽지 않은 선생님 답장 — 답장 알림톡 한꺼번에(2026-12-03)
-        qa.forEach(m=>{ if(m.who==='선생님' && !m.read_at) unread[m.sub_id]=(unread[m.sub_id]||0)+1; });
+        const urid={}, urat={};   // 안 읽은 답장 중 가장 늦은 것 — 같은 답장으로 두 번 알리지 않게(2026-12-04 원장님 "두번 발송했어요")
+        qa.forEach(m=>{ if(m.who==='선생님' && !m.read_at){ unread[m.sub_id]=(unread[m.sub_id]||0)+1; if(m.id>(urid[m.sub_id]||0)) urid[m.sub_id]=m.id; const a=kst(m.at); if(a>(urat[m.sub_id]||'')) urat[m.sub_id]=a; } });
         qa.forEach(m=>{ const k=m.sub_id+'|'+m.q; by[k]=m.who;
           // [잘 고쳤습니다]를 마지막 학생 글 뒤에 눌렀으면 처리로 친다 (2026-11-19 원장님) — result_view.js qaFlag 와 같은 규칙
           if(m.who==='학생'){ const c=(ck[m.sub_id]||{})[m.q]; if(c && String(c.at||'')>=kst(m.at)) by[k]='선생님'; } });
         const st={};
         Object.keys(by).forEach(k=>{ const [sid,qq]=k.split('|'); const o=st[sid]||(st[sid]={ need:0, ans:0, qs:[] }); if(by[k]==='선생님') o.ans++; else { o.need++; o.qs.push(qq); } });
-        list.forEach(r=>{ if(r._id){ const o=st[r._id]; r.qaNeed=o?o.need:0; r.qaAns=o?o.ans:0; r.qaQs=o?o.qs:[]; r.qaUnread=unread[r._id]||0; r.qaOn=true; } });
+        list.forEach(r=>{ if(r._id){ const o=st[r._id]; r.qaNeed=o?o.need:0; r.qaAns=o?o.ans:0; r.qaQs=o?o.qs:[]; r.qaUnread=unread[r._id]||0; r.qaRid=urid[r._id]||0; r.qaRat=urat[r._id]||''; r.qaOn=true; } });
       }catch(e){ console.warn('질문 대화 읽기 실패', e); }
       ALL=list;
       // 배정 · 재원 명단 — 배정된 과제 중 아직 안 낸 학생 (2026-11-25 원장님)
@@ -494,7 +495,7 @@
   function alimReply(){
     const t=document.getElementById('fTeacher').value, c=document.getElementById('fCode').value, s=document.getElementById('fSchool').value,
           g=document.getElementById('fGrade').value, q=document.getElementById('q').value.trim();
-    const list=replyRows().map(r=>({ stu:STU_OF[r._id], code:r.code, kind:'reply', sub:r._id }));
+    const list=replyRows().map(r=>({ stu:STU_OF[r._id], code:r.code, kind:'reply', sub:r._id, rid:r.qaRid||0, rat:r.qaRat||'' }));
     HWA.open(list, t+' 선생님 과제'+(c?' · '+HWA.shortTitle(c):'')+([s,g,q].filter(Boolean).length?' · '+[s,g,q].filter(Boolean).join(' · '):''), 'reply');
   }
   function setStF(k){ ST_F=k; applyFilter(); }

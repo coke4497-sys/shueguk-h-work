@@ -302,7 +302,7 @@ function rpc(fn, p) {
   tp.once('dialog', d => d.accept());
   await tp.click('#hwa .go'); await tp.waitForTimeout(600);
   const rpA = ALIMPOST[ALIMPOST.length - 1];
-  ok(rpA && rpA.kind === "hwork_reply" && rpA.items.length === 1 && rpA.items[0].to === "01011110001" && rpA.items[0].vars.접근코드 === "K1" && /^RA:무원고\|\d{4}-\d{2}-\d{2}$/.test(rpA.items[0].date), '답장 알림톡 보내기 — hwork_reply · 학생 번호 · 하루 한 번 열쇠');
+  ok(rpA && rpA.kind === "hwork_reply" && rpA.items.length === 1 && rpA.items[0].to === "01011110001" && rpA.items[0].vars.접근코드 === "K1" && /^RA:무원고\|R\d+$/.test(rpA.items[0].date), '답장 알림톡 보내기 — hwork_reply · 학생 번호 · 가장 늦은 답장 번호 열쇠(같은 답장으로 두 번 안 감) ' + (rpA && rpA.items[0].date));
   await tp.click('#hwa [data-x]');
 
   // 목록 가독성 — 답장 필요 맨 위·상태 알약·거르기·제목 두 줄 (2026-11-17)

@@ -169,7 +169,7 @@
       + '#hwa .ft{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:14px}#hwa .ft .sum{margin-right:auto;font-size:14px;color:#4f5c56}'
       + '#hwa .go{border:0;border-radius:14px;padding:11px 18px;font:inherit;font-size:15px;font-weight:700;background:#4a4266;color:#fff;cursor:pointer}#hwa .go:disabled{background:#c9c6d3;cursor:default}'
       + '#hwa .cx{border:0;border-radius:14px;padding:11px 16px;font:inherit;font-size:15px;background:#f2f5f3;color:#4f5c56;cursor:pointer}'
-      + '#hwa .msg{font-size:13.5px;margin-top:8px;color:#4a4266;line-height:1.55}#hwa .msg.err{color:#b0414f}'
+      + '#hwa .msg{font-size:13.5px;margin-top:8px;color:#4a4266;line-height:1.55}#hwa .msg.err{color:#b0414f}#hwa .msg.done{color:#2f6b4f;font-weight:700;font-size:15px;background:#eaf5ee;border-radius:12px;padding:10px 12px}'
       + '@media(max-width:520px){#hwa{padding:10px}#hwa .p{padding:18px 14px 14px;border-radius:18px}}';
     document.head.appendChild(s);
   }
@@ -177,8 +177,9 @@
     var by = {}, order = [];
     (list || []).forEach(function(x){
       var k = stuKey(x.stu);
-      if (!by[k]) { by[k] = { stu: x.stu, works: [], kinds: {}, on: true }; order.push(k); }
+      if (!by[k]) { by[k] = { stu: x.stu, works: [], kinds: {}, on: true, rid: 0, rat: '' }; order.push(k); }
       var g = by[k];
+      if ((x.rid || 0) > g.rid) g.rid = x.rid; if ((x.rat || '') > g.rat) g.rat = x.rat;
       if (!g.works.some(function(w){ return w.code === x.code; })) g.works.push({ code: x.code, kind: x.kind });
       g.kinds[x.kind] = (g.kinds[x.kind] || 0) + 1;
     });
@@ -199,6 +200,7 @@
     return out;
   }
   function why(g){
+    if (g.sent) return g.sent === 'ok' ? '방금 보냈어요' : g.sent === 'old' ? (g.sentAt ? g.sentAt.slice(5).replace('-', '/') + '에 ' : '') + '이 답장 알림을 이미 보냈어요' : '오늘 이미 보냈어요';
     if (!worksOf(g).length) return '고른 종류에 해당하는 과제 없음';
     if (!g.stu.code) return '접근코드가 없어 보낼 수 없어요';
     if (!phonesOf(g).length) return '고른 받는 분의 연락처가 없어요';
@@ -231,9 +233,9 @@
             + '<small>'+ws.slice(0, 3).join('<br>')+(ws.length>3?'<br>그 밖에 '+(ws.length-3)+'개':'')+(w?'<br>· '+esc(w):'')+'</small></span></label>';
         }).join('') : '<div class="it">'+M.empty+'</div>') + '</div>'
       + (pv ? '<div class="lb" style="margin:6px 0 4px">미리보기 · '+esc(first.stu.name)+'</div><div class="pv">'+esc(pv)+'</div>' : '')
-      + '<div class="msg'+(CUR.err?' err':'')+'" id="hwaMsg">'+esc(CUR.msg || (CFG === false ? '알림톡 설정을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.' : (CFG && !CFG.ready ? '‘'+M.name+'’ 템플릿이 아직 준비 전이에요.' : '')))+'</div>'
+      + '<div class="msg'+(CUR.err?' err':(CUR.done?' done':''))+'" id="hwaMsg">'+esc(CUR.msg || (CFG === false ? '알림톡 설정을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.' : (CFG && !CFG.ready ? '‘'+M.name+'’ 템플릿이 아직 준비 전이에요.' : '')))+'</div>'
       + '<div class="ft"><span class="sum">학생 '+send.length+'명 · 알림톡 '+msgs+'통</span><button type="button" class="cx" data-x="1">닫기</button>'
-      + '<button type="button" class="go" data-go="1"'+(!send.length||!msgs||!CFG||!CFG.ready||CUR.busy?' disabled':'')+'>'+(CUR.busy?'보내는 중…':'알림톡 보내기')+'</button></div>';
+      + '<button type="button" class="go" data-go="1"'+(!send.length||!msgs||!CFG||!CFG.ready||CUR.busy?' disabled':'')+'>'+(CUR.busy?'보내는 중…':(CUR.done&&!send.length?'모두 보냈습니다':'알림톡 보내기'))+'</button></div>';
     var L1 = box.querySelector('.list'); if (L1) L1.scrollTop = keep.l;   // 체크를 바꿔도 보던 자리 그대로
     if (P0) box.querySelector('.p').scrollTop = keep.p; box.scrollTop = keep.b;
   }
@@ -259,12 +261,15 @@
       phonesOf(g).forEach(function(p){
         if (seen[p.to]) return; seen[p.to] = 1;
         items.push({ student: g.stu.name, to: p.to, who: p.who, cls: 'H WORK',
-          date: MODES[CUR.mode].key + g.stu.school + '|' + today,
+          // 답장 알림은 날짜가 아니라 '가장 늦은 답장 번호'로 한 번만 — 날이 바뀌어도 같은 답장으로 또 가지 않게(2026-12-04)
+          date: MODES[CUR.mode].key + g.stu.school + '|' + (CUR.mode === 'reply' && g.rid ? 'R' + g.rid : today),
           vars: { 학생명: baseName(g.stu.name), 과제: taskText(g), 접근코드: g.stu.code } });
       });
     });
     if (!confirm('학생 ' + send.length + '명에게 알림톡 ' + items.length + '통을 보낼까요?\n\n' + send.slice(0, 8).map(function(g){ return '· ' + g.stu.name + ' — ' + taskText(g); }).join('\n') + (send.length > 8 ? '\n· 그 밖에 ' + (send.length - 8) + '명' : ''))) return;
     CUR.busy = true; CUR.msg = ''; CUR.err = false; draw();
+    // 보낸(또는 오늘 이미 보낸) 학생은 체크를 풀고 잠근다 — 창에 남아 다시 눌러도 같은 학생에게 또 보내려 하지 않게(2026-12-04 원장님 "보내기를 누르면 다시 이 화면으로")
+    function mark(name, how){ send.forEach(function(g){ if (g.stu.name === name && g.sent !== 'ok') { g.sent = how; g.on = false; } }); }
     myName().then(function(by){
       var ok = 0, dup = 0, fail = [], i = 0;
       function next(){
@@ -273,12 +278,13 @@
         return post(chunk, by).then(function(j){
           var sent = (j && j.sent) || [];
           if (!sent.length) chunk.forEach(function(x){ fail.push(x.student + '(' + ((j && j.message) || '응답 없음') + ')'); });
-          sent.forEach(function(x){ if (x.ok) { if (x.dup) dup++; else ok++; } else fail.push((x.student || '') + '(' + (x.message || '실패') + ')'); });
+          sent.forEach(function(x){ if (x.ok) { if (x.dup) dup++; else ok++; mark(x.student, x.dup ? 'dup' : 'ok'); } else fail.push((x.student || '') + '(' + (x.message || '실패') + ')'); });
         }).catch(function(){ chunk.forEach(function(x){ fail.push(x.student + '(연결 끊김)'); }); }).then(next);
       }
       return next().then(function(){
         CUR.busy = false;
-        CUR.msg = '보냄 ' + ok + '통' + (dup ? ' · 오늘 이미 보낸 ' + dup + '통은 건너뜀' : '') + (fail.length ? ' · 못 보냄 ' + fail.length + '통: ' + fail.slice(0, 6).join(', ') : '');
+        CUR.done = true;
+        CUR.msg = (fail.length ? '' : '✓ 알림톡 보내기를 마쳤습니다. ') + '보냄 ' + ok + '통' + (dup ? ' · 오늘 이미 보낸 ' + dup + '통은 건너뜀' : '') + (fail.length ? ' · 못 보냄 ' + fail.length + '통: ' + fail.slice(0, 6).join(', ') : '');
         CUR.err = !!fail.length; draw();
         if (ok && window.shuegukActivity) shuegukActivity('H WORK', MODES[CUR.mode].act, ok + '통', CUR.title, false);
       });
@@ -300,7 +306,15 @@
       if (t.dataset.who) { CUR.who[t.dataset.who] = t.checked; draw(); return; }
       if (t.dataset.i != null) { CUR.groups[+t.dataset.i].on = t.checked; draw(); }
     });
-    loadCfg().then(draw);
+    loadCfg().then(function(){ return mode === 'reply' ? markSent() : null; }).then(draw);
+  }
+  // 답장 알림 — 그 학생의 가장 늦은 안 읽은 답장 뒤에 이미 'H WORK 질문 답장 안내'가 갔으면(결과 화면에서 하나씩 보낸 것도) 빼 둔다
+  function markSent(){
+    return fetch(API + '?' + new URLSearchParams({ action: 'alimLog', pw: KEY, limit: 800, t: Date.now() })).then(function(r){ return r.json(); }).then(function(d){
+      var rows = (d && (d.rows || d.items)) || [], last = {};
+      rows.forEach(function(x){ if (x.kind === 'hwork_reply' && x.res === '성공' && x.student) { var t = String(x.ts || ''); if (t > (last[x.student] || '')) last[x.student] = t; } });
+      CUR.groups.forEach(function(g){ var t = last[g.stu.name]; if (t && g.rat && t >= g.rat) { g.sent = 'old'; g.sentAt = t; g.on = false; } });
+    }).catch(function(){});
   }
   window.HWA = { build: build, state: state, qaNeed: qaNeed, open: open, normGrade: normGrade, stuKey: stuKey, shortTitle: shortTitle, LEFT_RE: LEFT_RE, weekOf: weekOf, weekName: weekName, weekLabel: weekLabel };
 })();
