@@ -58,6 +58,7 @@ function fake(rt, u, method, body) {
   if (rest.startsWith('/hwork_src_items') && method === 'PATCH') { DB.srcPatch = (DB.srcPatch || []).concat([{ rest, b: JSON.parse(body) }]); return rt.fulfill({ json: [{ no: '2' }] }); }
   if (rest.startsWith('/hwork_src_items')) { DB.calls.push({ fn: 'src', rest }); return rt.fulfill({ json: [{ no: '2', html: RQ(2), pid: 'wb-P1', type: '5지', ans: '③', essay: '', src: '건대부고3 24 1 중간', err: false, book: '문장 1권(기본·실력)', expl: '교사 해설 글', wrong: '① 첫 오답 ② 둘째 오답' }] }); }
   if (rest.startsWith('/hwork_src_passages')) return rt.fulfill({ json: [{ pid: 'wb-P1', html: '<div class="psg">교재 지문 글 나랏 말ᄊᆞ미</div>' }] });
+  if (rest.startsWith('/assignments')) return rt.fulfill({ json: rest.includes('offset=0') ? [{ seq: 1, date: '2026-11-20', item: '이현지 / [모의고사 문법] 음운 1회', type: '전체', target: '', due: '' }] : [] });
   if (rest.startsWith('/students')) return rt.fulfill({ json: rest.includes('offset=0') ? [{ code: 'tok-kim', name: '김철수', school: '화정고', grade: '고1', enrolled: '재원', phone_student: '010-1234-5678' }, { school: '화정고', enrolled: '재원' }, { school: '능곡고', enrolled: '재원' }, { school: '옛학교', enrolled: '퇴원' }] : [] });
   if (rest.startsWith('/hwork_submissions') && method === 'GET' && rest.includes('teacher=eq')) return rt.fulfill({ json: DB.sub ? [DB.sub] : [] });
   if (rest.startsWith('/hwork_submissions') && method === 'DELETE') { DB.subDel = (DB.subDel || []).concat([rest]); return rt.fulfill({ json: [DB.sub] }); }
@@ -367,6 +368,11 @@ function rpc(fn, p) {
   // 답장 알림톡 자동 발송은 껐다(2026-12-03 원장님 — 채점·질문 확인에서 한꺼번에)
   await ta.waitForTimeout(400);
   ok(!DB.posts.some(x => x.action === 'alimSend') && !(await ta.locator('#wlAlim').count()), '전체 발송 — 답장 알림톡 자동 발송 없음 · 체크 칸 없음');
+  // 질문 목록에도 [답장 알림톡 n건] (2026-12-04 원장님 "여기에 알림톡 버튼")
+  await ta.waitForFunction(() => /답장 알림톡 [1-9]\d*건/.test((document.getElementById('rplAlim') || {}).textContent || ''));
+  await ta.click('#rplAlim'); await ta.waitForFunction(() => { const x = document.getElementById('hwa'); return x && !/불러오는 중/.test(x.textContent); });
+  ok((await ta.textContent('#hwa')).includes('김철수') && (await ta.textContent('#hwa')).includes('답장'), '질문 목록 — [답장 알림톡] 누르면 답장 안내 창(답장 받은 학생)');
+  await ta.evaluate(() => { const x = document.getElementById('hwa'); if (x) x.remove(); });
   await ta.click('#genAll'); await ta.waitForFunction(() => (document.getElementById('wmsg') || {}).textContent.includes('요청했어요'));
   const gp = DB.posts.find(x => x.action === 'editReqAdd');
   ok(gp && gp.screen === 'H WORK 답장 초안' && gp.writer === '이현지', '전체 답변 생성하기 — 수정 요청함에 「H WORK 답장 초안」 요청');
