@@ -68,7 +68,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   t('둘째 단원 · 버튼 정답 표시', await p3.$$eval('.pvans', x => x.length) === 1 && await p3.$$eval('.pvok', x => x.length) === 1);
   // 배정하기 목록 링크 — 함수만 떼어 확인
   const as = fs.readFileSync(path.join(ROOT, 'hwork_assign.html'), 'utf8');
-  t('배정하기 목록에 [미리보기] 링크(preview=1·t·c·새 탭)', /hwork\.html\?preview=1&t='\+encodeURIComponent\(document\.getElementById\('teacherSel'\)\.value\)\+'&c='\+encodeURIComponent\(c\)/.test(as) && /a class="pv"[^>]*target="_blank"/.test(as));
+  t('배정하기 목록에 [미리보기] 링크(preview=1·t·c·새 탭)', /hwork\.html\?preview=1&t='\+encodeURIComponent\(ownerOf\(c\)\)\+'&c='\+encodeURIComponent\(c\)/.test(as) && /a class="pv"[^>]*target="_blank"/.test(as));
   t('화면 오류 없음', errs.length === 0, errs);
   console.log(`hwork-preview-e2e: ${ok} 통과 / ${bad} 실패`); await b.close(); srv.close(); process.exit(bad ? 1 : 0);
 })();
