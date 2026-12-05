@@ -130,7 +130,7 @@
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2C2F2D;color:#fff;padding:9px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:50}
   .toast.show{opacity:1}
 </style>
-<script src="hw-teacher.js?v=20261121b"></script><!-- 선생님별 H WORK (?t=) -->
+<script src="hw-teacher.js?v=20261205a"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="class-done.js?v=20261121a"></script><!-- 수업에서 처리 · 완료 -->
 <script src="hw-alim.js?v=20261204a"></script><!-- 답장 알림톡 한꺼번에 (2026-12-04 질문 목록에도) -->
 </head>
@@ -867,7 +867,7 @@ async function waitList(re){
     const clr=await wlCleared();
     const keep=WL.rows.filter(r=>{ const m=last[r.sub_id+'|'+r.q]; return (!m||m.who==='학생') && !clr.has(r.sub_id+'|'+r.q+'|'+(m?m.id:r.id)); });
     const seen=new Set(WL.rows.map(r=>r.sub_id+'|'+r.q)), add=[];
-    Object.keys(last).forEach(k=>{ const m=last[k]; if(!seen.has(k)&&!clr.has(k+'|'+m.id)&&m.who==='학생'&&m.s&&(!window.HWT||HWT.mine(m.s.teacher))) add.push(m); });
+    Object.keys(last).forEach(k=>{ const m=last[k]; if(!seen.has(k)&&!clr.has(k+'|'+m.id)&&m.who==='학생'&&m.s&&(!window.HWT||HWT.mine(m.s.teacher, m.s.code))) add.push(m); });
     WL.qa=rows;
     if(keep.length!==WL.rows.length||add.length){ WL.rows=keep.concat(add); wlSortRows(); await wlLoadDrafts(); wlDraw(); wlReplyLoad(); }
     return;
@@ -876,7 +876,7 @@ async function waitList(re){
   try{ rows=await sb('/hwork_qa?select=id,sub_id,q,who,body,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts)&order=id.desc&limit=2000'); }catch(e){}
   const seen=new Set(), wait=[];
   const clr=await wlCleared();
-  rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(seen.has(k)) return; seen.add(k); if(r.who==='학생'&&r.s&&(!window.HWT||HWT.mine(r.s.teacher))&&!clr.has(k+'|'+r.id)) wait.push(r); });
+  rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(seen.has(k)) return; seen.add(k); if(r.who==='학생'&&r.s&&(!window.HWT||HWT.mine(r.s.teacher, r.s.code))&&!clr.has(k+'|'+r.id)) wait.push(r); });
   WL.rows=wait; WL.qa=rows; wlSortRows(); await wlLoadDrafts(); wlDraw();
   wlReplyLoad();
   if(!WL.timer){ WL.timer=setInterval(async()=>{ if(document.hidden||WL.busy||document.querySelector('.wl textarea[data-wk]:focus')) return; await waitList(true); const n=Object.keys(WL.drafts).length; await wlLoadDrafts(); if(Object.keys(WL.drafts).length!==n) wlDraw(); }, 30000);
@@ -890,7 +890,7 @@ async function wlReplyLoad(){
     const qa=WL.qa||[]; const waitSub=new Set(WL.rows.map(r=>String(r.sub_id)));
     const kst2=iso=>{ const d=new Date(new Date(iso).getTime()+9*3600e3); if(isNaN(d)) return ''; const p=n=>String(n).padStart(2,'0'); return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()); };
     const un={}, s={};
-    qa.forEach(m=>{ if(m.who!=='선생님'||m.read_at||!m.s) return; if(window.HWT&&!HWT.mine(m.s.teacher)) return; const k=String(m.sub_id); if(waitSub.has(k)) return;
+    qa.forEach(m=>{ if(m.who!=='선생님'||m.read_at||!m.s) return; if(window.HWT&&!HWT.mine(m.s.teacher, m.s.code)) return; const k=String(m.sub_id); if(waitSub.has(k)) return;
       const o=un[k]||(un[k]={ rid:0, rat:'' }); if(m.id>o.rid) o.rid=m.id; const a=kst2(m.at); if(a>o.rat) o.rat=a; s[k]=m.s; });
     const ids=Object.keys(un); if(!ids.length){ WL.rpl=[]; return wlRplBtn(); }
     const all=async path=>{ let out=[], off=0; for(;;){ const pg=await sb(path+'&limit=1000&offset='+off)||[]; out=out.concat(pg); if(pg.length<1000) return out; off+=1000; } };

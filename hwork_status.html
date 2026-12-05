@@ -88,7 +88,7 @@
     .upd{width:100%;margin-left:0;}
   }
 </style>
-<script src="hw-teacher.js?v=20261121b"></script><!-- 선생님별 H WORK (?t=) -->
+<script src="hw-teacher.js?v=20261205a"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="https://coke4497-sys.github.io/shueguk-report/teacher-name.js"></script>
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
 <script src="hw-alim.js?v=20261204a"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
@@ -365,7 +365,7 @@ function build(asg, subs, stus){
   var byItem = {}, order = [];
   asg.forEach(function(a){
     var item = tr(a.item); if (!item) return;
-    if (window.HWT && HWT.t){ var ii = item.indexOf(' / '); if (!HWT.mine(ii >= 0 ? item.slice(0, ii) : '')) return; }   // 선생님 카드로 열면 그 선생님 과제만 (2026-11-21)
+    if (window.HWT && HWT.t){ var ii = item.indexOf(' / '); if (!HWT.mine(ii >= 0 ? item.slice(0, ii) : '', ii >= 0 ? item.slice(ii + 3) : item)) return; }   // wkly 주간지는 그 학년 선생님도 (2026-12-05)   // 선생님 카드로 열면 그 선생님 과제만 (2026-11-21)
     if (!byItem[item]) { byItem[item] = []; order.push(item); }
     byItem[item].push(a);
   });
