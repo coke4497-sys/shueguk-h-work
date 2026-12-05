@@ -44,10 +44,28 @@
     return true;
   }
   /* 담당 강사가 이 선생님인가 — 강사 칸이 빈 옛 배정·과제는 이수경 선생님 것으로 본다(교사 화면들과 같은 규칙) */
-  function mine(teacher){
+  /* wkly shueguk 주간지 과제는 그 학년 선생님 모두에게 보인다 (2026-12-05 원장님 "각 학년 선생님들께도 보여야" · "2027 기준")
+   * 2027 시간표 계획의 학년 담당 — 고3 본원 · 고2 민초센터 · 고1 화정센터 · 도래울센터 남주혜(고1·고2) · 중3 정리정독.
+   * 선생님이 바뀌면 이 표만 고친다. */
+  var WKLY_GRADE = {
+    '고3': ['이수경', '배선주', '우현정'],
+    '고2': ['김현지', '김덕기', '이한슬', '남주혜'],
+    '고1': ['김지원', '이승연', '김사명', '남주혜'],
+    '중3': ['이은지', '박예솔']
+  };
+  function wklyGrade(code){
+    var m = String(code || '').match(/^\s*wkly\s+shueguk\s+(고[1-3]|중[1-3])/i);
+    return m ? m[1] : '';
+  }
+  /* 이 선생님(who, 없으면 ?t=)이 그 학년 주간지를 함께 보는가 */
+  function wklyShared(code, who){
+    var w = String(who || t || '').trim(), g = wklyGrade(code);
+    return !!(w && g && (WKLY_GRADE[g] || []).indexOf(w) >= 0);
+  }
+  function mine(teacher, code){
     if (!t) return true;
     var x = String(teacher || '').trim() || '이수경';
-    return x === t;
+    return x === t || wklyShared(code);
   }
   function fixLinks(){
     if (!t) return;
@@ -60,6 +78,6 @@
     var as = document.querySelectorAll('a[href]');
     for (var i = 0; i < as.length; i++){ var h = as[i].getAttribute('href'); var n = withT(h); if (n !== h) as[i].setAttribute('href', n); }
   }
-  window.HWT = { t: t, lock: lock, mine: mine, url: withT, menu: function(){ return withT(HUB); }, fixLinks: fixLinks };
+  window.HWT = { t: t, lock: lock, mine: mine, wklyShared: wklyShared, wklyGrade: wklyGrade, WKLY_GRADE: WKLY_GRADE, url: withT, menu: function(){ return withT(HUB); }, fixLinks: fixLinks };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fixLinks); else fixLinks();
 })();
