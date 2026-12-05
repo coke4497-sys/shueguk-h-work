@@ -394,7 +394,12 @@
     PICKED = {};
     document.getElementById('codeFind').value = '';
     document.getElementById('codeFind').disabled = !t;
-    CODES = t ? uniq(HW.filter(function(h){ return h.teacher===t; }).map(function(h){ return h.code; })) : [];
+    /* wkly shueguk 주간지는 그 학년 선생님도 고르고 미리 볼 수 있다 — 과제 주인(OWNER)은 출제한 선생님 그대로 (2026-12-05) */
+    OWNER = {};
+    CODES = t ? uniq(HW.filter(function(h){
+      var ok = h.teacher===t || !!(window.HWT && HWT.wklyShared && HWT.wklyShared(h.code, t));
+      if (ok && (h.teacher===t || !OWNER[h.code])) OWNER[h.code] = h.teacher;
+      return ok; }).map(function(h){ return h.code; })) : [];
     drawCodes();
     afterSelect();
   }
@@ -402,8 +407,10 @@
     var q = norm(document.getElementById('codeFind').value).toLowerCase();
     return CODES.filter(function(c){ return !q || norm(c).toLowerCase().indexOf(q) >= 0; });
   }
+  var OWNER = {};
+  function ownerOf(code){ return OWNER[code] || document.getElementById('teacherSel').value; }
   function dueOf(code){
-    var t=document.getElementById('teacherSel').value;
+    var t=ownerOf(code);
     for(var i=0;i<HW.length;i++) if(HW[i].teacher===t && HW[i].code===code) return HW[i];
     return null;
   }
@@ -434,7 +441,7 @@
           var h = dueOf(c), on = !!PICKED[c];
           var dz = h && h.due ? ('<span class="dz">'+(h.closed?'마감 ':'~')+esc(fmtDue(h.due))+'</span>') : '';
           var t = c.indexOf(g)===0 && c.length>g.length ? c.slice(g.length).replace(/^\s*·\s*/,'') : c;
-          var pv = 'hwork.html?preview=1&t='+encodeURIComponent(document.getElementById('teacherSel').value)+'&c='+encodeURIComponent(c);
+          var pv = 'hwork.html?preview=1&t='+encodeURIComponent(ownerOf(c))+'&c='+encodeURIComponent(c);
           return '<label class="ci'+(on?' on':'')+'" title="'+esc(c)+'"><input type="checkbox" value="'+esc(c)+'"'+(on?' checked':'')+'><span>'+esc(t)+'</span>'+dz+'<a class="pv" href="'+esc(pv)+'" target="_blank" rel="noopener" title="학생 화면 미리보기 · 정답 표시 · 기록되지 않음">미리보기</a></label>';
         }).join('') + '</details>';
     }).join('');
@@ -459,7 +466,7 @@
   /* 고른 과제 목록(시트 순서) — 하나만 골랐을 때만 curItem() 이 값을 준다(제출 현황은 과제 하나 기준) */
   function curItems(){
     var t=document.getElementById('teacherSel').value; if(!t) return [];
-    return CODES.filter(function(c){ return PICKED[c]; }).map(function(c){ return { teacher:t, code:c, key: t + ' / ' + c }; });
+    return CODES.filter(function(c){ return PICKED[c]; }).map(function(c){ var o = OWNER[c] || t; return { teacher:o, code:c, key: o + ' / ' + c }; });
   }
   function curItem(){
     var a = curItems();
@@ -713,7 +720,9 @@
             ? '<span style="font-size:12px;color:'+(h.closed?'#DB4C39':'#4C6E66')+';font-weight:700;">'+(h.closed?'마감됨 ':'마감 ')+esc(h.due.slice(5).replace('-','/'))+'</span>'
             : '';
           var dueBtn = '<button type="button" class="a-del" style="background:#EBF0ED;color:#4C6E66;border-color:#D7E3DD;" onclick="setDue('+i+')">'+(h.due?'마감 변경':'마감일')+'</button>';
-          var act = dueBtn + '<button type="button" class="a-del" onclick="delHomework('+i+')">삭제</button>';
+          var pvA = '<a class="a-del" style="background:#EDE4F4;color:#6B5B7B;border-color:#E3D7EE;text-decoration:none;" href="hwork.html?preview=1&t='+encodeURIComponent(h.teacher)+'&c='+encodeURIComponent(h.code)+'" target="_blank" rel="noopener" title="학생 화면 미리보기 · 정답 표시 · 기록되지 않음">미리보기</a>';
+          var shared = window.HWT && HWT.t && h.teacher !== HWT.t;   // 그 학년이라 함께 보는 주간지 — 마감·삭제는 출제한 선생님만
+          var act = pvA + (shared ? '<span style="font-size:12px;color:#8B928C;">'+esc(h.teacher)+' 선생님 출제</span>' : dueBtn + '<button type="button" class="a-del" onclick="delHomework('+i+')">삭제</button>');
           html += '<div class="a-item"><span style="font-weight:700;flex:1;min-width:0;word-break:break-all;">'+esc(h.code)+'</span>'+dueBadge+badge+act+'</div>';
         });
       });

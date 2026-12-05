@@ -2,7 +2,7 @@
 // NODE_PATH=$(npm root -g) LC_ALL=C.UTF-8 node tools/assign-groups-e2e.js [과제목록.json] [캡처 폴더]
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..'), PORT = 8776, SHOT = process.argv[3] || '';
+const ROOT = path.join(__dirname, '..'), fs_hwt = require('fs').readFileSync(require('path').join(__dirname, '..', 'hw-teacher.js'), 'utf8'), PORT = 8776, SHOT = process.argv[3] || '';
 const LIST = process.argv[2] ? JSON.parse(fs.readFileSync(process.argv[2], 'utf8')) : [
   'Shuefit 문법: 음운 기본 (10)', 'Shuefit 문법: 국어사 심화 03 (25)', 'Shuefit 문법: 국어사 실력 02 (22)',
   'SHUEGUK REAL 내신 기출 문장 1권(기본·실력) 01 문장 성분 · 기본', 'SHUEGUK REAL 내신 기출 문장 1권(기본·실력) 01 문장 성분 · 실력',
@@ -38,6 +38,19 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log(
     ok(await p.$$eval('#codeList details.cg[data-g="wkly shueguk 고3 1호"] label.ci input:checked', x => x.length) === 2, '묶음 안 두 과제 체크');
     await p.fill('#codeFind', '날개'); await p.waitForTimeout(100);
     ok(await p.$$eval('#codeList details.cg[open] label.ci', x => x.length) === 1, '찾으면 맞는 묶음이 펼쳐짐');
+  }
+  if (!process.argv[2]) {   // 2026-12-05 주간지는 그 학년 선생님도 — 고3 담당 배선주 선생님 카드로 열면 이수경 선생님의 고3 주간지가 보이고 미리보기·배정은 출제한 선생님 이름으로
+    const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(e.message));
+    await p2.addInitScript(() => { window.__hwtSrc = 1; });
+    await p2.route('**/hw-teacher.js*', rt => rt.fulfill({ body: fs_hwt, contentType: 'text/javascript' }));
+    await p2.goto('http://localhost:' + PORT + '/hwork_assign.html?t=' + encodeURIComponent('배선주')); await p2.waitForTimeout(900);
+    const g2 = await p2.$$eval('#codeList details.cg summary span:not(.gn)', x => x.map(e => e.textContent));
+    ok(g2.length === 1 && g2[0] === 'wkly shueguk 고3 1호', '배선주 선생님 — 이수경 선생님 고3 주간지만 보임 ' + g2.join(','));
+    const pv = await p2.$$eval('#codeList a.pv', x => x.map(a => a.getAttribute('href')));
+    ok(pv.length === 2 && pv.every(h => h.includes('t=' + encodeURIComponent('이수경'))), '미리보기 링크는 출제한 선생님(이수경)으로');
+    await p2.check('#codeList details.cg .gall');
+    ok(await p2.evaluate(() => curItems().every(x => x.teacher === '이수경' && x.key.indexOf('이수경 / ') === 0)), '배정 항목도 이수경 / 과제');
+    await p2.close();
   }
   if (SHOT) { await p.fill('#codeFind', ''); await p.locator('.card').first().screenshot({ path: SHOT + '/assign-groups.png' }); }
   ok(!errs.length, '오류 없음 ' + errs.join(' | '));
