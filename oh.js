@@ -23,7 +23,7 @@
   var st=document.createElement('style');
   st.textContent='@font-face{font-family:"ShuegukOH";src:url("'+fontUrl+'") format("woff2");unicode-range:U+1100-11FF,U+A960-A97F,U+D7B0-D7FF,U+302E-302F,U+25CC;font-display:swap;}'+
     '@font-face{font-family:"ShuegukOHP";src:url("'+pfUrl+'") format("woff2");unicode-range:U+F0000-F0FFF;font-display:block;}'+
-    '.oh{font-family:"ShuegukOHP","ShuegukOH","Noto Sans CJK KR","Noto Serif CJK KR","Source Han Sans K","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif;}';
+    '.oh,.gq .oh,.rq .oh{font-family:"ShuegukOHP","ShuegukOH","Noto Sans CJK KR","Noto Serif CJK KR","Source Han Sans K","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif !important;}';
   (document.head||document.documentElement).appendChild(st);
   function fixText(t){
     var s=t.nodeValue, p=t.parentNode;
@@ -39,7 +39,10 @@
   }
   function walk(n){
     if(n.nodeType===3){ fixText(n); return; }
-    if(n.nodeType!==1||SKIP[n.nodeName]||(n.classList&&n.classList.contains('oh'))) return;
+    if(n.nodeType!==1||SKIP[n.nodeName]) return;
+    // 자료에 처음부터 <span class="oh"> 가 들어 있는 문항(문항 은행)도 완성 글자로 바꾼다 (2026-12-06 원장님 캡처 — 아이패드에서 'ㅇ☒')
+    if(n.classList&&n.classList.contains('oh')){ conv(n); return; }
+    if(n.querySelectorAll) Array.prototype.forEach.call(n.querySelectorAll('span.oh'), conv);
     if(!TEST.test(n.textContent||'')) return;
     var w=document.createTreeWalker(n,4,null), a=[], x;
     while((x=w.nextNode())) if(TEST.test(x.nodeValue)) a.push(x);
