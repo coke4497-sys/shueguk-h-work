@@ -1264,8 +1264,22 @@
   function curWrong(q){ const t=rvOf(q).tries||[]; return t.length? t[t.length-1].pick : ((RS.detail[q]||{}).mine||''); }
   function calcStage(){ if(!RS.id) return 'legacy'; return wrongQs().every(isHanded)?'done':'fix'; }
 
+  /* 입학테스트 과제(이름이 '입학 테스트'로 시작 — 허브 입학 메뉴가 낸 과제, 2026-12-06 원장님 "'제출 완료'만")는
+   * 점수·O·X·오답하기를 보이지 않는다. 결과는 상담 때 성적표로 안내하고, 이 기기에 이어 하기도 남기지 않는다. */
+  const ADM_RE=/^입학\s*테스트/;
+  function admDone(st){
+    const r=document.getElementById('report');
+    r.innerHTML=`<div style="max-width:560px;margin:60px auto;background:#fff;border-radius:22px;padding:40px 28px;text-align:center">
+      <div style="font-size:14px;color:#3d675d;letter-spacing:.2em">이수경국어 · 입학 테스트</div>
+      <h2 style="font-family:'Gowun Batang',serif;font-size:26px;margin:12px 0">제출했습니다</h2>
+      <p style="color:#5C6A64;font-size:16px;line-height:1.7">${escapeHtml(st.name||'')} 학생, 수고했어요!<br>결과는 선생님이 상담 때 성적표로 안내해 드립니다.<br>태블릿을 선생님께 돌려주세요.</p></div>`;
+    document.getElementById('main').style.display='none';
+    document.getElementById('footer').style.display='none';
+    r.style.display='block'; window.scrollTo(0,0);
+  }
   function renderReport(res){
     const r=res.result||{};
+    if(ADM_RE.test(String((res.student||{}).code||document.getElementById('codeSel').value||''))){ admDone(res.student||{ name:document.getElementById('name').value.trim() }); return; }
     RS={ id:res.id||null, key:res.key||null, st:res.student||{}, got:r.got, total:r.total, count:r.count,
          detail:r.detail||{}, review:null, answers:{}, draft:{}, qa:[], ui:null, time:TL_LAST };
     RS.stage=calcStage();
@@ -1273,6 +1287,7 @@
     if(RS.stage==='done' || (RS.stage==='legacy' && RS.total>0 && RS.got>=RS.total)) setTimeout(clearShow, 450);
   }
   function fromState(id, key, s){
+    if(ADM_RE.test(String(s.code||''))){ admDone(s); return; }
     RS={ id, key, st:{ teacher:s.teacher, code:s.code, name:s.name, school:'', grade:'' }, got:s.got, total:s.total,
          count:null, detail:s.detail||{}, review:s.review||null, answers:s.answers||{}, draft:{}, qa:[], ui:null, allAns:s.all_ans||null,
          checked:s.checked||{}, checkDone:s.check_done||null, checkSeen:s.check_seen_at||'',
