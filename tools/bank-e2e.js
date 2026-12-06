@@ -425,6 +425,12 @@ function rpc(fn, p) {
   ok(await rs.locator('#q1 .rq .stem').isVisible() && await rs.locator('#q1 .gq').count() === 0, '교재 — 문제가 교재 모양(.rq)');
   ok(await rs.locator('#q1 .rq .bogi .bl').isVisible(), '교재 — 〈보기〉 상자');
   ok((await rs.locator('#qwrap .gqp .oh').evaluate(e => e.dataset.oh || e.textContent)) === '말ᄊᆞ미' && (await rs.locator('#qwrap .gqp .oh').evaluate(e => getComputedStyle(e).fontFamily)).includes('Noto Sans CJK KR'), '옛한글 낱말만 옛한글 글꼴(.oh)로 · 원문은 data-oh');
+  // 자료에 처음부터 든 <span class="oh"> 도 완성 글자로 (2026-12-06 — 문항 은행 지문)
+  await rs.evaluate(() => { const d = document.createElement('div'); d.className = 'gq'; d.id = 'ohpre'; d.innerHTML = '<p>두 눈썹 <span class="oh">ᄒᆡᆫ</span> 터리</p>'; document.body.appendChild(d); });
+  await rs.waitForTimeout(300);
+  const ohp = await rs.evaluate(() => { const e = document.querySelector('#ohpre .oh'); return { o: e.dataset.oh, t: e.textContent.codePointAt(0), f: getComputedStyle(e).fontFamily }; });
+  ok(ohp.o === 'ᄒᆡᆫ' && ohp.t >= 0xF0000 && /^"?ShuegukOHP/.test(ohp.f), '자료에 든 span.oh 도 완성 글자 · ShuegukOHP 글꼴이 gbank.css 보다 먼저');
+  await rs.evaluate(() => document.getElementById('ohpre').remove());
   await rs.click('#q1 .choices button:nth-child(2)'); await rs.click('#q2 .choices button:nth-child(1)'); await rs.click('#q3 .choices button:nth-child(3)');
   if (SHOT) await rs.screenshot({ path: path.join(SHOT, 'real-student-solve.png'), fullPage: true });
   ok(await rs.evaluate(() => document.documentElement.scrollWidth <= 391), '교재 학생 풀이 화면 — 휴대폰 가로 넘침 없음 (' + await rs.evaluate(() => document.documentElement.scrollWidth) + ')');
