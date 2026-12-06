@@ -402,6 +402,20 @@ function rpc(fn, p) {
   DB.row.review = {};
   const p5 = await c4.newPage(); await p5.goto(p4.url()); await p5.waitForTimeout(1200);
   ok(await p5.locator('.ansheet').count() === 0 && await p5.locator('#report').isVisible(), '094 오답하기가 남았으면 정답지 없이 결과만');
+  // 다시 입력하기 요청 (2026-12-06) — 학생 페이지 [다시 입력하기](&re=1) → 요청 칸이 펼쳐져 열림 → 첫 문항 대화에 요청 글
+  DB.row.qa = [];
+  const p6 = await c4.newPage(); await p6.goto(p4.url() + '&re=1'); await p6.waitForTimeout(1300);
+  ok(await p6.locator('#redoBox #redoIn').count() === 1, '다시 입력: &re=1 이면 요청 칸이 펼쳐져 열림');
+  await p6.fill('#redoIn', '한 칸씩 밀려 적었어요'); await p6.click('#redoGo'); await p6.waitForTimeout(400);
+  const rq = DB.calls.filter(c => c.fn === 'hwork_qa_post').pop();
+  ok(rq && rq.p.q === '1' && rq.p.text === '[다시 입력하기 요청] 한 칸씩 밀려 적었어요' && rq.p.id === 77, '다시 입력: 첫 문항 대화에 요청 글(hwork_qa_post)');
+  ok((await p6.textContent('#redoBox')).includes('다시 입력하기를 요청했습니다') && await p6.locator('#redoIn').count() === 0, '다시 입력: 보낸 뒤 요청함 안내');
+  const p7 = await c4.newPage(); await p7.goto(p4.url()); await p7.waitForTimeout(1300);
+  ok((await p7.textContent('#redoBox')).includes('요청했습니다'), '다시 입력: 다시 열어도 요청함 안내(대화에서 읽음)');
+  DB.row.qa.push({ id: 9, q: '1', who: '선생님', body: '이대로 두어도 괜찮아요', at: '2026-11-17 16:00' });
+  const p8 = await c4.newPage(); await p8.goto(p4.url()); await p8.waitForTimeout(1300);
+  ok(await p8.locator('#redoBox .rd-open').count() === 1, '다시 입력: 선생님이 답장하면 다시 요청할 수 있음');
+  ok(await p8.evaluate(() => document.documentElement.scrollWidth <= 391), '다시 입력: 휴대폰 가로 넘침 없음');
   await c4.close();
 
   console.log('통과', pass, '실패', fail); await b.close(); srv.close(); process.exit(fail ? 1 : 0);
