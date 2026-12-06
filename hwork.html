@@ -123,6 +123,12 @@
   .pvlist a.on{ background:#ede4f4; color:#4a4266; font-weight:700; }
   .pvlist a.on .no{ background:#4a4266; color:#fff; }
   body:not(.pvhide) .pvok{ outline:3px solid #8db8ad; outline-offset:2px; }
+  .alt{margin-top:8px;display:flex;flex-direction:column;gap:5px}
+  .alt>span{font-size:12.5px;color:#6B5B7B}.alt small{color:#8B978F}
+  .alts{display:flex;gap:5px}
+  .alts button{flex:1;height:36px;border:none;border-radius:10px;background:#F6F4FA;color:#6B5B7B;font-size:17px;font-family:inherit}
+  .alts button.sel{background:#6B5B7B;color:#fff;font-weight:700}
+  .alts button.dis{opacity:.3}
   .choices button.sel{ background:var(--sage-d); border-color:var(--sage-d); color:#fff; font-weight:700; box-shadow:0 2px 6px rgba(127,160,143,.4); }
   .ox{ display:flex; gap:8px; }
   .ox button{
@@ -543,6 +549,8 @@
   let QS=null;       // 문항 은행 과제의 문제 화면 {items:{q:{html,pid,src}}, passages:{pid:html}} (067 hwork_qs)
   const CIRC='①②③④⑤';
   const picks={};    // q -> 답
+  const picks2={};   // q -> 2순위 답 (입학 테스트만 — 2026-12-06 원장님 '헷갈리면 2순위 답', timelog.alt 로 보냄)
+  function admMode(){ return /^입학\s*테스트/.test(String((document.getElementById('codeSel')||{}).value||'')); }
   /* 풀이 시간 기록 (2026-11-18 원장님 "푸는 시간, 화면 밖으로 나간 시간·빈도, 나눠서 풀었다면 중지·재시작 시간") —
    * 화면 이탈 기록(2026-11-12)을 넓혔다. 문항을 연 때부터 제출까지를 '구간'으로 나눠 센다:
    *   구간 = 한 번 앉아서 푼 시간 {s 시작, e 끝, act 화면을 보며 푼 ms, an 화면 밖 횟수, as 화면 밖 ms, end 끝난 까닭}
@@ -595,7 +603,7 @@
     const all=tlAll();
     all[TL.key]={ saved:Date.now(), name:(document.getElementById('name').value||'').trim(),
       school:document.getElementById('schoolSel').value, grade:document.getElementById('gradeSel').value,
-      picks:Object.assign({},picks), notes:Object.assign({},questions),
+      picks:Object.assign({},picks), picks2:Object.assign({},picks2), notes:Object.assign({},questions),
       sessions:TL.sessions.map(x=>({ s:x.s, e:x.e, act:x.act, an:x.an, as:x.as, h:x.h||0, end:x.end||'' })) };
     tlPut(all);
   }
@@ -727,6 +735,7 @@
     tlReset(); showPause(false);
     meta=null;
     for(const k in picks) delete picks[k];
+    for(const k in picks2) delete picks2[k];
     for(const k in questions) delete questions[k];
     document.getElementById('quiz').innerHTML='';
     const sSel=document.getElementById('schoolSel');
@@ -997,6 +1006,7 @@
       else if(t==='ox'){ const btn=[...box.querySelectorAll('.ox button')].find(b=>b.textContent.trim().charAt(0)===v); if(btn && !btn.classList.contains('sel')) pickOX(Number(q), v, btn); }
       else if(btnItem(q)){ btnFill('p', Number(q), v); btnPickMain(Number(q), v); }
       else { const el=box.querySelector('textarea.eans, input.tans'); if(el){ el.value=v; pickText(Number(q), v); } } });
+    Object.keys(dr.picks2||{}).forEach(q=>{ const b=document.querySelectorAll('#alt'+q+' button')[Number(dr.picks2[q])-1]; if(b && !b.classList.contains('sel')) pickAlt(Number(q), Number(dr.picks2[q]), b); });
     Object.keys(dr.notes||{}).forEach(q=>{ const t=document.getElementById('note'+q); if(t){ t.value=dr.notes[q]; t.style.display='block'; setNote(Number(q), dr.notes[q]); } });
   }
   function showPause(on){ const b=document.getElementById('pauseBtn'); if(b) b.style.display=on?'':'none'; }
@@ -1050,6 +1060,11 @@
       body='<div class="qtype">'+tlabel+'</div><div class="pickh" id="ph'+q+'">답을 하나 누르세요</div><div class="choices">';
       for(let j=1;j<=5;j++) body+=`<button type="button" aria-label="${j}번" onclick="pickChoice(${q},${j},this)">${CIRC[j-1]}</button>`;
       body+='</div>';
+      if(admMode()){
+        body+='<div class="alt"><span>헷갈리면 2순위 답 <small>(고르지 않아도 돼요)</small></span><div class="alts" id="alt'+q+'">';
+        for(let j=1;j<=5;j++) body+=`<button type="button" aria-label="2순위 ${j}번" onclick="pickAlt(${q},${j},this)">${CIRC[j-1]}</button>`;
+        body+='</div></div>';
+      }
     }else if(type==='ox'){
       body=`<div class="qtype">${tlabel}</div><div class="pickh" id="ph${q}">맞으면 O, 틀리면 X 를 누르세요</div><div class="ox">
         <button type="button" onclick="pickOX(${q},'O',this)">O<small>맞다</small></button>
@@ -1078,7 +1093,19 @@
     if(h) h.innerHTML = again ? (label==null?'맞으면 O, 틀리면 X 를 누르세요':'답을 하나 누르세요') : '<b>'+(label||v)+' 골랐어요</b> · 다시 누르면 지워요';
     updateProgress();
   }
-  function pickChoice(q,j,btn){ pickMark(q, j, btn, CIRC[j-1]); }
+  function pickChoice(q,j,btn){ pickMark(q, j, btn, CIRC[j-1]); altSync(q); }
+  function pickAlt(q,j,btn){   // 같은 칸을 다시 누르면 지운다 · 1순위와 같은 번호는 고를 수 없다
+    if(Number(picks[q])===j){ toast('1순위와 다른 번호를 골라 주세요'); return; }
+    const wrap=btn.parentElement, again=btn.classList.contains('sel');
+    wrap.querySelectorAll('button').forEach(b=>b.classList.remove('sel'));
+    if(again) delete picks2[q]; else { picks2[q]=j; btn.classList.add('sel'); }
+    if(TL.on) tlSave();
+  }
+  function altSync(q){   // 1순위를 2순위와 같은 번호로 바꾸면 2순위를 지운다
+    const w=document.getElementById('alt'+q); if(!w) return;
+    if(picks2[q]!=null && Number(picks[q])===Number(picks2[q])){ delete picks2[q]; w.querySelectorAll('button').forEach(b=>b.classList.remove('sel')); }
+    w.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('dis', Number(picks[q])===i+1));
+  }
   function pickOX(q,v,btn){ pickMark(q, v, btn, null); }
   function omrGo(q){ const el=document.getElementById('q'+q); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
   function pickText(q,v){
@@ -1209,6 +1236,7 @@
 
     if(TL.cur) tlFlush(Date.now());
     const tsum=tlSum(); if(tsum.sessions.length) tsum.sessions[tsum.sessions.length-1].end='submit';
+    if(admMode() && Object.keys(picks2).length) tsum.alt=Object.assign({},picks2);
     const payload={ action:'submit', data:{ teacher, code, school, grade, name, answers:picks, questions:questions, away:{ n:tsum.an, sec:tsum.as }, time:tsum } };
     const btn=document.getElementById('submit'); btn.disabled=true; btn.textContent='채점 중…';
     function showFail(json){ btn.disabled=false; btn.textContent='제출하기'; toast('채점 오류: '+((json&&json.error)||'알 수 없음')); }
