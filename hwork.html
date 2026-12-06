@@ -412,6 +412,17 @@
 .ansheet .as-a{width:100%;font-weight:700;color:#3d675d;word-break:break-all}
 .ansheet .as-m{width:100%;font-size:11.5px;color:#6b766f;word-break:break-all}
 .ansheet .as-n{font-size:12px;color:#6b766f;margin-top:8px}
+/* 다시 입력하기 요청 (2026-12-06 원장님) */
+.redo .rd-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.redo .rd-h b{font-family:'Gowun Batang',serif;font-size:16px;color:#2b3a33}
+.redo .rd-h small{display:block;font-weight:400;color:#6b766f;font-size:12.5px;margin-top:2px}
+.redo .rd-open{border:1px solid #d9cfe8;background:#f5f0fa;color:#5a4a6a;border-radius:12px;padding:9px 14px;font-family:inherit;font-size:14px;cursor:pointer}
+.redo .rd-f{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.redo textarea{width:100%;box-sizing:border-box;min-height:70px;border:1px solid #dfe5e1;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:14.5px;background:#fafbf9}
+.redo .rd-go{align-self:flex-start;border:0;border-radius:12px;background:#7b67a3;color:#fff;padding:10px 16px;font-family:inherit;font-size:14.5px;cursor:pointer}
+.redo .rd-go:disabled{opacity:.6}
+.redo .rd-n{font-size:13px;color:#6b766f;line-height:1.55}
+.redo .rd-done{background:#f5f0fa;border-radius:12px;padding:10px 12px;font-size:14px;color:#4a3f63;line-height:1.6;margin-top:8px}
 </style>
 <link rel="stylesheet" href="gbank.css?v=20261203">
 <link rel="stylesheet" href="real.css?v=20261203">
@@ -518,6 +529,7 @@
              school:(q.get('sc')||'').trim(), grade:(q.get('gr')||'').trim(), done:q.get('done')==='1',
              // 학생 페이지가 실어 보낸 본인 확인 — 다른 기기에서도 제출한 과제를 다시 연다 (2026-11-26, 리포트 094 hwork_sub_find)
              k:(q.get('k')||'').trim(), st:(q.get('st')||'').trim(),
+             re:q.get('re')==='1',   // 학생 페이지 [다시 입력하기] — 결과 화면에서 요청 칸을 펼쳐 연다 (2026-12-06)
              // 다음에 풀 배정 과제(학생 페이지가 교재 순서로 실어 보냄 — 'teacher\tcode' 줄들, 2026-11-19)
              next:(q.get('nx')||'').split('\n').map(x=>{ const i=x.indexOf('\t'); return i<0?null:{ t:x.slice(0,i).trim(), c:x.slice(i+1).trim() }; })
                   .filter(x=>x&&x.c&&x.c!==c) };
@@ -655,11 +667,11 @@
     drawFixed();
     // 이 기기에 같은 과제의 오답하기가 남아 있으면 그것부터 이어 한다
     const left=rsList().find(x=>x.code===hw.code && (!FX.name || x.name===FX.name));
-    if(left && await resumeOne(Number(left.id), String(left.key))) return;
+    if(left && await resumeOne(Number(left.id), String(left.key))){ redoKick(); return; }
     if(FX.done && (FX.k||FX.st)){
       try{
         const f=await sbRpc('hwork_sub_find', { p:{ key:FX.k, student:FX.st, teacher:hw.teacher, code:hw.code } });
-        if(f && f.ok && f.key && await resumeOne(Number(f.id), String(f.key))) return;
+        if(f && f.ok && f.key && await resumeOne(Number(f.id), String(f.key))){ redoKick(); return; }
       }catch(e){}
     }
     if(FX.done){
@@ -1303,7 +1315,7 @@
     const ctx={ mode:'student', st:{ name:st.name, school:st.school, grade:st.grade, teacher:st.teacher, code:st.code },
       got:RS.got||0, total:RS.total||0, n, detail:RS.detail||{}, review:RS.review||{}, answers:RS.answers||{}, qa:RS.qa||[],
       checked:RS.checked||{}, checkDone:RS.checkDone||null, time:RS.time||null, away:RS.away||null,
-      allAns:RS.allAns||null, extra:ansSheetHtml(),
+      allAns:RS.allAns||null, extra:redoHtml()+ansSheetHtml(),
       note:(ne?'서술형 '+ne+'문항은 점수에 넣지 않았습니다. 문항을 눌러 예시 답과 비교해 보세요. ':'')+(RS.id?'궁금한 문항은 카드를 눌러 선생님께 바로 질문할 수 있어요. 답장이 오면 그 문항에 표시돼요.':''),
       ui:RS.ui||null,
       hooks:{
@@ -1342,6 +1354,50 @@
     if(!RS.id || !RS.key || RS.allAns) return;
     try{ const s=await sbRpc('hwork_retry_state', { p:{ id:RS.id, key:RS.key } });
       if(s && s.ok && s.all_ans){ RS.allAns=s.all_ans; drawReport(); } }catch(e){}
+  }
+  /* 다시 입력하기 요청 (2026-12-06 원장님 "학생 페이지 h work 다시 입력하기 버튼" → 선생님께 초기화 요청) —
+   * 학생이 직접 제출을 지우지 않는다. 첫 문항 대화에 '[다시 입력하기 요청]' 글을 남기면(hwork_qa_post — 072 가 담당 선생님
+   * 슈톡 업무 카드·휴대폰 알림을 만든다) 선생님이 결과 화면(hwork_result.html)의 [제출 초기화]로 지워 준다.
+   * 초기화하면 학생 페이지에서 그 과제가 다시 '아직 안 냄'이 된다. 글 머리 REDO_TAG 는 hwork_result.html 과 같은 값. */
+  const REDO_TAG='[다시 입력하기 요청]';
+  function redoQ(){ const ks=Object.keys(RS&&RS.detail||{}).sort((a,b)=>Number(a)-Number(b)); return ks[0]||null; }
+  function redoReq(){   // 선생님 답장이 아직 없는 마지막 요청
+    const qa=(RS&&RS.qa)||[]; let req=null;
+    qa.forEach(m=>{ if(m.who==='학생' && String(m.body||'').indexOf(REDO_TAG)===0) req=m;
+      else if(req && m.who==='선생님' && String(m.q)===String(req.q) && m.id>req.id) req=null; });
+    return req;
+  }
+  function redoHtml(){
+    if(!RS||!RS.id||!redoQ()) return '';
+    const req=redoReq();
+    if(req) return `<section class="rvcard redo" id="redoBox"><div class="rd-h"><b>다시 입력하기를 요청했습니다</b></div>
+      <div class="rd-done">${escapeHtml(String(req.at||'').slice(5,16))}에 선생님께 보냈습니다. 선생님이 제출을 초기화하면 슈퍼스타 페이지 H WORK 목록에서 이 과제가 다시 「아직 안 냄」으로 보여요. 그때 처음부터 다시 풀어 내면 됩니다.</div></section>`;
+    const open=!!RS.redoOpen;
+    return `<section class="rvcard redo" id="redoBox"><div class="rd-h"><b>답을 잘못 입력했나요?<small>선생님께 요청하면 제출을 초기화해 처음부터 다시 입력할 수 있어요.</small></b>
+      ${open?'':'<button type="button" class="rd-open" onclick="redoOpen()">다시 입력하기</button>'}</div>
+      ${open?`<div class="rd-f"><textarea id="redoIn" maxlength="300" placeholder="이유를 적어 주세요 (선택) — 예: 답안을 한 칸씩 밀려 입력했어요."></textarea>
+        <button type="button" class="rd-go" id="redoGo" onclick="redoSend()">선생님께 다시 입력하기 요청</button>
+        <span class="rd-n">초기화하면 지금 제출의 점수·오답하기·질문 기록이 모두 지워집니다. 선생님이 확인한 뒤 초기화해 드려요.</span></div>`:''}</section>`;
+  }
+  function redoOpen(){ RS.redoOpen=true; drawReport(); const t=document.getElementById('redoIn'); if(t){ t.focus(); t.scrollIntoView({ block:'center' }); } }
+  function redoKick(){   // 학생 페이지 [다시 입력하기]로 열었으면 요청 칸을 펼쳐 둔다
+    if(!FX||!FX.re||!RS||!RS.id) return;
+    RS.redoOpen=true; drawReport();
+    setTimeout(()=>{ const b=document.getElementById('redoBox'); if(b) b.scrollIntoView({ block:'center' }); }, 300);
+  }
+  async function redoSend(){
+    const q=redoQ(); if(!q) return;
+    const inp=document.getElementById('redoIn'), why=inp?inp.value.trim():'';
+    const btn=document.getElementById('redoGo'); if(btn){ btn.disabled=true; btn.textContent='보내는 중…'; }
+    try{
+      const j=await sbRpc('hwork_qa_post', { p:{ id:RS.id, key:RS.key, q:String(q), text:REDO_TAG+' '+(why||'답안을 잘못 입력해서 처음부터 다시 입력하고 싶어요.') } });
+      if(!j.ok){ toast(j.error||'보내지 못했어요'); if(btn){ btn.disabled=false; btn.textContent='선생님께 다시 입력하기 요청'; } return; }
+      RS.qa=j.msgs||RS.qa; RS.redoOpen=false;
+      (j.push||[]).forEach(id=>{   // 담당 선생님 휴대폰 알림(리포트 072) — 질문 보내기와 같다
+        fetch('https://bangdbhqpphqqdwcledg.supabase.co/functions/v1/hwork-ask',{ method:'POST', headers:{ 'Content-Type':'text/plain' }, body:JSON.stringify({ task_id:id }), keepalive:true }).catch(()=>{}); });
+      toast('선생님께 다시 입력하기를 요청했어요');
+      drawReport(); const b=document.getElementById('redoBox'); if(b) b.scrollIntoView({ block:'center' });
+    }catch(e){ toast('인터넷 연결을 확인하고 다시 눌러 주세요'); if(btn){ btn.disabled=false; btn.textContent='선생님께 다시 입력하기 요청'; } }
   }
   function ansSheetHtml(){
     const A=RS.allAns; if(!A) return '';

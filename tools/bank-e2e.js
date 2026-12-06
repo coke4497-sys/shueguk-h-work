@@ -274,12 +274,21 @@ function rpc(fn, p) {
   await tt.click('#todoBtn'); await tt.waitForFunction(() => document.getElementById('toast').textContent.includes('알림톡을 보냈어요'));
   const td = DB.posts.find(x => x.action === 'alimSend' && x.kind === 'hwork_todo');
   ok(td && /^T:55\|\d{4}-\d{2}-\d{2}$/.test(td.items[0].date) && td.items[0].to === '01012345678', '미완료 알림톡 — 하루 한 번 키 T:제출|날짜');
+  // 다시 입력하기 요청 (2026-12-06) — 학생이 남긴 요청이 과제 검사 상자 맨 위에, [요청대로 제출 초기화]
+  DB.qa.push({ id: 880, sub_id: 55, q: '1', who: '학생', name: DB.sub.name, body: '[다시 입력하기 요청] 한 칸씩 밀려 적었어요', mine: '', at: '2026-11-28 10:00', read_at: null, s: DB.qa[0].s });
+  await tt.reload(); await tt.waitForSelector('#resetBtn');
+  ok((await tt.textContent('.chc .redo')).includes('다시 입력하기를 요청했습니다') && (await tt.textContent('.chc .redo')).includes('한 칸씩 밀려'), '다시 입력 요청 — 과제 검사 상자에 요청·이유');
+  ok(await tt.locator('.chc button.redo').count() === 1, '다시 입력 요청 — [요청대로 제출 초기화]');
   // 제출 초기화 — 확인 창 뒤 그 제출만 DELETE, 목록으로 돌아감 (2026-11-28)
   ok((await tt.textContent('#resetBtn')) === '제출 초기화', '제출 초기화 버튼');
   const dlg = []; tt.on('dialog', d => dlg.push(d.message()));
-  await Promise.all([tt.waitForURL(/hwork_teacher\.html/), tt.click('#resetBtn')]);
+  const del0 = DB.deletes.length;
+  await Promise.all([tt.waitForURL(/hwork_teacher\.html/), tt.click('.chc button.redo')]);
   ok(dlg[0] && dlg[0].includes('초기화할까요') && dlg[0].includes(DB.sub.code), '제출 초기화 — 확인 창에 과제 이름');
   ok(DB.subDel && DB.subDel.length === 1 && DB.subDel[0].includes('id=eq.55'), '제출 초기화 — 그 제출만 DELETE');
+  const rp = DB.calls.filter(c => c.fn === 'qa-post').pop();
+  ok(rp && rp.r.q === '1' && rp.r.who === '선생님' && rp.r.body.includes('초기화'), '다시 입력 요청 — 초기화 전 답장 한 줄(슈톡 할 일 완료)');
+  ok(DB.deletes.slice(del0).some(x => x.includes('sub_id=eq.55') && x.includes('who=eq.')), '다시 입력 요청 — 학생 글을 먼저 지움(할 일 되살아남 방지)');
   await tt.close();
   // 정답 고치기 · 오류 문항 — 모두 정답으로 바꾸고 이미 낸 제출 다시 채점 (2026-11-28)
   { const tf = await ctx.newPage(); await tf.goto(U + 'hwork_result.html?sid=55&q=3'); await tf.waitForSelector('#rvq3 .qchk button.fx');
