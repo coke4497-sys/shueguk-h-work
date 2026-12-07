@@ -2,8 +2,8 @@
  * 데이터는 <div class="psg"><b>A</b> 첫 줄<br>…</div> 그대로 두고 화면에서만 바꾼다(문제 화면·결과 화면·리테스트 인쇄).
  * innerHTML 로 다시 그려도 따라가게 MutationObserver 로 본다(oh.js 와 같은 방식). */
 (function(){
-  var css='.psg.brk{position:relative;margin-left:30px;border-left:2px solid #8db8ad}'
-    +'.psg.brk::before{content:attr(data-b);position:absolute;left:-30px;top:50%;transform:translateY(-50%);width:22px;text-align:center;font-weight:700;font-family:"Gowun Dodum",sans-serif;color:#3d675d}'
+  var css='.psg.brk{position:relative;margin-left:38px;border-left:2px solid #8db8ad}'
+    +'.psg.brk::before{content:attr(data-b);position:absolute;left:-38px;top:50%;transform:translateY(-50%);width:32px;text-align:center;font-weight:700;font-family:"Gowun Dodum",sans-serif;color:#3d675d}'
     +'.psg.brk::after{content:"";position:absolute;left:-2px;top:0;bottom:0;width:7px;border-top:2px solid #8db8ad;border-bottom:2px solid #8db8ad;pointer-events:none}'
     +'.rq .psg.brk{margin-top:6px;margin-bottom:6px}';
   function style(){ if(document.getElementById('psgBrkCss')) return; var s=document.createElement('style'); s.id='psgBrkCss'; s.textContent=css; (document.head||document.documentElement).appendChild(s); }
@@ -14,7 +14,7 @@
       if(!b||b.tagName!=='B'||d.firstChild!==b) continue;
       var t=(b.textContent||'').trim().replace(/^\[|\]$/g,'');
       if(!/^[A-Z]$/.test(t)) continue;
-      d.classList.add('brk'); d.setAttribute('data-b',t); b.remove();
+      d.classList.add('brk'); d.setAttribute('data-b','['+t+']'); b.remove();
       if(d.firstChild&&d.firstChild.nodeType===3) d.firstChild.nodeValue=d.firstChild.nodeValue.replace(/^\s+/,'');
     }
   }
