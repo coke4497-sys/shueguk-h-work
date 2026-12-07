@@ -215,7 +215,11 @@ function rpc(fn, p) {
   await p3.goto('http://localhost:' + PORT + '/hwork.html?c=' + encodeURIComponent('T세트') + '&t=' + encodeURIComponent('이수경') + '&nm=' + encodeURIComponent('송강')
     + '&sc=' + encodeURIComponent('무원고등학교') + '&gr=' + encodeURIComponent('고2') + '&nx=' + encodeURIComponent('이수경\tN세트\n이수경\tM세트'));
   await p3.evaluate(() => { localStorage.removeItem('hw_clear_seen'); localStorage.setItem('shueguk_me', 'https://coke4497-sys.github.io/shueguk-report/s.html?key=abc'); });
-  await p3.waitForTimeout(700); await p3.click('.dnd-go');
+  await p3.waitForTimeout(700);
+  await p3.evaluate(() => localStorage.setItem('hw_retry_v1', JSON.stringify([{ id: 41, key: 'abcdef0123456789abcdef0123456789', code: 'T세트', name: '박보검' }, { id: 42, key: 'abcdef0123456789abcdef0123456780', code: 'wkly 다른 과제', name: '송강' }])));
+  await p3.evaluate(() => drawResume());
+  ok(await p3.evaluate(() => getComputedStyle(document.getElementById('resume')).display === 'none'), '배정 과제로 연 화면엔 다른 학생·다른 과제의 이어 하기가 안 보임');
+  await p3.click('.dnd-go');
   await p3.click('#q1 .choices button:nth-child(3)'); await p3.fill('#q3 input', '나');
   await p3.click('#q4 .ox button:nth-child(1)'); await p3.click('#q5 .choices button:nth-child(2)');
   await p3.click('#submit'); await p3.waitForTimeout(900);

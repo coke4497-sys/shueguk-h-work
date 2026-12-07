@@ -1571,7 +1571,9 @@
   }
   function drawResume(){
     const box=document.getElementById('resume'); if(!box) return;
-    const list=rsList();
+    // 2026-12-07 원장님 "왜 오답하기가 연결되어 있나요? 오류" — 학원 태블릿처럼 여러 학생이 쓰는 기기에서 배정 과제(FX)를 열면
+    // 다른 학생·다른 과제의 이어 하기가 보였다. 배정 과제로 연 화면은 그 과제·그 학생 기록만(그것도 아래에서 저절로 이어 함), 입학 테스트는 늘 숨김.
+    const list=rsList().filter(x=>!/^입학\s*테스트/.test(String(x.code||'')) && (!FX || (x.code===FX.code && (!FX.name || String(x.name||'').trim()===FX.name))));
     if(!list.length){ box.style.display='none'; box.innerHTML=''; return; }
     box.style.display='block';
     box.innerHTML='<h3>오답하기가 남았어요</h3>'+list.map(x=>
