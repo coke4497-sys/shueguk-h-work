@@ -271,17 +271,19 @@
     // 보낸(또는 오늘 이미 보낸) 학생은 체크를 풀고 잠근다 — 창에 남아 다시 눌러도 같은 학생에게 또 보내려 하지 않게(2026-12-04 원장님 "보내기를 누르면 다시 이 화면으로")
     function mark(name, how){ send.forEach(function(g){ if (g.stu.name === name && g.sent !== 'ok') { g.sent = how; g.on = false; } }); }
     myName().then(function(by){
-      var ok = 0, dup = 0, fail = [], i = 0;
+      var ok = 0, dup = 0, fail = [], i = 0, okBy = {}, failBy = {};   // 연락처마다 — 한쪽만 실패하면 그 학생은 잠그지 않아 다시 보낼 수 있게(성공한 쪽은 서버가 dup 으로 건너뜀). Codex 검토
       function next(){
         if (i >= items.length) return Promise.resolve();
         var chunk = items.slice(i, i + 50); i += 50;
         return post(chunk, by).then(function(j){
           var sent = (j && j.sent) || [];
-          if (!sent.length) chunk.forEach(function(x){ fail.push(x.student + '(' + ((j && j.message) || '응답 없음') + ')'); });
-          sent.forEach(function(x){ if (x.ok) { if (x.dup) dup++; else ok++; mark(x.student, x.dup ? 'dup' : 'ok'); } else fail.push((x.student || '') + '(' + (x.message || '실패') + ')'); });
-        }).catch(function(){ chunk.forEach(function(x){ fail.push(x.student + '(연결 끊김)'); }); }).then(next);
+          if (!sent.length) chunk.forEach(function(x){ failBy[x.student] = 1; fail.push(x.student + '(' + ((j && j.message) || '응답 없음') + ')'); });
+          sent.forEach(function(x){ if (x.ok) { if (x.dup) dup++; else ok++; var o = okBy[x.student] || (okBy[x.student] = { neu: false }); if (!x.dup) o.neu = true; }
+            else { failBy[x.student || ''] = 1; fail.push((x.student || '') + '(' + (x.message || '실패') + ')'); } });
+        }).catch(function(){ chunk.forEach(function(x){ failBy[x.student] = 1; fail.push(x.student + '(연결 끊김)'); }); }).then(next);
       }
       return next().then(function(){
+        Object.keys(okBy).forEach(function(n){ if (!failBy[n]) mark(n, okBy[n].neu ? 'ok' : 'dup'); });
         CUR.busy = false;
         CUR.done = true;
         CUR.msg = (fail.length ? '' : '✓ 알림톡 보내기를 마쳤습니다. ') + '보냄 ' + ok + '통' + (dup ? ' · 오늘 이미 보낸 ' + dup + '통은 건너뜀' : '') + (fail.length ? ' · 못 보냄 ' + fail.length + '통: ' + fail.slice(0, 6).join(', ') : '');
@@ -311,9 +313,14 @@
   // 답장 알림 — 그 학생의 가장 늦은 안 읽은 답장 뒤에 이미 'H WORK 질문 답장 안내'가 갔으면(결과 화면에서 하나씩 보낸 것도) 빼 둔다
   function markSent(){
     return fetch(API + '?' + new URLSearchParams({ action: 'alimLog', pw: KEY, limit: 800, t: Date.now() })).then(function(r){ return r.json(); }).then(function(d){
-      var rows = (d && (d.rows || d.items)) || [], last = {};
-      rows.forEach(function(x){ if (x.kind === 'hwork_reply' && x.res === '성공' && x.student) { var t = String(x.ts || ''); if (t > (last[x.student] || '')) last[x.student] = t; } });
-      CUR.groups.forEach(function(g){ var t = last[g.stu.name]; if (t && g.rat && t >= g.rat) { g.sent = 'old'; g.sentAt = t; g.on = false; } });
+      // 기록의 열쇠(date)에 든 답장 번호로 견준다('RA:학교|R번호'·'H:제출|번호') — 시각은 분까지라 같은 분 안의 새 답장을 못 가렸다(Codex 검토). 번호 없는 옛 기록만 시각으로
+      var rows = (d && (d.rows || d.items)) || [], last = {}, lastR = {}, lastRt = {};
+      rows.forEach(function(x){ if (x.kind === 'hwork_reply' && x.res === '성공' && x.student) { var t = String(x.ts || ''), m = String(x.date || '').match(/\|R?(\d+)$/);
+        if (m) { if (+m[1] > (lastR[x.student] || 0)) { lastR[x.student] = +m[1]; lastRt[x.student] = t; } }
+        else if (t > (last[x.student] || '')) last[x.student] = t; } });
+      CUR.groups.forEach(function(g){ var n = g.stu.name, t = last[n];
+        if (lastR[n] && g.rid && lastR[n] >= g.rid) { g.sent = 'old'; g.sentAt = lastRt[n]; g.on = false; }
+        else if (t && g.rat && t >= g.rat) { g.sent = 'old'; g.sentAt = t; g.on = false; } });
     }).catch(function(){});
   }
   window.HWA = { build: build, state: state, qaNeed: qaNeed, open: open, normGrade: normGrade, stuKey: stuKey, shortTitle: shortTitle, LEFT_RE: LEFT_RE, weekOf: weekOf, weekName: weekName, weekLabel: weekLabel };

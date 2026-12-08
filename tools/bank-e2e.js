@@ -288,7 +288,7 @@ function rpc(fn, p) {
   ok(DB.subDel && DB.subDel.length === 1 && DB.subDel[0].includes('id=eq.55'), '제출 초기화 — 그 제출만 DELETE');
   const rp = DB.calls.filter(c => c.fn === 'qa-post').pop();
   ok(rp && rp.r.q === '1' && rp.r.who === '선생님' && rp.r.body.includes('초기화'), '다시 입력 요청 — 초기화 전 답장 한 줄(슈톡 할 일 완료)');
-  ok(DB.deletes.slice(del0).some(x => x.includes('sub_id=eq.55') && x.includes('who=eq.')), '다시 입력 요청 — 학생 글을 먼저 지움(할 일 되살아남 방지)');
+  ok(!DB.deletes.slice(del0).some(x => x.includes('sub_id=eq.55') && x.includes('who=eq.')), '다시 입력 요청 — 학생 글은 따로 지우지 않음(제출 삭제 cascade — 실패해도 대화가 남게)');
   await tt.close();
   // 정답 고치기 · 오류 문항 — 모두 정답으로 바꾸고 이미 낸 제출 다시 채점 (2026-11-28)
   { const tf = await ctx.newPage(); await tf.goto(U + 'hwork_result.html?sid=55&q=3'); await tf.waitForSelector('#rvq3 .qchk button.fx');
