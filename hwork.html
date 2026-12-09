@@ -434,7 +434,7 @@
 </style>
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261209b"></script>
+<script src="result_view.js?v=20261209c"></script>
 </head>
 <body>
 
@@ -1377,7 +1377,7 @@
     if(ADM_RE.test(String(s.code||''))){ admDone(s); return; }
     RS={ id, key, st:{ teacher:s.teacher, code:s.code, name:s.name, school:'', grade:'' }, got:s.got, total:s.total,
          count:null, detail:s.detail||{}, review:s.review||null, answers:s.answers||{}, draft:{}, qa:[], ui:null, allAns:s.all_ans||null,
-         checked:s.checked||{}, checkDone:s.check_done||null, checkSeen:s.check_seen_at||'',
+         checked:s.checked||{}, checkDone:s.check_done||null, checkSeen:s.check_seen_at||'', marks:s.marks||{},
          time:s.time||null, away:Number(s.away_n)>0?{ n:Number(s.away_n), sec:Number(s.away_sec)||0 }:null };
     RS.stage=calcStage();
     rsRemember(); drawReport(); window.scrollTo(0,0); rsPhotoLoad();
@@ -1416,7 +1416,7 @@
     const ne=Object.keys(RS.detail||{}).filter(q=>(RS.detail[q]||{}).type==='essay').length;
     const ctx={ mode:'student', st:{ name:st.name, school:st.school, grade:st.grade, teacher:st.teacher, code:st.code },
       got:RS.got||0, total:RS.total||0, n, detail:RS.detail||{}, review:RS.review||{}, answers:RS.answers||{}, qa:RS.qa||[],
-      checked:RS.checked||{}, checkDone:RS.checkDone||null, time:RS.time||null, away:RS.away||null,
+      checked:RS.checked||{}, checkDone:RS.checkDone||null, marks:RS.marks||{}, time:RS.time||null, away:RS.away||null,
       allAns:RS.allAns||null, items:(meta&&meta.code===st.code&&meta.items)||null, extra:redoHtml()+ansSheetHtml(),
       note:(ne?'서술형 '+ne+'문항은 점수에 넣지 않았습니다. 문항을 눌러 예시 답과 비교해 보세요. ':'')+(RS.id?'궁금한 문항은 카드를 눌러 선생님께 바로 질문할 수 있어요. 답장이 오면 그 문항에 표시돼요.':''),
       ui:RS.ui||null,

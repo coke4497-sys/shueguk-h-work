@@ -49,6 +49,7 @@ function fake(rt, u, method, body) {
   if (rest.startsWith('/hwork_homeworks')) {
     if (method === 'POST') { DB.saved = JSON.parse(body)[0]; return rt.fulfill({ status: 201, body: '' }); }
     if (method === 'PATCH') { DB.hwPatch = (DB.hwPatch || []).concat([JSON.parse(body)]); return rt.fulfill({ status: 204, body: '' }); }
+    if (globalThis.MARK_MODE && rest.includes('teacher=eq')) return rt.fulfill({ json: [{ id: 7, data: { teacher: '이현지', code: DB.sub.code, count: 2, items: { '1': { ans: '1) 가', type: 'essay', photo: true, mark: 'count', of: 16 }, '2': { ans: '예시', type: 'essay', photo: true, mark: 'abcf' } } } }] });
     if (rest.includes('select=id,data')) return rt.fulfill({ json: [{ id: 7, data: { teacher: '이현지', code: DB.sub ? DB.sub.code : '', count: 3, items: { '1': { ans: '2', type: 'choice5' }, '2': { ans: '3', type: 'choice5' }, '3': { ans: '4', type: 'choice5' } }, bank: { '1': 101, '2': 102, '3': 103 } } }] });
     if (rest.includes('select=code,data')) return rt.fulfill({ json: [{ code: '[모의고사 문법] 음운 1회', data: { bank: { '1': 101, '2': 102, '3': 103 } } }, { code: '다른 과제', data: { bank: { '5': 102 } } }] });
     if (rest.includes('teacher=eq') && RS_MODE) return rt.fulfill({ json: [{ data: { count: 3 } }] });
@@ -67,6 +68,7 @@ function fake(rt, u, method, body) {
   if (rest.startsWith('/hwork_retests')) return rt.fulfill({ json: [] });
   if (rest.startsWith('/hwork_reply_files') && method === 'GET') return rt.fulfill({ json: [] });
   if (rest.startsWith('/hwork_reply_files')) { DB.files = (DB.files || []).concat(JSON.parse(body)); return rt.fulfill({ status: 201, body: '' }); }
+  if (rest.startsWith('/hwork_answer_photos') && globalThis.MARK_MODE) return rt.fulfill({ json: rest.includes('select=data') ? [] : [{ id: 9, sub_id: 88, q: '2', w: 10, h: 10, created_at: '2026-12-09T06:00:00Z' }] });
   if (rest.startsWith('/hwork_qa_drafts')) {   // 클로슈 답장 초안(리포트 092)
     if (method === 'PATCH') { DB.draftPatch = (DB.draftPatch || []).concat([{ rest, b: JSON.parse(body) }]); return rt.fulfill({ status: 204, body: '' }); }
     if (method === 'POST') { DB.draftPost = (DB.draftPost || []).concat([{ rest, b: JSON.parse(body) }]); return rt.fulfill({ status: 201, body: '' }); }
@@ -473,6 +475,27 @@ function rpc(fn, p) {
     ok((DB.subPatch || []).length === nsub, '해설만 고치기 — 다시 채점 안 함');
   } else ok(false, '정답·해설 고치기 버튼');
   ok(!rterr.length, '교재 결과 화면 오류 없음 ' + rterr.join(' | '));
+  // 검사 기록 — 맞힌 수 · A·B·C·F (2026-12-09, 리포트 103)
+  globalThis.MARK_MODE = true; DB.qa = [];
+  DB.sub = { id: 88, teacher: '이현지', code: 'wkly shueguk 고1 1호 · DAY01 · 복습', name: '김철수', school: '화정고', grade: '고1', ts: '2026-12-09 15:00', got: 0, total: 0,
+    detail: { '1': { ok: null, type: 'essay', mine: '(사진 답안)', ans: '1) 가' }, '2': { ok: null, type: 'essay', mine: '(사진 답안)', ans: '예시' } }, review: {}, review_at: null, checked: {}, marks: {} };
+  DB.drafts = [{ id: 501, sub_id: 88, q: '2', after_id: -9, kind: '초안', body: '첨삭 초안 글', note: '', mark: 'B' }];
+  const mk = await ctx.newPage(); const mkerr = []; mk.on('pageerror', e => mkerr.push(e.message));
+  await mk.goto(U + 'hwork_result.html?sid=88&q=2'); await mk.waitForSelector('#rvq2 .mked');
+  ok(await mk.locator('#rvq2 .mked button').count() === 4 && (await mk.locator('#rvq2 .mksug').textContent()).includes('B'), 'A·B·C·F 버튼 + 클로슈 제안 B');
+  ok(!(DB.subPatch || []).some(x => x.marks), '제안만으로는 저장 안 함');
+  await mk.locator('#rvq2 .mked button', { hasText: 'B' }).click(); await mk.waitForTimeout(300);
+  { const lp = (DB.subPatch || []).filter(x => x.marks).pop(); ok(lp && lp.marks['2'].v === 'B' && lp.marks['2'].by, 'B 누름 — marks[2] = B · 선생님 이름'); }
+  ok(await mk.locator('#rvq2 .mked button.on').count() === 1 && await mk.locator('#rvq2 .mkl').count() === 1, '누른 버튼 표시 · 검사 기록 줄');
+  await mk.goto(U + 'hwork_result.html?sid=88&q=1'); await mk.waitForSelector('#rvq1 .mked input', { timeout: 8000 }).catch(() => {});
+  if (await mk.locator('#mkn1').count()) {
+    await mk.fill('#mkn1', '17'); await mk.locator('#rvq1 .mked button').click(); await mk.waitForTimeout(200);
+    ok(!(DB.subPatch || []).some(x => x.marks && x.marks['1']), '맞힌 수가 칸 수보다 크면 막음');
+    await mk.fill('#mkn1', '12'); await mk.locator('#rvq1 .mked button').click(); await mk.waitForTimeout(300);
+    { const lp = (DB.subPatch || []).filter(x => x.marks).pop(); ok(lp && lp.marks['1'].v === '12/16' && lp.marks['2'].v === 'B', '맞힌 수 12/16 기록 · B 유지'); }
+  } else ok(false, '맞힌 수 칸');
+  ok(!mkerr.length, '검사 기록 화면 오류 없음 ' + mkerr.join(' | '));
+  globalThis.MARK_MODE = false;
   await b.close(); srv.close();
   console.log(`통과 ${pass} · 실패 ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); srv.close(); process.exit(1); });
