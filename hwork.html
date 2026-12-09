@@ -714,7 +714,7 @@
     document.getElementById('pickBox').style.display=full?'none':'block';
     box.style.display='block';
     const row=(k,v,c)=>`<div class="frow"><span class="fk">${k}</span><span class="fv${c?' '+c:''}">${escapeHtml(v||'')}</span></div>`;
-    box.innerHTML=row('과제', FX.code, 'code')+row('담당 강사', FX.teacher)
+    box.innerHTML=row('과제', niceName(FX.code), 'code')+row('담당 강사', FX.teacher)
       +(full? row('학교', school)+row('학년', grade)+row('이름', name) : '')
       +'<div class="fnote">슈퍼스타 페이지에서 연 배정 과제라 바꿀 수 없습니다. 아래에서 답안만 입력하세요.</div>';
   }
