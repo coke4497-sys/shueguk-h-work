@@ -1083,7 +1083,7 @@
         ? `<div class="qtype">${tlabel} · 사진 답안</div><div class="pickh tnote">종이에 쓴 답을 사진으로 올려요 · 3장까지 · 글로 적어도 돼요</div><div id="phw${q}">${RV.photoBox([], { add:'photoPick', q })}</div><textarea class="eans" placeholder="덧붙일 말이 있으면 적어 주세요(선택)." oninput="pickText(${q},this.value)"></textarea>`
         : `<div class="qtype">${tlabel}</div><textarea class="eans" placeholder="답안을 적어 주세요. 제출하면 예시 답과 비교할 수 있어요." oninput="pickText(${q},this.value)"></textarea>`;
     }else if(btnItem(q)){
-      body=`<div class="qtype">${btnItem(q).grid?'품사 · 문장 성분 고르기':'버튼으로 고르기'}</div><div class="pickh" id="ph${q}">${btnItem(q).grid?'칸을 누르고 아래 버튼에서 고르세요':'답을 하나 누르세요'}</div>${btnUI('p', q, btnItem(q), '')}`;
+      body=`<div class="qtype">${btnItem(q).grid?'품사 · 문장 성분 고르기':btnItem(q).multi?'모두 고르기':'버튼으로 고르기'}</div><div class="pickh" id="ph${q}">${btnItem(q).grid?'칸을 누르고 아래 버튼에서 고르세요':btnItem(q).multi?'알맞은 것을 <b>모두</b> 누르세요':'답을 하나 누르세요'}</div>${btnUI('p', q, btnItem(q), '')}`;
     }else{
       // 2026-12-03 원장님 — 같은 뜻의 다른 말은 오답이 되므로 교재 표현 그대로(인정 답은 선생님이 정답에 '/'로 더한다)
       body=`<div class="qtype">${tlabel}</div><div class="pickh tnote">교재에 나온 표현 그대로 적어요 · 띄어쓰기는 상관없어요</div><input type="text" class="tans" placeholder="답 입력" oninput="pickText(${q},this.value)">`;
@@ -1174,7 +1174,7 @@
   function gridVals(g, str){ const n=gridSlots(g).length, m=String(str||'').match(/[^\s\[\]|]/g)||[]; return m.length===n? m.map(x=>x==='_'?'':x) : Array(n).fill(''); }
   function gridHole(q){ const it=btnItem(q); return !!(it&&it.grid&&picks[q]!=null&&/_/.test(picks[q])); }
   function btnUI(ns, q, it, v){
-    if(!it.grid) return `<div class="lbtns" id="${ns}b${q}">${it.btns.map((b,i)=>`<button type="button" class="${v===b?'sel':''}" onclick="btnTap('${ns}',${q},${i},this)">${escapeHtml(b)}</button>`).join('')}</div>`;
+    if(!it.grid) return `<div class="lbtns" id="${ns}b${q}">${it.btns.map((b,i)=>`<button type="button" class="${btnHas(it, v, b)?'sel':''}" onclick="btnTap('${ns}',${q},${i},this)">${escapeHtml(b)}</button>`).join('')}</div>`;
     const g=it.grid, vals=gridVals(g, v); GS[ns+q]={vals, cur:vals.indexOf('')<0?0:vals.indexOf('')};
     let k=0;
     const cells=(g.lines||[]).map(L=>'<div class="gl">'+L.map(e=>{
@@ -1199,8 +1199,13 @@
     if(ns==='p') btnPickMain(q, str); else setDraft(q,'pick',str);
     gridPal(ns, q);
   }
+  /* 모두 고르기(multi — 2026-12-09 원장님 "문법 5,6 같은 문항은 눌러서 제출", 리포트 102) — 여러 개를 켜고 끄며, 답 글은 고른 말을 버튼 순서대로 ', '로 */
+  function btnHas(it, v, b){ return it&&it.multi ? String(v||'').split(/\s*,\s*/).indexOf(b)>=0 : v===b; }
   function btnTap(ns, q, i, btn){
     const it=btnItem(q), v=it.btns[i], again=btn.classList.contains('sel');
+    if(it.multi){ btn.classList.toggle('sel', !again);
+      const val=[].filter.call(btn.parentElement.querySelectorAll('button'), b=>b.classList.contains('sel')).map(b=>it.btns[[].indexOf.call(btn.parentElement.children, b)]).join(', ');
+      if(ns==='p') btnPickMain(q, val); else setDraft(q,'pick',val); return; }
     btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('sel'));
     if(!again) btn.classList.add('sel');
     if(ns==='p') btnPickMain(q, again?'':v); else setDraft(q,'pick',again?'':v);
@@ -1209,7 +1214,7 @@
     const it=btnItem(q); if(!it) return;
     if(it.grid){ const w=document.getElementById(ns+'g'+q); if(!w) return; const tmp=document.createElement('div'); tmp.innerHTML=btnUI(ns, q, it, v);
       w.replaceWith(tmp.firstElementChild); const pal=document.getElementById(ns+'p'+q); if(pal) pal.innerHTML=''; return; }
-    const w=document.getElementById(ns+'b'+q); if(w) w.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('sel', it.btns[i]===v));
+    const w=document.getElementById(ns+'b'+q); if(w) w.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('sel', btnHas(it, v, it.btns[i])));
   }
   function btnPickMain(q, v){
     const it=btnItem(q), val=String(v||'');
@@ -1219,6 +1224,7 @@
     document.getElementById('q'+q).classList.toggle('answered', done);
     const h=document.getElementById('ph'+q);
     if(h){ if(it&&it.grid){ const left=(val.match(/_/g)||[]).length; h.innerHTML = !val ? '칸을 누르고 아래 버튼에서 고르세요' : left ? '남은 칸 '+left+'개' : '<b>모든 칸을 채웠어요</b> · 칸을 눌러 고칠 수 있어요'; }
+      else if(it&&it.multi) h.innerHTML = val ? '<b>'+escapeHtml(val)+'</b> 골랐어요 · 알맞은 것을 모두 고른 뒤 넘어가요' : '알맞은 것을 <b>모두</b> 누르세요';
       else h.innerHTML = val ? '<b>'+escapeHtml(val)+' 골랐어요</b> · 다시 누르면 지워요' : '답을 하나 누르세요'; }
     updateProgress();
   }
