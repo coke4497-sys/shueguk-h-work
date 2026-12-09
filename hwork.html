@@ -434,7 +434,7 @@
 </style>
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261209c"></script>
+<script src="result_view.js?v=20261209d"></script>
 </head>
 <body>
 
@@ -613,6 +613,8 @@
   function tlReset(){ TL.on=false; TL.cur=null; TL.vis=0; TL.sessions=[]; TL.key=''; }
   const questions={};// q -> 질문 내용
 
+  /* 화면 이름: 'wkly shueguk 고1 1호' → '주간 과제 고1 1호' (2026-12-09 원장님 — 저장된 과제 이름은 그대로) */
+  function niceName(t){ return String(t==null?'':t).replace(/wkly shueguk /gi,'주간 과제 '); }
   function escapeHtml(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
   function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show');
     clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200); }
@@ -727,8 +729,8 @@
     codeSel.disabled=false;
     codeSel.innerHTML='<option value="">H WORK 선택</option>'+hws.map(h=>
       h.closed
-        ? `<option value="" disabled>${escapeHtml(h.code)} (마감)</option>`
-        : `<option value="${escapeHtml(h.code)}">${escapeHtml(h.code)}</option>`
+        ? `<option value="" disabled>${escapeHtml(niceName(h.code))} (마감)</option>`
+        : `<option value="${escapeHtml(h.code)}">${escapeHtml(niceName(h.code))}</option>`
     ).join('');
   }
 
@@ -792,7 +794,7 @@
     document.querySelector('.title-bar').textContent='선생님 미리보기';
     document.getElementById('pickBox').style.display='none';
     const box=document.getElementById('fixedBox'); box.style.display='block';
-    box.innerHTML=`<div class="frow"><span class="fk">과제</span><span class="fv code">${escapeHtml(hw.code)}</span></div>`
+    box.innerHTML=`<div class="frow"><span class="fk">과제</span><span class="fv code">${escapeHtml(niceName(hw.code))}</span></div>`
       +`<div class="frow"><span class="fk">출제 선생님</span><span class="fv">${escapeHtml(hw.teacher)}</span></div>`
       +`<div class="fnote">학생에게 보이는 화면 그대로입니다. 제출되지 않고 아무것도 기록되지 않습니다.${hw.closed?' (마감한 과제)':''}</div>`;
     document.getElementById('footer').style.display='none';
@@ -899,7 +901,7 @@
     const U=P.units[u];
     document.getElementById('pickBox').style.display='none';
     const box=document.getElementById('fixedBox'); box.style.display='block';
-    box.innerHTML=`<div class="frow"><span class="fk">과제</span><span class="fv code">${escapeHtml(U.code)}</span></div>`
+    box.innerHTML=`<div class="frow"><span class="fk">과제</span><span class="fv code">${escapeHtml(niceName(U.code))}</span></div>`
       +`<div class="frow"><span class="fk">출제 선생님</span><span class="fv">${escapeHtml(P.teacher||'')}</span></div>`
       +`<div class="fnote">아직 H WORK로 내지 않은 과제를 학생 화면 그대로 보여 줍니다. 제출되지 않고 아무것도 기록되지 않습니다.</div>`
       +`<div class="fnote"${window.top!==window?' style="display:none"':''}><a id="pvback" href="${PV_BACK}">← 주간지 화면으로 돌아가기</a></div>`

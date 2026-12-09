@@ -299,7 +299,7 @@
     else if(c.away && c.away.n>0) boxes.push(`<div class="bx away"><span class="a">푸는 동안 화면을 벗어난 기록</span><span class="b"><b>${c.away.n}회</b> · 모두 ${fmtAway(c.away.sec)} <span class="s">(다른 앱으로 넘어가거나 화면을 끈 경우)</span></span></div>`);
     const list=qs.filter(q=>filterHit(c,q,c.ui.filter));
     el.innerHTML=`<div class="rv2">
-      <header class="hd"><span class="ey">이수경국어 · SHUEGUK · H WORK${c.mode==='teacher'?' · 선생님 화면':''}</span><h1>${esc(st.code||'')}</h1></header>
+      <header class="hd"><span class="ey">이수경국어 · SHUEGUK · H WORK${c.mode==='teacher'?' · 선생님 화면':''}</span><h1>${esc(c.mode==='student'?String(st.code||'').replace(/wkly shueguk /gi,'주간 과제 '):(st.code||''))}</h1></header>
       ${info.length?`<section class="rvcard info">${info.map(x=>`<div><span class="k">${x[0]}</span><span class="v">${esc(x[1])}</span></div>`).join('')}</section>`:''}
       <section class="rvcard"><h2><span class="no">1</span>채점 결과</h2>
         <div class="sc"><div class="num">${c.total?`<span class="g">${c.got}</span><span class="t">/ ${c.total}</span><span class="p">${pct}점</span>`:'<span class="p">채점하는 문항이 없습니다.</span>'}</div>
