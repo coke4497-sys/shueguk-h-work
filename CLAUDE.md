@@ -284,3 +284,7 @@
 - 제출로 받은 열쇠(id·key)로 `hwork_photo_put` — 표 `hwork_answer_photos`(data URL, 저장소 버킷 아님). 옛 백엔드 폴백(id 없음)이면 저장하지 못했다고 알린다.
 - 결과 화면(result_view.js 새 hook `photos(q)` · `RV.photoBox` · 누르면 크게 보기 `#rvLb`): 학생은 그 서술형 카드에서 사진을 더 올리고 지운다(`rsPhotoLoad`·`rsPhotoAdd`·`rsPhotoDel` — hwork_photo_list/put/del), 선생님(hwork_result.html)은 표를 읽어 보기만(`loadPh`).
 - 검증: `LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) node tools/hwork-photo-e2e.js [캡처 폴더]`(19건).
+
+## 교재 번호 · 절 제목 — lab · sec (2026-12-09 원장님 "교재와 h work의 문항 번호가 달라지면 혼란스러워요. 같아야 합니다", 리포트 101)
+- 문항 정보(data.items[q])에 `lab`(교재에 인쇄된 번호, 글자 — '3', '5(1)')·`sec`(절 제목)가 있으면 학생 화면은 절 제목 줄(`.qsec`) 아래 그 번호로 보여 주고(`qLab`·`qSec`·`qNm` — 문항 번호 칸·답안표 `#omr`(절 사이 `.osep`)·미응답 안내), 결과 화면도 같은 번호·절 제목(result_view `lab`·`sec`·`qName`, `ctx.items`, `.sech`). 채점·저장 번호 q 는 1…n 그대로.
+- 주간지(허브 wkly.html): 복습 빈칸은 절마다 지문 하나(`…-D01문1-1`, 제목 '빈칸 · 절 제목')로 두고 DAY마다 과제 하나로 모아 sec·lab(절마다 1부터)을 붙인다. 문법은 은행 src 끝 '· 5-1번'에서 lab '5(1)'.

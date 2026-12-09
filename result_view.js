@@ -30,6 +30,8 @@
   .rv2 .rvbar button{flex:1;min-width:0;height:34px;border:0;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Do Hyeon';font-size:15px;cursor:pointer;padding:0;position:relative}
   .rv2 .rvbar .qd{position:absolute;top:-4px;right:-3px;width:11px;height:11px;border-radius:50%;background:#8d83a8;box-shadow:0 0 0 2px #fff}
   .rv2 .rvbar .qd.w{background:#d9485f}
+  .rv2 .rvbar .sep{flex:0 0 6px}
+  .rv2 .sech{font-family:'Gowun Batang',serif;font-weight:700;font-size:16px;color:#2b3a33;padding:10px 4px 2px;border-bottom:1px solid #e3e8e4}
   .rv2 .lg i.dot{border-radius:50%;width:9px;height:9px}
   .rv2 .pill.wt{background:#fbe3e6;color:#b03348}
   .rv2 .lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#54655c}
@@ -220,7 +222,7 @@
     const nw=newN?`<span class="nwl">${c.mode==='student'?'질문에 답장이 왔습니다':'새 질문이 왔습니다'}${newN>1?' · '+newN+'개':''}</span>`:'';
     const qf=qaFlag(c,q);
     const pills=(qf==='wait'?`<span class="pill wt">${c.mode==='student'?'답장 기다림':'답장 필요'}</span>`:'')+`<span class="pill" style="background:${s.bg};color:${s.fg}">${esc(s.label)}</span>`;
-    const head=`<div class="qh2 tg" data-rv-tog="${q}"><span class="bd" style="background:${s.nb};color:${s.nf}">${q}</span>
+    const head=`<div class="qh2 tg" data-rv-tog="${q}"><span class="bd" style="background:${s.nb};color:${s.nf}">${lab(c,q)}</span>
       <div class="an">${d.type==='essay'?'<span>서술형 문항</span>':`<span>${c.mode==='student'?'내 답':'학생 답'} <b class="${d.ok===false?'ng':''}">${mine}</b></span>
         <span>정답 ${key!=null?`<b>${key}</b>`:'<span class="hid">클리어하면 보여요</span>'}</span>
         ${d.ok===true||d.ok===false?`<span class="mk ${d.ok?'ok':'ng'}">${d.ok?'○':'×'}</span>`:''}`}${hk}${nw}</div>
@@ -231,7 +233,7 @@
     if(open){
       const parts=[];
       const qh=h.qhtml?h.qhtml(q):null;
-      if(qh&&qh.html) parts.push(`<details class="qbox"${c.mode==='teacher'||d.ok===false?' open':''}><summary>${q}번 문제 보기</summary><div class="qbd">${qh.pas?`<div class="pas">${qh.pas}</div>`:''}${qh.html}</div></details>`);
+      if(qh&&qh.html) parts.push(`<details class="qbox"${c.mode==='teacher'||d.ok===false?' open':''}><summary>${lab(c,q)}번 문제 보기</summary><div class="qbd">${qh.pas?`<div class="pas">${qh.pas}</div>`:''}${qh.html}</div></details>`);
       if(d.type==='essay') parts.push(`<div class="ess"><div class="lab">${c.mode==='student'?'내 답안':'학생 답안'}</div><div class="box">${esc(d.mine||'')||'—'}</div>${h.photos?h.photos(q):''}<div class="lab" style="margin-top:6px">예시 답</div><div class="box">${esc(d.ans||'')}</div></div>`);
       tries.forEach((t,i)=>parts.push(`<div class="lgc"><span class="r">${i+1}차</span><div class="c">
         <span><span class="lab">틀린 답 ${esc(show(t.wrong))} · 고른 이유</span><br>${esc(t.why_wrong||'')}</span>
@@ -287,7 +289,7 @@
     const info=[['이름',st.name],['학교',st.school],['학년',st.grade],['담당 강사',st.teacher],['제출일',st.ts]].filter(x=>x[1]);
     const bar=qs.map(q=>{ const s=stateOf(c,q); const bg=s.k==='ok'?'#8fb3a0':s.k==='clr'?'#dcebe3':s.k==='essay'?'#f1f4f1':(s.bar||'#e6def0'); const fg=s.k==='ok'?'#fff':s.k==='clr'?'#4b6157':s.k==='essay'?'#8a978f':(s.barf||'#4a3f63');
       const qf=qaFlag(c,q), qt=qf==='wait'?(c.mode==='student'?' · 질문 답장 기다림':' · 질문 답장 필요'):qf==='done'?' · 질문 답장함':'';
-      return `<button type="button" data-rv-bar="${q}" class="${qf?'hasq':''}" title="${q}번 · ${esc(s.tip)}${qt} — 누르면 그 문항으로" style="background:${bg};color:${fg}">${q}${qf?`<i class="qd${qf==='wait'?' w':''}"></i>`:''}</button>`; }).join('');
+      return `${q>1&&sec(c,q)!==sec(c,q-1)?'<span class="sep"></span>':''}<button type="button" data-rv-bar="${q}" class="${qf?'hasq':''}" title="${esc(qName(c,q))} · ${esc(s.tip)}${qt} — 누르면 그 문항으로" style="background:${bg};color:${fg}">${lab(c,q)}${qf?`<i class="qd${qf==='wait'?' w':''}"></i>`:''}</button>`; }).join('');
     const qWait=qs.filter(q=>qaFlag(c,q)==='wait'), qDone=qs.filter(q=>qaFlag(c,q)==='done');
     const boxes=[];
     if(wrong.length) boxes.push(`<div class="bx fix"><span class="a">오답하기${c.reviewAt?' · 마침 '+esc(c.reviewAt):''}</span><span class="b">틀린 ${wrong.length}문항 중 <b>${clr.length}문항</b> 클리어${help.length?' · 질문함 '+help.length:''}</span></div>`);
@@ -300,7 +302,7 @@
       <section class="rvcard"><h2><span class="no">1</span>채점 결과</h2>
         <div class="sc"><div class="num">${c.total?`<span class="g">${c.got}</span><span class="t">/ ${c.total}</span><span class="p">${pct}점</span>`:'<span class="p">채점하는 문항이 없습니다.</span>'}</div>
           <div class="strip"><div class="rvbar">${bar}</div>
-            <div class="lg"><span><i style="background:#8fb3a0"></i>1차 정답</span><span><i style="background:#dcebe3"></i>오답하기 클리어</span><span><i style="background:#e6def0"></i>질문함</span>${wrong.some(q=>stateOf(c,q).k==='todo')?'<span><i style="background:#f6e6e9"></i>오답하기 전</span>':''}${qWait.length?`<span data-rv-flt="답장 필요" style="cursor:pointer;color:#b03348"><i class="dot" style="background:#d9485f"></i>${c.mode==='student'?'답장 기다리는 질문':'답장 필요한 질문'} ${qWait.map(q=>q+'번').join('·')}</span>`:''}${qDone.length?'<span><i class="dot" style="background:#8d83a8"></i>답장한 질문</span>':''}<span style="color:#8a978f">번호를 누르면 그 문항으로 가요</span></div></div></div>
+            <div class="lg"><span><i style="background:#8fb3a0"></i>1차 정답</span><span><i style="background:#dcebe3"></i>오답하기 클리어</span><span><i style="background:#e6def0"></i>질문함</span>${wrong.some(q=>stateOf(c,q).k==='todo')?'<span><i style="background:#f6e6e9"></i>오답하기 전</span>':''}${qWait.length?`<span data-rv-flt="답장 필요" style="cursor:pointer;color:#b03348"><i class="dot" style="background:#d9485f"></i>${c.mode==='student'?'답장 기다리는 질문':'답장 필요한 질문'} ${qWait.map(q=>qName(c,q)).join('·')}</span>`:''}${qDone.length?'<span><i class="dot" style="background:#8d83a8"></i>답장한 질문</span>':''}<span style="color:#8a978f">번호를 누르면 그 문항으로 가요</span></div></div></div>
         ${boxes.length?`<div class="boxes">${boxes.join('')}</div>`:''}
         ${timeHtml(c)}
         ${c.note?`<div class="lock">${c.note}</div>`:''}
@@ -308,7 +310,7 @@
       ${c.extra||''}
       <section class="rvcard" style="gap:14px"><div class="h2row"><h2><span class="no">2</span>문항별 채점</h2>
         <div class="flt">${['전체','틀린 문항','질문함'].concat(c.mode==='teacher'?['답장 필요']:[]).map(f=>`<button type="button" data-rv-flt="${f}" class="${c.ui.filter===f?'on':''}${f==='답장 필요'?' wt':''}">${f}${f==='답장 필요'?`<b>${qWait.length}</b>`:''}</button>`).join('')}</div></div>
-        <div class="qs">${list.length?list.map(q=>card(c,q)).join(''):`<div class="empty">${c.ui.filter==='답장 필요'?'답장할 질문을 모두 처리했습니다. 이제 학생에게 답장 알림톡을 보낼 수 있어요.':'여기에 해당하는 문항이 없습니다.'}</div>`}</div>
+        <div class="qs">${list.length?list.map((q,i)=>(sec(c,q)&&(i===0||sec(c,list[i-1])!==sec(c,q))?`<div class="sech">${esc(sec(c,q))}</div>`:'')+card(c,q)).join(''):`<div class="empty">${c.ui.filter==='답장 필요'?'답장할 질문을 모두 처리했습니다. 이제 학생에게 답장 알림톡을 보낼 수 있어요.':'여기에 해당하는 문항이 없습니다.'}</div>`}</div>
       </section></div>`;
     ringFix(el);
     if(!el._rvBound){ el._rvBound=true;
@@ -344,5 +346,9 @@
     const im=e.target.closest&&e.target.closest('img[data-rvlb]');
     if(im){ const d=document.createElement('div'); d.id='rvLb'; d.innerHTML=`<img src="${im.src}" alt="">`; d.onclick=()=>d.remove(); document.body.appendChild(d); return; }
   });
-  window.RV={ photoBox, draw, openDefault, stateOf, esc, fmtDur, qaFlag, waitQs, setFilter };
+  /* 교재 번호(2026-12-09 원장님 "교재와 h work 문항 번호가 같아야") — 문항 정보 lab(교재 번호)·sec(절 제목). 없으면 q 그대로 */
+  function lab(c,q){ const it=c.items&&c.items[q]; return it&&it.lab!=null&&it.lab!==''?String(it.lab):String(q); }
+  function sec(c,q){ const it=c.items&&c.items[q]; return it&&it.sec?String(it.sec):''; }
+  function qName(c,q){ return (sec(c,q)?sec(c,q)+' ':'')+lab(c,q)+'번'; }
+  window.RV={ lab, sec, qName, photoBox, draw, openDefault, stateOf, esc, fmtDur, qaFlag, waitQs, setFilter };
 })();

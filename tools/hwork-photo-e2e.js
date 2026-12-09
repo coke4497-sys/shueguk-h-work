@@ -29,13 +29,15 @@ const CODE = 'wkly shueguk 고1 1호 · DAY01 · 02 백지 테스트 · 화자�
   await ctx.route('**/*', rt => { const u = rt.request().url();
     if (u.startsWith('http://localhost:' + PORT)) return rt.continue();
     if (u.includes('/rpc/hwork_list')) return rt.fulfill({ json: { ok: true, list: [{ teacher: '이수경', code: CODE, due: '', closed: false }] } });
-    if (u.includes('/rpc/hwork_meta')) return rt.fulfill({ json: { ok: true, meta: { teacher: '이수경', code: CODE, count: 2, schools: ['무원고등학교'], items: { '1': { type: 'ox' }, '2': { type: 'essay', photo: true } }, due: '', closed: false } } });
+    if (u.includes('/rpc/hwork_meta')) return rt.fulfill({ json: { ok: true, meta: { teacher: '이수경', code: CODE, count: 2, schools: ['무원고등학교'], items: { '1': { type: 'ox', sec: '문학 01 · 화자', lab: '1' }, '2': { type: 'essay', photo: true, sec: '문학 01 · 확인 시', lab: '1' } }, due: '', closed: false } } });
     const m = u.match(/\/rpc\/(hwork_[a-z_]+)/); if (m) return rt.fulfill({ json: rpc(m[1], JSON.parse(rt.request().postData() || '{}').p || {}) });
     return rt.fulfill({ body: '' }); });
   p.on('dialog', d => d.accept());
   await p.goto('http://localhost:' + PORT + '/hwork.html'); await p.waitForTimeout(600);
   await p.selectOption('#teacherSel', '이수경'); await p.waitForTimeout(300); await p.selectOption('#codeSel', CODE); await p.waitForTimeout(600);
   await p.click('.dnd-go'); await p.waitForTimeout(200);
+  ok((await p.locator('.qsec').allTextContents()).join('|') === '문학 01 · 화자|문학 01 · 확인 시', '절 제목 두 개(교재 번호 — 2026-12-09)');
+  ok((await p.textContent('#q2 .num')) === '1' && (await p.textContent('#om2')) === '1' && await p.locator('#omr .osep').count() === 1, '절마다 1번부터 · 답안표 구분');
   ok(await p.locator('#q2 .rvph label.add input[type=file]').count() === 1, '2번(백지 테스트) — [사진 올리기]');
   ok(await p.locator('#q1 .rvph').count() === 0, '1번(OX) — 사진 칸 없음');
   await p.setInputFiles('#q2 .rvph input[type=file]', IMG); await p.waitForTimeout(1200);
@@ -57,6 +59,7 @@ const CODE = 'wkly shueguk 고1 1호 · DAY01 · 02 백지 테스트 · 화자�
   ok(DB.put.length === 2 && DB.put.every(x => x.id === 9 && x.key === 'k'.repeat(32) && x.q === '2' && x.data.startsWith('data:image/jpeg')), '제출 뒤 열쇠로 사진 2장 올림');
   await p.waitForTimeout(600); await p.evaluate(() => { document.querySelectorAll('.hpop,.hbg,#clearPop,[role=dialog]').forEach(e => e.closest('[id]') ? e.closest('[id]').remove() : e.remove()); RS.ui.open.add('2'); drawReport(); }); await p.waitForTimeout(400);
   ok(await p.locator('#rvq2 .rvph img').count() === 2, '결과 화면 — 2번 카드에 사진 2장');
+  ok(await p.locator('.rv2 .sech').count() === 2 && (await p.textContent('#rvq2 .bd')) === '1' && await p.locator('.rv2 .rvbar .sep').count() === 1, '결과 화면 — 절 제목·교재 번호');
   ok(await p.locator('#rvq2 .rvph label.add').count() === 1, '결과 화면 — 사진 더 올리기');
   await p.setInputFiles('#rvq2 .rvph input[type=file]', IMG); await p.waitForTimeout(1500);
   ok(DB.put.length === 3 && await p.locator('#rvq2 .rvph img').count() === 3, '결과 화면에서 한 장 더 올림');

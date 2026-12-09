@@ -181,6 +181,8 @@
   .omr button b{ display:block; font-size:13px; color:#fff; font-family:'Gowun Batang',serif; }
   .omr button.on{ background:var(--sage-d); border-color:var(--sage-d); color:#e8f1ec; }
   .omr button.essay{ border-style:dashed; }
+  .omr .osep{ display:inline-block; width:8px; }
+  .qsec{ font-family:'Gowun Batang',serif; font-weight:700; font-size:17px; color:#2b3a33; margin:22px 2px 8px; padding-bottom:6px; border-bottom:1.5px solid #dfe5e1; }
   /* 버튼으로 답 고르기 (2026-12-02 원장님 "어휘 문법은 간단히 버튼을 눌러 해결") — 단답(text) 문항에 btns(고를 말) · grid(품사·문장 성분 칸) */
   #qwrap .gq .gg{ display:none; }   /* 문제 글의 빈 칸 표 대신 아래 버튼 칸으로 채운다 */
   .lbtns{ display:flex; flex-wrap:wrap; gap:7px; }
@@ -432,7 +434,7 @@
 </style>
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261209a"></script>
+<script src="result_view.js?v=20261209b"></script>
 </head>
 <body>
 
@@ -954,13 +956,14 @@
     wrap.appendChild(label);
     for(let q=1;q<=meta.count;q++){
       const type=(meta.items[q]&&meta.items[q].type)||'choice5';
+      if(qSec(q) && (q===1 || qSec(q)!==qSec(q-1))){ const h=document.createElement('div'); h.className='qsec'; h.textContent=qSec(q); wrap.appendChild(h); }
       const pb=passageBlock(q); if(pb) wrap.appendChild(pb);
       wrap.appendChild(makeQ(q,type));
     }
     quiz.appendChild(wrap);
     if(QS){ let m='fast'; try{ m=localStorage.getItem('hw_qmode')==='paper'?'paper':'fast'; }catch(e){} qmodeSet(m, true); }
     document.getElementById('omr').innerHTML=Array.from({length:meta.count},(_,i)=>{ const q=i+1, t=(meta.items[q]&&meta.items[q].type)||'choice5';
-      return `<button type="button" id="om${q}" class="${t==='essay'?'essay':''}" onclick="omrGo(${q})">${q}</button>`; }).join('');
+      return `${q>1&&qSec(q)!==qSec(q-1)?'<i class="osep"></i>':''}<button type="button" id="om${q}" class="${t==='essay'?'essay':''}" title="${escapeHtml(qNm(q))}" onclick="omrGo(${q})">${qLab(q)}</button>`; }).join('');
     document.getElementById('tot').textContent=meta.count;
     updateProgress();
   }
@@ -1053,6 +1056,10 @@
   }
   function errQs(){ const out=[]; const it=QS&&QS.items; if(!it) return out; for(const k in it){ if(it[k]&&/class="errq"/.test(it[k].html||'')) out.push(+k); } return out.sort((a,b)=>a-b); }
   function qHtml(q){ const it=QS&&QS.items&&QS.items[q]; return it?`<div class="${qCls()}">${it.html}</div>`:''; }
+  /* 교재 번호(2026-12-09 원장님 — 주간지 복습 빈칸은 절마다 1번부터) — 문항 정보 lab·sec, 없으면 q */
+  function qLab(q){ const it=meta&&meta.items&&meta.items[q]; return it&&it.lab!=null&&it.lab!==''?String(it.lab):String(q); }
+  function qSec(q){ const it=meta&&meta.items&&meta.items[q]; return it&&it.sec?String(it.sec):''; }
+  function qNm(q){ return (qSec(q)?qSec(q)+' ':'')+qLab(q)+'번'; }
   function makeQ(q,type){
     const div=document.createElement('div');
     div.className='q'+(qHtml(q)?' bank':''); div.id='q'+q; if(qHtml(q)) div.dataset.bank='1';
@@ -1081,7 +1088,7 @@
       // 2026-12-03 원장님 — 같은 뜻의 다른 말은 오답이 되므로 교재 표현 그대로(인정 답은 선생님이 정답에 '/'로 더한다)
       body=`<div class="qtype">${tlabel}</div><div class="pickh tnote">교재에 나온 표현 그대로 적어요 · 띄어쓰기는 상관없어요</div><input type="text" class="tans" placeholder="답 입력" oninput="pickText(${q},this.value)">`;
     }
-    div.innerHTML=`<span class="num">${q}</span><div class="qbody">${qHtml(q)}${body}
+    div.innerHTML=`<span class="num">${qLab(q)}</span><div class="qbody">${qHtml(q)}${body}
       <button type="button" class="qask" id="ask${q}" onclick="toggleAsk(${q})">질문</button>
       <textarea class="qnote" id="note${q}" placeholder="이 문항에 대해 궁금한 점을 적어 주세요" oninput="setNote(${q},this.value)" style="display:none;"></textarea></div>`;
     return div;
@@ -1247,7 +1254,7 @@
     document.getElementById('cnt').textContent=n;
     nlDraw(total, n);
     for(let q=1;q<=total;q++){ const b=document.getElementById('om'+q); if(!b) continue; const v=picks[q], on=v!=null&&v!=='';
-      b.classList.toggle('on', on); b.innerHTML = on && (typeof v==='number' || v==='O' || v==='X') ? q+'<b>'+(typeof v==='number'?CIRC[v-1]:v)+'</b>' : (on?q+'<b>✓</b>':String(q)); }
+      b.classList.toggle('on', on); b.innerHTML = on && (typeof v==='number' || v==='O' || v==='X') ? qLab(q)+'<b>'+(typeof v==='number'?CIRC[v-1]:v)+'</b>' : (on?qLab(q)+'<b>✓</b>':qLab(q)); }
   }
 
   async function submit(){
@@ -1271,7 +1278,7 @@
     const missing=[];
     for(let q=1;q<=meta.count;q++) if((picks[q]==null || gridHole(q)) && errs.indexOf(q)<0) missing.push(q);
     const errNote = errs.length ? `${errs.join(', ')}번은 오류 문항이라 어떤 답이든 정답으로 처리됩니다.` : '';
-    if(missing.length){ if(!confirm(`미응답 ${missing.length}문항이 있습니다 (${missing.slice(0,5).join(', ')}${missing.length>5?'…':''}).${errNote?'\n'+errNote:''}\n그대로 제출할까요?`)) return; }
+    if(missing.length){ if(!confirm(`미응답 ${missing.length}문항이 있습니다 (${missing.slice(0,5).map(qNm).join(', ')}${missing.length>5?'…':''}).${errNote?'\n'+errNote:''}\n그대로 제출할까요?`)) return; }
     else if(errNote && !confirm(errNote+'\n제출할까요?')) return;
 
     if(TL.cur) tlFlush(Date.now());
@@ -1379,7 +1386,7 @@
     try{
       const j=await sbRpc('hwork_meta', { p:{ teacher:teacher, code:code } });
       if(!j||!j.ok||!j.meta||!j.meta.items) return;
-      const has=Object.keys(j.meta.items).some(q=>{ const it=j.meta.items[q]; return it&&it.type==='text'&&((it.btns&&it.btns.length)||it.grid); });
+      const has=Object.keys(j.meta.items).some(q=>{ const it=j.meta.items[q]; return it&&(it.sec||it.photo||(it.type==='text'&&((it.btns&&it.btns.length)||it.grid))); });
       if(!has || !RS || !RS.st || RS.st.code!==code) return;
       meta=j.meta; drawReport();
     }catch(e){}
@@ -1404,7 +1411,7 @@
     const ctx={ mode:'student', st:{ name:st.name, school:st.school, grade:st.grade, teacher:st.teacher, code:st.code },
       got:RS.got||0, total:RS.total||0, n, detail:RS.detail||{}, review:RS.review||{}, answers:RS.answers||{}, qa:RS.qa||[],
       checked:RS.checked||{}, checkDone:RS.checkDone||null, time:RS.time||null, away:RS.away||null,
-      allAns:RS.allAns||null, extra:redoHtml()+ansSheetHtml(),
+      allAns:RS.allAns||null, items:(meta&&meta.code===st.code&&meta.items)||null, extra:redoHtml()+ansSheetHtml(),
       note:(ne?'서술형 '+ne+'문항은 점수에 넣지 않았습니다. 문항을 눌러 예시 답과 비교해 보세요. ':'')+(RS.id?'궁금한 문항은 카드를 눌러 선생님께 바로 질문할 수 있어요. 답장이 오면 그 문항에 표시돼요.':''),
       ui:RS.ui||null,
       hooks:{
