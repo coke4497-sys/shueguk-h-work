@@ -167,6 +167,8 @@
   .rv2 .expl div{margin-top:3px}
   .rv2 .lock{font-size:13px;color:#8a978f}
   .rv2 .ess .box{background:#f1f4f1;border-radius:12px;padding:10px 12px;font-size:14px;white-space:pre-wrap}
+  .rv2 .mkl{margin-top:8px;display:inline-flex;align-items:center;gap:8px;background:#e6e2f2;color:#4a4266;border-radius:999px;padding:5px 14px;font-size:14px}
+  .rv2 .mkl b{font-family:'Do Hyeon';font-size:18px;font-weight:400}
   .rvph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
   .rvph .pi{position:relative}
   .rvph img{width:96px;height:96px;object-fit:cover;border-radius:10px;background:#f1f4f1;cursor:zoom-in;display:block}
@@ -234,7 +236,7 @@
       const parts=[];
       const qh=h.qhtml?h.qhtml(q):null;
       if(qh&&qh.html) parts.push(`<details class="qbox"${c.mode==='teacher'||d.ok===false?' open':''}><summary>${lab(c,q)}번 문제 보기</summary><div class="qbd">${qh.pas?`<div class="pas">${qh.pas}</div>`:''}${qh.html}</div></details>`);
-      if(d.type==='essay') parts.push(`<div class="ess"><div class="lab">${c.mode==='student'?'내 답안':'학생 답안'}</div><div class="box">${esc(d.mine||'')||'—'}</div>${h.photos?h.photos(q):''}<div class="lab" style="margin-top:6px">예시 답</div><div class="box">${esc(d.ans||'')}</div></div>`);
+      if(d.type==='essay') parts.push(`<div class="ess"><div class="lab">${c.mode==='student'?'내 답안':'학생 답안'}</div><div class="box">${esc(d.mine||'')||'—'}</div>${h.photos?h.photos(q):''}${markLine(c,q)}${h.mark?h.mark(q):''}<div class="lab" style="margin-top:6px">예시 답</div><div class="box">${esc(d.ans||'')}</div></div>`);
       tries.forEach((t,i)=>parts.push(`<div class="lgc"><span class="r">${i+1}차</span><div class="c">
         <span><span class="lab">틀린 답 ${esc(show(t.wrong))} · 고른 이유</span><br>${esc(t.why_wrong||'')}</span>
         <span><span class="lab">다시 고른 답</span> <b class="${t.ok?'ok':'ng'}">${esc(t.pick)} ${t.ok?'○':'×'}</b></span>
@@ -347,6 +349,8 @@
     if(im){ const d=document.createElement('div'); d.id='rvLb'; d.innerHTML=`<img src="${im.src}" alt="">`; d.onclick=()=>d.remove(); document.body.appendChild(d); return; }
   });
   /* 교재 번호(2026-12-09 원장님 "교재와 h work 문항 번호가 같아야") — 문항 정보 lab(교재 번호)·sec(절 제목). 없으면 q 그대로 */
+  /* 검사 기록(2026-12-09 원장님 — 사진 답안: 복습 빈칸 맞힌 수 · 백지 테스트 A·B·C·F, 리포트 103) — 선생님이 정한 값 */
+  function markLine(c,q){ const m=(c.marks||{})[q]; if(!m||!m.v) return ''; return `<div class="mkl">검사 기록 <b>${esc(m.v)}</b>${m.by?` · ${esc(m.by)} 선생님`:''}</div>`; }
   function lab(c,q){ const it=c.items&&c.items[q]; return it&&it.lab!=null&&it.lab!==''?String(it.lab):String(q); }
   function sec(c,q){ const it=c.items&&c.items[q]; return it&&it.sec?String(it.sec):''; }
   function qName(c,q){ return (sec(c,q)?sec(c,q)+' ':'')+lab(c,q)+'번'; }

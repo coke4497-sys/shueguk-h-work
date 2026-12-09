@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261209b"></script>
+<script src="result_view.js?v=20261209c"></script>
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#e4efea;color:#33443c;font-family:'Gowun Dodum',sans-serif;font-size:15px;line-height:1.55}
@@ -118,6 +118,17 @@
   .wl .dtag{display:inline-block;margin-left:6px;border-radius:999px;background:#eef4f1;color:#3e5c51;font-size:11.5px;padding:2px 8px}
   .wl .dtag.chk{background:#fdeef0;color:#a8434f}
   .wl{max-width:780px;margin:0 auto;padding:16px 18px 60px}
+  .mked{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:14px}
+  .mked .lab{color:#4b6157;margin-right:4px}
+  .mked button{border:0;border-radius:10px;background:#f1f4f1;color:#33443c;min-width:40px;height:36px;font-family:'Do Hyeon';font-size:17px;cursor:pointer;padding:0 10px}
+  .mked button.on{background:#4a4266;color:#fff}
+  .mked input{width:72px;height:36px;border:1.5px solid #dfe5e1;border-radius:10px;padding:0 8px;font-size:16px}
+  .mksug{background:#f3eff8;color:#4a3f63;border-radius:999px;padding:3px 10px;font-size:13px}
+  .wph{max-width:780px;margin:16px auto 0;padding:16px 18px;background:#f3eff8;border-radius:18px}
+  .wph h2{margin:0 0 4px;font-family:'Gowun Batang',serif;font-size:18px;color:#4a3f63}
+  .wph p{margin:0 0 10px;font-size:13px;color:#5c6a64}
+  .wph .row{display:block;background:#fff;border-radius:12px;padding:10px 12px;margin-top:6px;color:#2b3a33;text-decoration:none}
+  .wph .row small{display:block;color:#8a978f;font-size:12px;margin-top:2px}
   .wl h1{font-family:'Gowun Batang',serif;font-size:24px;margin:8px 4px 4px;color:#2b3a33}
   .wl p{color:#54655c;font-size:14px;margin:0 4px 12px}
   .wl a.row{display:block;background:#fff;border-radius:16px;padding:12px 16px;margin-bottom:8px;text-decoration:none;color:#2b3a33}
@@ -359,6 +370,27 @@ async function saveCheck(patch, msg){
     Object.assign(SUB, patch); CTX.checked=SUB.checked||{}; CTX.checkDone=SUB.check_done||null; toast(msg); draw();
     if(window.shuegukActivity) shuegukActivity('H WORK', '선생님 확인', SUB.name, SUB.code, false);
   }catch(e){ toast('저장하지 못했어요. 데이터베이스 074 적용 전이면 쓸 수 없어요'); }
+}
+/* 검사 기록(2026-12-09 원장님 "맞힌 수를 검사 기록으로 남기고 백지 테스트 서술형은 ABCF로 채점", 리포트 103) —
+ * 사진 답안 문항(문항 정보 mark: 'count'(of 칸) | 'abcf')만. 클로슈 사진 첨삭 초안의 mark 를 제안으로 보여 주고 선생님이 정한다. */
+function markKind(q){ const it=ITEMS[q]||{}; return it.mark==='count'||it.mark==='abcf'?it.mark:''; }
+function markSug(q){ const d=DRAFT[q]; return d&&Number(d.after_id)<0&&d.mark?String(d.mark):''; }
+function markHtml(q){
+  const k=markKind(q); if(!k) return '';
+  const cur=((SUB.marks||{})[q]||{}).v||'', sug=markSug(q), it=ITEMS[q]||{};
+  const tip=sug&&sug!==cur?`<span class="mksug">클로슈 제안 <b>${esc(sug)}</b></span>`:'';
+  if(k==='abcf') return `<div class="mked"><span class="lab">검사 기록 · A·B·C·F</span>${['A','B','C','F'].map(v=>`<button type="button" class="${cur===v?'on':''}" onclick="setMark('${q}','${v}')">${v}</button>`).join('')}${tip}</div>`;
+  const n=(cur.match(/^(\d+)\//)||[])[1]||(sug.match(/^(\d+)\//)||[])[1]||'';
+  return `<div class="mked"><span class="lab">검사 기록 · 맞힌 수</span><input type="number" min="0" max="${Number(it.of)||999}" id="mkn${q}" value="${esc(n)}"> / ${Number(it.of)||'?'}<button type="button" class="${cur?'on':''}" onclick="setMarkN('${q}')">${cur?'고쳐 기록':'기록'}</button>${tip}</div>`;
+}
+function setMarkN(q){ const el=document.getElementById('mkn'+q), of=Number((ITEMS[q]||{}).of)||0, n=el&&el.value!==''?Number(el.value):NaN;
+  if(!(n>=0) || (of && n>of)){ toast('맞힌 수를 0~'+(of||'')+' 사이로 적어 주세요'); return; } setMark(q, n+'/'+of, true); }
+async function setMark(q, v, keep){
+  const by=await myName(); if(!by){ toast('허브 로그인 이름을 찾지 못했어요. 다시 로그인해 주세요'); return; }
+  const m=Object.assign({}, SUB.marks||{}); if(!keep && (m[q]||{}).v===v) delete m[q]; else m[q]={ v, by, at:nowKst() };
+  try{ await sb('/hwork_submissions?id=eq.'+SUB.id,{ method:'PATCH', headers:{ Prefer:'return=minimal' }, body:JSON.stringify({ marks:m }) }); }
+  catch(e){ toast('기록하지 못했어요. (리포트 마이그레이션 103 전이면 적용해 주세요)'); return; }
+  SUB.marks=m; CTX.marks=m; toast(m[q]?q+'번 검사 기록 '+v:q+'번 검사 기록을 지웠어요'); draw();
 }
 async function checkQ(q, on){
   const by=await myName(); if(!by){ toast('허브 로그인 이름을 찾지 못했어요. 다시 로그인해 주세요'); return; }
@@ -676,11 +708,18 @@ async function upFile(sid, f){
 function lastAsk(q){ let id=0; QA.forEach(m=>{ if(String(m.q)===String(q)){ id = m.who==='학생' ? m.id : 0; } }); return id; }
 async function loadDrafts(){
   DRAFT={};
-  try{ (await sb('/hwork_qa_drafts?select=id,q,after_id,kind,body,note,created_at&sub_id=eq.'+SUB.id+'&used_at=is.null&dismissed_at=is.null&order=id')||[])
-    .forEach(d=>{ if(Number(d.after_id)===Number(lastAsk(d.q))) DRAFT[d.q]=d; }); }catch(e){}   // 092 전 DB 면 초안 없이
+  const dq=c=>'/hwork_qa_drafts?select=id,q,after_id,kind,body,note,created_at'+c+'&sub_id=eq.'+SUB.id+'&used_at=is.null&dismissed_at=is.null&order=id';
+  try{ (await sb(dq(',mark')).catch(()=>sb(dq('')))||[])   // mark 는 리포트 103 — 전 DB 면 빼고
+    .forEach(d=>{ const a=Number(d.after_id);
+      if(a>0 && a===Number(lastAsk(d.q))) DRAFT[d.q]=d;
+      // 사진 첨삭 초안(2026-12-09 원장님 — 학생이 올린 사진을 클로슈가 첨삭, 선생님 확인 뒤 보냄): after_id = -(그 문항 마지막 사진 id).
+      // 답장 기다리는 질문 초안이 있으면 그쪽이 먼저
+      else if(a<0 && -a===phLast(d.q) && !(DRAFT[d.q] && Number(DRAFT[d.q].after_id)>0)) DRAFT[d.q]=d; }); }catch(e){}   // 092 전 DB 면 초안 없이
 }
+function phLast(q){ let m=0; PH.forEach(p=>{ if(String(p.q)===String(q) && Number(p.id)>m) m=Number(p.id); }); return m; }
 function draftHtml(q){
   const d=DRAFT[q]; if(!d) return '';
+  if(Number(d.after_id)<0) return `<div class="dft${d.kind==='확인 필요'?' chk':''}"><b>클로슈 사진 첨삭 초안</b> 학생 사진과 예시 답을 맞대 쓴 첨삭입니다. 사진을 보며 고친 뒤 [답장 보내기]를 눌러야 학생에게 갑니다.<button type="button" onclick="dropDraft('${q}')">초안 지우기</button>${d.note?`<div class="why">${esc(d.note)}</div>`:''}</div>`;
   return d.kind==='확인 필요'
     ? `<div class="dft chk"><b>클로슈 · 정답 확인 필요</b> 답장 칸의 글은 참고용입니다. 정답부터 확인해 주세요.<button type="button" onclick="dropDraft('${q}')">초안 지우기</button>${d.note?`<div class="why">${esc(d.note)}</div>`:''}</div>`
     : `<div class="dft"><b>클로슈 초안</b> 보내기 전에 읽고 고쳐 주세요. [답장 보내기]를 눌러야 학생에게 갑니다.<button type="button" onclick="dropDraft('${q}')">초안 지우기</button>${d.note?`<div class="why">${esc(d.note)}</div>`:''}</div>`;
@@ -861,6 +900,7 @@ function draw(){
         qhtml:q=>{ const x=QS[q]; if(!x) return null; return { pas:x.pid&&QP[x.pid]?`<div class="${STYLE}">${QP[x.pid]}</div>`:'', html:`<div class="${STYLE}">${x.html}</div>` }; },
         composer:q=>(('checked' in SUB)?`<div class="qchk">${(SUB.checked||{})[q]?`<span class="on">♥ ${esc(SUB.checked[q].by)} 선생님 확인 · ${esc(String(SUB.checked[q].at).slice(5,16))}</span><button type="button" class="un" onclick="checkQ('${q}',false)">확인 취소</button>`:`<button type="button" onclick="checkQ('${q}',true)">잘 고쳤습니다 ♥</button>`}${classNeed(q)?`<button type="button" class="cls" onclick="classQ('${q}')" title="학생 오답하기 없이 이 문항을 클리어로 바꾸고, 질문이 있으면 「수업 시간에 직접 설명했어요.」 답장을 남깁니다">수업에서 처리 · 완료</button>`:''}${fixable(q)?`<button type="button" class="fx" onclick="fixOpen('${q}')" title="이 과제의 정답·해설을 고치고, 정답이 바뀌면 이미 낸 제출을 모두 다시 채점합니다">정답·해설 고치기</button>`:''}</div>`:'')+`<div class="cmp"><span class="lab">학생에게 답장</span>${draftHtml(q)}${prevHtml(q)}<textarea data-rin="${q}" maxlength="5000" placeholder="답장을 적어 주세요. 학생 화면 이 문항에 바로 보입니다. 사진은 Ctrl+V 로 붙여 넣어도 돼요.">${esc(rtxt(q, keep))}</textarea>${reuseHtml(q)}${attHtml(q)}<button type="button" class="go" data-send="${q}">답장 보내기</button></div>`,
         expl:q=>explHtml(q),
+        mark:q=>markHtml(q),
         files:f=>fsHtml(f),
         photos:q=>{ const l=PH.filter(p=>String(p.q)===String(q)); return l.length?RV.photoBox(l,{ tip:'학생이 올린 사진 '+l.length+'장 · 누르면 크게 보여요' }):''; },
         msgEdit:m=>msgEditHtml(m),
@@ -871,7 +911,7 @@ function draw(){
     CTX.ui={ filter:'전체', open:RV.openDefault(CTX) };
     if(OPENQ) CTX.ui.open.add(String(OPENQ));
   }
-  CTX.qa=QA; CTX.extra=checkHtml()+rtHtml(); CTX.checked=SUB.checked||{}; CTX.checkDone=SUB.check_done||null;
+  CTX.qa=QA; CTX.marks=SUB.marks||{}; CTX.extra=checkHtml()+rtHtml(); CTX.checked=SUB.checked||{}; CTX.checkDone=SUB.check_done||null;
   RV.draw($('view'), CTX);
   Object.keys(keep).forEach(q=>{ const t=document.querySelector('textarea[data-rin="'+q+'"]'); if(t) t.value=keep[q]; });
   fillDrafts();
@@ -889,7 +929,7 @@ async function boot(){
   if(OPENQ){ const t=document.getElementById('rvq'+OPENQ); if(t) t.scrollIntoView({ block:'start' }); }
   CTX.ui.open.forEach(q=>markRead(q));   // 열어 둔 카드의 학생 글은 읽음 — '새' 표시는 이번 화면에서는 남겨 두고 다음부터 사라짐
   setInterval(async()=>{ if(document.hidden || document.querySelector('textarea[data-rin]:focus') || Object.values(PEND).some(l=>l.length)) return;
-    const before=QA.length, nd=Object.keys(DRAFT).length; await loadQa(); await loadDrafts(); if(QA.length!==before || Object.keys(DRAFT).length!==nd) draw(); }, 30000);
+    const before=QA.length, nd=Object.keys(DRAFT).length; await loadQa(); await loadPh(); await loadDrafts(); if(QA.length!==before || Object.keys(DRAFT).length!==nd) draw(); }, 30000);
 }
 /* 주소 없이 열면 — 답장을 기다리는 질문(마지막 글이 학생) 목록 */
 async function waitList(re){
@@ -909,7 +949,7 @@ async function waitList(re){
   const seen=new Set(), wait=[];
   const clr=await wlCleared();
   rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(seen.has(k)) return; seen.add(k); if(r.who==='학생'&&r.s&&(!window.HWT||HWT.mine(r.s.teacher, r.s.code))&&!clr.has(k+'|'+r.id)) wait.push(r); });
-  WL.rows=wait; WL.qa=rows; wlSortRows(); await wlLoadDrafts(); wlDraw();
+  WL.rows=wait; WL.qa=rows; wlSortRows(); await wlLoadDrafts(); await wlPhotoLoad(); wlDraw();
   wlReplyLoad();
   if(!WL.timer){ WL.timer=setInterval(async()=>{ if(document.hidden||WL.busy||document.querySelector('.wl textarea[data-wk]:focus')) return; await waitList(true); const n=Object.keys(WL.drafts).length; await wlLoadDrafts(); if(Object.keys(WL.drafts).length!==n) wlDraw(); }, 30000);
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&!WL.busy) waitList(true); }); }
@@ -1014,6 +1054,15 @@ async function wlLoadDrafts(){
   WL.drafts={}; WL.rows.forEach(r=>{ const x=d[wlKey(r)]; if(x&&Number(x.after_id)===Number(r.id)) WL.drafts[wlKey(r)]=x; });
 }
 function wlText(k){ return k in WL.text ? WL.text[k] : ((WL.drafts[k]||{}).body||''); }
+/* 사진 첨삭 초안이 기다리는 과제(2026-12-09) — 줄을 누르면 그 학생 채점 화면(사진·초안)이 열린다 */
+async function wlPhotoLoad(){
+  let r=[]; try{ r=await sb('/hwork_qa_drafts?select=id,sub_id,q,after_id,kind,created_at,s:hwork_submissions(name,school,grade,code,teacher,ts)&after_id=lt.0&used_at=is.null&dismissed_at=is.null&order=after_id.asc&limit=300')||[]; }catch(e){}
+  const seen=new Set(); WL.photo=r.filter(d=>{ const k=d.sub_id+'|'+d.q; if(seen.has(k)||!d.s) return false; seen.add(k); return !window.HWT||HWT.mine(d.s.teacher, d.s.code); });
+}
+function wlPhotoHtml(){
+  const L=WL.photo||[]; if(!L.length) return '';
+  return `<div class="wph"><h2>사진 첨삭 초안 ${L.length}개</h2><p>학생이 올린 사진을 클로슈가 예시 답과 맞대 첨삭해 두었습니다. 줄을 누르면 사진과 초안이 있는 채점 화면이 열려요.</p>${L.map(d=>`<a class="row" href="?sid=${d.sub_id}&q=${enc(d.q)}${window.HWT&&HWT.t?'&t='+enc(HWT.t):''}" target="_blank"><b>${esc(d.s.name)}</b> · ${esc(d.q)}번${d.kind==='확인 필요'?'<span class="dtag chk">확인 필요</span>':'<span class="dtag">첨삭 초안</span>'}<small>${esc(d.s.code)} · 제출 ${esc(d.s.ts||'')}</small></a>`).join('')}</div>`;
+}
 function wlDraw(){
   document.querySelectorAll('.wl textarea[data-wk]').forEach(t=>{ WL.text[t.dataset.wk]=t.value; });
   const ready=WL.rows.filter(r=>{ const d=WL.drafts[wlKey(r)]; return d&&d.kind==='초안'&&wlText(wlKey(r)).trim(); }).length;
@@ -1024,7 +1073,7 @@ function wlDraw(){
     return `<div class="wbody">${wlQHtml(k)}${d?(d.kind==='확인 필요'?`<div class="dft chk"><b>클로슈 · 정답 확인 필요</b> 정답부터 확인해 주세요. 아래 글은 참고용입니다.${d.note?`<div class="why">${esc(d.note)}</div>`:''}</div>`:`<div class="dft"><b>클로슈 초안</b> 읽고 고친 뒤 [보내기]를 누르면 학생에게 갑니다.${d.note?`<div class="why">${esc(d.note)}</div>`:''}</div>`):'<div class="dft">아직 클로슈 초안이 없습니다. 직접 적어 보내거나 [전체 답변 생성하기]를 눌러 주세요.</div>'}
       <textarea data-wk="${esc(k)}" maxlength="5000" placeholder="학생에게 보낼 답장">${esc(wlText(k))}</textarea>
       <div class="wact"><button type="button" class="go" data-wsend="${esc(k)}">보내기</button>${d?`<button type="button" class="sub" data-wdrop="${esc(k)}">초안 지우기</button>`:''}<a href="?sid=${r.sub_id}&q=${enc(r.q)}${window.HWT&&HWT.t?'&t='+enc(HWT.t):''}" target="_blank">문제·채점 화면에서 보기 ↗</a></div></div>`; };
-  $('view').innerHTML=`<div class="wl"><h1>답장을 기다리는 H WORK 질문</h1><p>줄을 누르면 클로슈가 쓴 답장 초안이 열립니다. 고친 뒤 [보내기]를 누르면 그 학생에게 갑니다. 수업 시간에 직접 설명했다면 [수업에서 처리 · 완료]를 누르세요.</p>
+  $('view').innerHTML=wlPhotoHtml()+`<div class="wl"><h1>답장을 기다리는 H WORK 질문</h1><p>줄을 누르면 클로슈가 쓴 답장 초안이 열립니다. 고친 뒤 [보내기]를 누르면 그 학생에게 갑니다. 수업 시간에 직접 설명했다면 [수업에서 처리 · 완료]를 누르세요.</p>
     ${`<div class="wtool">${WL.rows.length?`<button type="button" id="genAll">전체 답변 생성하기</button><button type="button" id="sendAll" ${ready?'':'disabled'}>초안 ${ready}개 모두 보내기</button>`:''}${WL.rows.length?`<button type="button" id="clrAll" onclick="wlClearAll()" title="학생 질문 글은 그대로 두고 이 목록에서만 치웁니다">목록 전체 치우기</button>`:''}<button type="button" id="rplAlim" class="rpl" onclick="wlRplOpen()" title="질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제 — ‘H WORK 질문 답장 안내’ 알림톡. 같은 답장으로는 한 번만 갑니다">답장 알림톡</button><span class="wsort"><button type="button" class="${WL.sort==='sub'?'on':''}" onclick="wlSetSort('sub')">최근 제출순</button><button type="button" class="${WL.sort==='q'?'on':''}" onclick="wlSetSort('q')">최근 질문순</button></span><span class="wmsg" id="wmsg">${WL.reqAt?'클로슈에게 '+esc(WL.reqAt)+'에 요청했어요. 보통 몇 분 안에 초안이 채워집니다(30초마다 다시 확인).':''}${chk?` · 정답 확인 필요 ${chk}개는 모두 보내기에서 빠집니다`:''}</span></div>`}
     ${WL.rows.length?WL.rows.map(r=>`<div class="wrow${WL.open.has(wlKey(r))?' open':''}"><div class="row" role="button" tabindex="0" data-wopen="${esc(wlKey(r))}"><b>${esc(r.s.name)}</b> · ${esc(r.q)}번${tag(r)}<small>${esc(r.s.code)} · ${esc(r.s.teacher)} · 제출 ${esc(r.s.ts||'')} · 질문 ${esc(kst(r.at))}</small>${esc(r.body)}</div><button type="button" class="cls" data-sid="${r.sub_id}" data-q="${esc(r.q)}" data-nm="${esc(r.s.name)}" onclick="classRow(this)">수업에서 처리 · 완료</button>${body(r)}</div>`).join(''):'<p>답장을 기다리는 질문이 없습니다.</p>'}</div>`;
   wlRplBtn();
