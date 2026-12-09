@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261121a"></script>
+<script src="result_view.js?v=20261209b"></script>
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#e4efea;color:#33443c;font-family:'Gowun Dodum',sans-serif;font-size:15px;line-height:1.55}
@@ -277,6 +277,7 @@ async function loadQs(s){
   try{
     const r=await sb('/hwork_homeworks?select=data&teacher=eq.'+enc(s.teacher)+'&code=eq.'+enc(s.code)+'&limit=1');
     const d=(r[0]&&r[0].data)||{};
+    ITEMS=d.items||{};
     Object.keys(d.items||{}).forEach(n=>{ const a=d.items[n]&&d.items[n].ans; if(a!=null&&a!=='') ANS[n]=Array.isArray(a)?a.join(', '):String(a); });
     if(d.bank && typeof d.bank==='object'){
       STYLE='gq'; BANK=d.bank; const ids=[...new Set(Object.values(d.bank))];
@@ -343,6 +344,9 @@ document.addEventListener('click', e=>{
   const x=e.target.closest&&e.target.closest('[data-ru]');
   if(x){ const [q,i]=x.dataset.ru.split('|'); (REUSE[q]||[]).splice(Number(i),1); const el=document.querySelector('[data-reuse="'+q+'"]'); if(el) el.outerHTML=reuseHtml(q); }
 });
+/* 학생이 올린 서술형 사진 답안(2026-12-09 원장님 — 백지 테스트, 리포트 100) — 보기만, 누르면 크게 */
+let PH=[], ITEMS={};
+async function loadPh(){ try{ PH=await sb('/hwork_answer_photos?select=id,q,data&sub_id=eq.'+SUB.id+'&order=id')||[]; }catch(e){ PH=[]; } }
 async function loadQa(){
   try{ QA=await sb('/hwork_qa?select=id,q,who,name,body,mine,at,read_at,edited_at,files:hwork_reply_files(id,name,size,mime,path)&sub_id=eq.'+SUB.id+'&order=id'); }
   catch(e){ QA=await sb('/hwork_qa?select=id,q,who,name,body,mine,at,read_at&sub_id=eq.'+SUB.id+'&order=id').catch(()=>[]); }
@@ -852,12 +856,13 @@ function draw(){
   if(!CTX){
     CTX={ mode:'teacher', st:{ name:SUB.name, school:SUB.school, grade:SUB.grade, teacher:SUB.teacher, code:SUB.code, ts:SUB.ts },
       got:Number(SUB.got)||0, total:Number(SUB.total)||0, n, detail:SUB.detail||{}, review:SUB.review||{}, answers:ANS,
-      away:Number(SUB.away_n)>0?{ n:Number(SUB.away_n), sec:Number(SUB.away_sec)||0 }:null, time:SUB.timelog||null, reviewAt:SUB.review_at||'', qa:QA,
+      items:ITEMS, away:Number(SUB.away_n)>0?{ n:Number(SUB.away_n), sec:Number(SUB.away_sec)||0 }:null, time:SUB.timelog||null, reviewAt:SUB.review_at||'', qa:QA,
       hooks:{
         qhtml:q=>{ const x=QS[q]; if(!x) return null; return { pas:x.pid&&QP[x.pid]?`<div class="${STYLE}">${QP[x.pid]}</div>`:'', html:`<div class="${STYLE}">${x.html}</div>` }; },
         composer:q=>(('checked' in SUB)?`<div class="qchk">${(SUB.checked||{})[q]?`<span class="on">♥ ${esc(SUB.checked[q].by)} 선생님 확인 · ${esc(String(SUB.checked[q].at).slice(5,16))}</span><button type="button" class="un" onclick="checkQ('${q}',false)">확인 취소</button>`:`<button type="button" onclick="checkQ('${q}',true)">잘 고쳤습니다 ♥</button>`}${classNeed(q)?`<button type="button" class="cls" onclick="classQ('${q}')" title="학생 오답하기 없이 이 문항을 클리어로 바꾸고, 질문이 있으면 「수업 시간에 직접 설명했어요.」 답장을 남깁니다">수업에서 처리 · 완료</button>`:''}${fixable(q)?`<button type="button" class="fx" onclick="fixOpen('${q}')" title="이 과제의 정답·해설을 고치고, 정답이 바뀌면 이미 낸 제출을 모두 다시 채점합니다">정답·해설 고치기</button>`:''}</div>`:'')+`<div class="cmp"><span class="lab">학생에게 답장</span>${draftHtml(q)}${prevHtml(q)}<textarea data-rin="${q}" maxlength="5000" placeholder="답장을 적어 주세요. 학생 화면 이 문항에 바로 보입니다. 사진은 Ctrl+V 로 붙여 넣어도 돼요.">${esc(rtxt(q, keep))}</textarea>${reuseHtml(q)}${attHtml(q)}<button type="button" class="go" data-send="${q}">답장 보내기</button></div>`,
         expl:q=>explHtml(q),
         files:f=>fsHtml(f),
+        photos:q=>{ const l=PH.filter(p=>String(p.q)===String(q)); return l.length?RV.photoBox(l,{ tip:'학생이 올린 사진 '+l.length+'장 · 누르면 크게 보여요' }):''; },
         msgEdit:m=>msgEditHtml(m),
         msgTools:m=>msgToolsHtml(m),
         opened:q=>markRead(q),
@@ -876,7 +881,7 @@ async function boot(){
   if(!SID || !/^\d{1,18}$/.test(SID)) return waitList();
   try{ SUB=(await sb('/hwork_submissions?select=*&id=eq.'+SID))[0]; }catch(e){}
   if(!SUB){ $('view').innerHTML='<div class="wl"><p>제출 기록을 찾지 못했습니다.</p></div>'; return; }
-  await Promise.all([loadQs(SUB), loadQa(), loadRt()]);
+  await Promise.all([loadQs(SUB), loadQa(), loadRt(), loadPh()]);
   await loadDrafts();
   await loadPrev();
   alimReady();
