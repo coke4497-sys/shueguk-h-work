@@ -278,3 +278,9 @@
 
 ## 배정 과제 화면엔 다른 학생의 이어 하기를 띄우지 않는다 (2026-12-07 원장님 "왜 오답하기가 연결되어 있나요? 오류")
 - 학원 태블릿으로 입학 테스트(`?c=입학 테스트 · 중1&nm=…`)를 열었더니 위에 '오답하기가 남았어요 — wkly shueguk 고3 1호 … 박보검 [이어 하기]'가 떴다. 이 기기 localStorage `hw_retry_v1`(최근 10개)를 늘 다 보여 줘서다. `drawResume`이 이제 **FX(배정 과제로 연 화면)면 그 과제·그 이름 기록만**(그것도 저절로 이어 하므로 사실상 숨김), **입학 테스트 기록은 늘 뺀다**. 주소 없이 연 첫 화면은 종전대로 이 기기 기록을 모두 보여 준다. 검증 hwork-retry-e2e(116).
+
+## 서술형 사진 답안 — 백지 테스트 (2026-12-09 원장님 "백지테스트에는 학생이 사진을 업로드하는 기능이 필요합니다", 리포트 100)
+- 문항 정보 `photo:true`(hwork_meta 가 돌려줌 — 허브 wkly.html 이 '백지' 단원 서술형에 붙여 낸다) 또는 과제 이름에 '백지'가 든 서술형(essay) 문항은 문항 카드에 [사진 올리기](3장까지, `photoOk`·`photoPick` — 화면에서 1600px JPEG 로 줄임 `shrinkPhoto`). 글 없이 사진만이면 답 글은 '(사진 답안)'(`PHOTO_ANS` — 미응답으로 세지 않음). 사진은 이 기기 임시 저장에 넣지 않는다(이어 풀기 땐 다시 올림).
+- 제출로 받은 열쇠(id·key)로 `hwork_photo_put` — 표 `hwork_answer_photos`(data URL, 저장소 버킷 아님). 옛 백엔드 폴백(id 없음)이면 저장하지 못했다고 알린다.
+- 결과 화면(result_view.js 새 hook `photos(q)` · `RV.photoBox` · 누르면 크게 보기 `#rvLb`): 학생은 그 서술형 카드에서 사진을 더 올리고 지운다(`rsPhotoLoad`·`rsPhotoAdd`·`rsPhotoDel` — hwork_photo_list/put/del), 선생님(hwork_result.html)은 표를 읽어 보기만(`loadPh`).
+- 검증: `LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) node tools/hwork-photo-e2e.js [캡처 폴더]`(19건).

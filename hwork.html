@@ -432,7 +432,7 @@
 </style>
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261126a"></script>
+<script src="result_view.js?v=20261209a"></script>
 </head>
 <body>
 
@@ -737,6 +737,7 @@
     for(const k in picks) delete picks[k];
     for(const k in picks2) delete picks2[k];
     for(const k in questions) delete questions[k];
+    for(const k in PHOTOS) delete PHOTOS[k];
     document.getElementById('quiz').innerHTML='';
     const sSel=document.getElementById('schoolSel');
     sSel.disabled=true; sSel.innerHTML='<option value="">먼저 H WORK을 고르세요</option>';
@@ -1005,6 +1006,7 @@
       if(t==='choice5'){ const btn=box.querySelectorAll('.choices button')[Number(v)-1]; if(btn && !btn.classList.contains('sel')) pickChoice(Number(q), Number(v), btn); }
       else if(t==='ox'){ const btn=[...box.querySelectorAll('.ox button')].find(b=>b.textContent.trim().charAt(0)===v); if(btn && !btn.classList.contains('sel')) pickOX(Number(q), v, btn); }
       else if(btnItem(q)){ btnFill('p', Number(q), v); btnPickMain(Number(q), v); }
+      else if(v===PHOTO_ANS){ return; }   // 사진은 이 기기에 남기지 않는다 — 다시 올려야 한다
       else { const el=box.querySelector('textarea.eans, input.tans'); if(el){ el.value=v; pickText(Number(q), v); } } });
     Object.keys(dr.picks2||{}).forEach(q=>{ const b=document.querySelectorAll('#alt'+q+' button')[Number(dr.picks2[q])-1]; if(b && !b.classList.contains('sel')) pickAlt(Number(q), Number(dr.picks2[q]), b); });
     Object.keys(dr.notes||{}).forEach(q=>{ const t=document.getElementById('note'+q); if(t){ t.value=dr.notes[q]; t.style.display='block'; setNote(Number(q), dr.notes[q]); } });
@@ -1070,7 +1072,9 @@
         <button type="button" onclick="pickOX(${q},'O',this)">O<small>맞다</small></button>
         <button type="button" onclick="pickOX(${q},'X',this)">X<small>틀리다</small></button></div>`;
     }else if(type==='essay'){
-      body=`<div class="qtype">${tlabel}</div><textarea class="eans" placeholder="답안을 적어 주세요. 제출하면 예시 답과 비교할 수 있어요." oninput="pickText(${q},this.value)"></textarea>`;
+      body=photoOk(q)
+        ? `<div class="qtype">${tlabel} · 사진 답안</div><div class="pickh tnote">종이에 쓴 답을 사진으로 올려요 · 3장까지 · 글로 적어도 돼요</div><div id="phw${q}">${RV.photoBox([], { add:'photoPick', q })}</div><textarea class="eans" placeholder="덧붙일 말이 있으면 적어 주세요(선택)." oninput="pickText(${q},this.value)"></textarea>`
+        : `<div class="qtype">${tlabel}</div><textarea class="eans" placeholder="답안을 적어 주세요. 제출하면 예시 답과 비교할 수 있어요." oninput="pickText(${q},this.value)"></textarea>`;
     }else if(btnItem(q)){
       body=`<div class="qtype">${btnItem(q).grid?'품사 · 문장 성분 고르기':'버튼으로 고르기'}</div><div class="pickh" id="ph${q}">${btnItem(q).grid?'칸을 누르고 아래 버튼에서 고르세요':'답을 하나 누르세요'}</div>${btnUI('p', q, btnItem(q), '')}`;
     }else{
@@ -1110,10 +1114,46 @@
   function omrGo(q){ const el=document.getElementById('q'+q); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
   function pickText(q,v){
     const val=v.trim();
-    if(val) picks[q]=val; else delete picks[q];
+    if(val) picks[q]=val; else if((PHOTOS[q]||[]).length) picks[q]=PHOTO_ANS; else delete picks[q];
     if(TL.on) tlSave();
-    document.getElementById('q'+q).classList.toggle('answered', !!val);
+    document.getElementById('q'+q).classList.toggle('answered', picks[q]!=null);
     updateProgress();
+  }
+  /* 서술형 사진 답안(2026-12-09 원장님 "백지테스트에는 학생이 사진을 업로드하는 기능이 필요합니다", 리포트 100) —
+   * 문항 정보 photo:true(주간지 백지 테스트) 또는 과제 이름에 '백지'. 사진은 이 화면에서 줄여 두었다가
+   * 제출로 받은 열쇠(id·key)로 hwork_photo_put. 글 없이 사진만이면 답 글은 '(사진 답안)'. 이 기기 임시 저장에는 넣지 않는다. */
+  const PHOTOS={}, PHOTO_ANS='(사진 답안)';
+  function photoOk(q){ const it=meta&&meta.items&&meta.items[q]; return !!(it&&it.type==='essay'&&(it.photo||/백지/.test(String(meta.code||'')))); }
+  function shrinkPhoto(file){
+    return new Promise((res,rej)=>{
+      const fr=new FileReader(); fr.onerror=()=>rej(new Error('사진을 읽지 못했어요'));
+      fr.onload=()=>{ const im=new Image(); im.onerror=()=>rej(new Error('그림 파일이 아니에요'));
+        im.onload=()=>{ let side=1600, qual=.82, out=null, w=0, h=0;
+          for(let i=0;i<6;i++){ const r=Math.min(1, side/Math.max(im.width,im.height)); w=Math.round(im.width*r); h=Math.round(im.height*r);
+            const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(im,0,0,w,h);
+            out=c.toDataURL('image/jpeg', qual); if(out.length<=1400000) break; side=Math.round(side*.8); qual=Math.max(.6, qual-.06); }
+          res({ data:out, w, h }); };
+        im.src=fr.result; };
+      fr.readAsDataURL(file); });
+  }
+  async function photoPick(q, input){
+    q=Number(q); const files=[].slice.call(input.files||[]); input.value='';
+    const list=PHOTOS[q]=PHOTOS[q]||[];
+    for(const f of files){ if(list.length>=3){ toast('한 문항에 사진은 3장까지예요'); break; }
+      try{ list.push(await shrinkPhoto(f)); }catch(e){ toast(e.message); } }
+    photoDraw(q);
+  }
+  function photoDel(i, q){ q=Number(q); (PHOTOS[q]||[]).splice(Number(i),1); photoDraw(q); }
+  function photoDraw(q){
+    const w=document.getElementById('phw'+q); if(!w) return;
+    w.innerHTML=RV.photoBox((PHOTOS[q]||[]).map((p,i)=>({ id:i, data:p.data })), { add:'photoPick', del:'photoDel', q });
+    const ta=document.querySelector('#q'+q+' textarea.eans'); pickText(q, ta?ta.value:'');
+  }
+  async function photoUpload(id, key){
+    let ok=0, bad=0;
+    for(const q of Object.keys(PHOTOS)) for(const p of PHOTOS[q]){
+      try{ const j=await sbRpc('hwork_photo_put', { p:{ id, key, q:String(q), data:p.data, w:p.w, h:p.h } }); if(j&&j.ok) ok++; else bad++; }catch(e){ bad++; } }
+    return { ok, bad };
   }
 
   /* ── 버튼으로 답 고르기 ──
@@ -1246,6 +1286,11 @@
       const json=await sbRpc('hwork_submit', { p: payload.data });
       if(json.ok){
         fetch(API_URL,{ method:'POST', body:JSON.stringify(payload) }).catch(function(){});
+        if(Object.keys(PHOTOS).some(q=>PHOTOS[q].length) && json.id && json.key){
+          btn.textContent='사진 올리는 중…';
+          const u=await photoUpload(json.id, json.key);
+          if(u.bad) toast('사진 '+u.bad+'장을 올리지 못했어요. 결과 화면의 그 문항에서 다시 올려 주세요.');
+        }
         tlDone(tsum); renderReport(json);
       }
       else showFail(json);   // 마감 등 판정 거절 — 옛 백엔드도 같은 판정이라 폴백하지 않는다
@@ -1254,7 +1299,8 @@
     try{
       const res=await fetch(API_URL,{ method:'POST', body:JSON.stringify(payload) });
       const json=await res.json();
-      if(json.ok){ tlDone(tsum); sbMirrorHwork(payload.data, json.result); renderReport(json); }
+      if(json.ok){ tlDone(tsum); sbMirrorHwork(payload.data, json.result); renderReport(json);
+        if(Object.keys(PHOTOS).some(q=>PHOTOS[q].length)) toast('지금은 사진을 저장하지 못했어요. 선생님께 사진을 따로 보여 주세요.'); }
       else showFail(json);
     }catch(err){ btn.disabled=false; btn.textContent='제출하기'; toast('제출 실패: 다시 시도해 주세요'); }
   }
@@ -1311,7 +1357,7 @@
     RS={ id:res.id||null, key:res.key||null, st:res.student||{}, got:r.got, total:r.total, count:r.count,
          detail:r.detail||{}, review:null, answers:{}, draft:{}, qa:[], ui:null, time:TL_LAST };
     RS.stage=calcStage();
-    rsRemember(); drawReport(); window.scrollTo(0,0); qaLoad();
+    rsRemember(); drawReport(); window.scrollTo(0,0); qaLoad(); rsPhotoLoad();
     if(RS.stage==='done' || (RS.stage==='legacy' && RS.total>0 && RS.got>=RS.total)) setTimeout(clearShow, 450);
   }
   function fromState(id, key, s){
@@ -1321,7 +1367,7 @@
          checked:s.checked||{}, checkDone:s.check_done||null, checkSeen:s.check_seen_at||'',
          time:s.time||null, away:Number(s.away_n)>0?{ n:Number(s.away_n), sec:Number(s.away_sec)||0 }:null };
     RS.stage=calcStage();
-    rsRemember(); drawReport(); window.scrollTo(0,0);
+    rsRemember(); drawReport(); window.scrollTo(0,0); rsPhotoLoad();
     metaForFix(s.teacher, s.code);
     // 하트 팝업은 답장 목록을 받은 뒤에 — '질문에 답장이 왔습니다'를 함께 알리려고 (2026-11-17 원장님)
     Promise.race([qaLoad(s.teacher, s.code), new Promise(r=>setTimeout(r,2500))]).then(heartMaybe, heartMaybe);
@@ -1381,6 +1427,7 @@
           if(und) return `<button type="button" class="reask" onclick="qaReask(${q})">아직 궁금한 게 있어요 · 다시 질문하기</button>`;
           return ask('선생님께 질문하기'); },
         files:f=>rfHtml(f),
+        photos:q=>rsPhotoHtml(q),
         opened:q=>{ (RS.seen=RS.seen||{})[q]=true; (RS.qa||[]).forEach(m=>{ if(String(m.q)===String(q)&&m.who==='선생님') m.read=true; }); },
         after:()=>rfThumbs()
       } };
@@ -1390,6 +1437,34 @@
     document.getElementById('footer').style.display='none';
     document.getElementById('report').style.display='block';
     document.body.classList.add('rvon');
+  }
+  /* 결과 화면의 사진 답안 — 그 문항 카드 안(내 답안 아래). 제출 뒤에도 올리고 지울 수 있다(리포트 100) */
+  function rsPhotoOk(q){ const d=(RS.detail||{})[q]||{}; if(d.type!=='essay') return false;
+    const it=meta&&meta.code===RS.st.code&&meta.items&&meta.items[q];
+    return !!((it&&it.photo) || /백지/.test(String(RS.st.code||'')) || (RS.photos||[]).some(p=>String(p.q)===String(q))); }
+  function rsPhotoHtml(q){
+    if(!RS.id || !rsPhotoOk(q)) return '';
+    const list=(RS.photos||[]).filter(p=>String(p.q)===String(q));
+    return RV.photoBox(list, { add:'rsPhotoAdd', del:'rsPhotoDel', q, tip:list.length?'':'종이에 쓴 답을 사진으로 올려 주세요' });
+  }
+  async function rsPhotoLoad(){
+    if(!RS||!RS.id||!RS.key) return;
+    try{ const j=await sbRpc('hwork_photo_list', { p:{ id:RS.id, key:RS.key } }); if(j&&j.ok){ RS.photos=j.photos||[]; drawReport(); } }catch(e){}
+  }
+  async function rsPhotoAdd(q, input){
+    const files=[].slice.call(input.files||[]); input.value='';
+    let bad=0;
+    for(const f of files){
+      try{ const p=await shrinkPhoto(f);
+        const j=await sbRpc('hwork_photo_put', { p:{ id:RS.id, key:RS.key, q:String(q), data:p.data, w:p.w, h:p.h } });
+        if(!j||!j.ok){ toast((j&&j.error)||'사진을 올리지 못했어요'); break; } }catch(e){ bad++; } }
+    if(bad) toast('사진 '+bad+'장을 올리지 못했어요');
+    rsPhotoLoad();
+  }
+  async function rsPhotoDel(pid){
+    if(!confirm('이 사진을 지울까요?')) return;
+    try{ await sbRpc('hwork_photo_del', { p:{ id:RS.id, key:RS.key, pid } }); }catch(e){ toast('지우지 못했어요'); }
+    rsPhotoLoad();
   }
   /* 정답지 — 완료한 과제(오답하기를 끝냈거나 선생님 과제 검사 완료)만, 서버가 all_ans 를 줄 때 (2026-11-26 원장님) */
   /* 오답하기를 막 끝냈으면 정답지를 받아 다시 그린다 */

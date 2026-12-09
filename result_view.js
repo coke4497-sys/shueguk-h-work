@@ -165,6 +165,15 @@
   .rv2 .expl div{margin-top:3px}
   .rv2 .lock{font-size:13px;color:#8a978f}
   .rv2 .ess .box{background:#f1f4f1;border-radius:12px;padding:10px 12px;font-size:14px;white-space:pre-wrap}
+  .rvph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+  .rvph .pi{position:relative}
+  .rvph img{width:96px;height:96px;object-fit:cover;border-radius:10px;background:#f1f4f1;cursor:zoom-in;display:block}
+  .rvph .x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#4a4266;color:#fff;font-size:13px;line-height:22px;padding:0;cursor:pointer}
+  .rvph .add{display:inline-flex;align-items:center;gap:6px;background:#e6e2f2;color:#4a4266;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .rvph .add input{display:none}
+  .rvph .tip{font-size:12px;color:#8a978f}
+  #rvLb{position:fixed;inset:0;background:rgba(20,26,23,.86);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+  #rvLb img{max-width:100%;max-height:100%;border-radius:8px;background:#fff}
   .rv2 .empty{color:#8a978f;text-align:center;padding:18px 6px;font-size:14px}
   `;
   function css(){ if(document.getElementById('rv2css')) return; const s=document.createElement('style'); s.id='rv2css'; s.textContent=CSS; document.head.appendChild(s); }
@@ -223,7 +232,7 @@
       const parts=[];
       const qh=h.qhtml?h.qhtml(q):null;
       if(qh&&qh.html) parts.push(`<details class="qbox"${c.mode==='teacher'||d.ok===false?' open':''}><summary>${q}번 문제 보기</summary><div class="qbd">${qh.pas?`<div class="pas">${qh.pas}</div>`:''}${qh.html}</div></details>`);
-      if(d.type==='essay') parts.push(`<div class="ess"><div class="lab">${c.mode==='student'?'내 답안':'학생 답안'}</div><div class="box">${esc(d.mine||'')||'—'}</div><div class="lab" style="margin-top:6px">예시 답</div><div class="box">${esc(d.ans||'')}</div></div>`);
+      if(d.type==='essay') parts.push(`<div class="ess"><div class="lab">${c.mode==='student'?'내 답안':'학생 답안'}</div><div class="box">${esc(d.mine||'')||'—'}</div>${h.photos?h.photos(q):''}<div class="lab" style="margin-top:6px">예시 답</div><div class="box">${esc(d.ans||'')}</div></div>`);
       tries.forEach((t,i)=>parts.push(`<div class="lgc"><span class="r">${i+1}차</span><div class="c">
         <span><span class="lab">틀린 답 ${esc(show(t.wrong))} · 고른 이유</span><br>${esc(t.why_wrong||'')}</span>
         <span><span class="lab">다시 고른 답</span> <b class="${t.ok?'ok':'ng'}">${esc(t.pick)} ${t.ok?'○':'×'}</b></span>
@@ -325,5 +334,15 @@
   }
   function waitQs(c){ const n=c.n||Object.keys(c.detail||{}).length, a=[]; for(let q=1;q<=n;q++) if(qaFlag(c,q)==='wait') a.push(q); return a; }
   function setFilter(el, f){ const c=el._rv; if(!c) return; c.ui.filter=f; if(f==='답장 필요') waitQs(c).forEach(q=>c.ui.open.add(String(q))); draw(el,c); }
-  window.RV={ draw, openDefault, stateOf, esc, fmtDur, qaFlag, waitQs, setFilter };
+  /* 서술형 사진 답안(2026-12-09 원장님 — 백지 테스트) — 그림 줄. list [{id,data}], opt {del:fn이름, add:fn이름, q} */
+  function photoBox(list, opt){
+    opt=opt||{}; list=list||[]; css();
+    if(!list.length && !opt.add) return '';
+    return `<div class="rvph">${list.map(p=>`<span class="pi"><img src="${p.data}" alt="사진 답안" data-rvlb="1">${opt.del?`<button type="button" class="x" title="사진 지우기" onclick="${opt.del}(${Number(p.id)||0},'${esc(String(opt.q))}')">×</button>`:''}</span>`).join('')}${opt.add&&list.length<3?`<label class="add">사진 ${list.length?'더 ':''}올리기<input type="file" accept="image/*" multiple onchange="${opt.add}('${esc(String(opt.q))}',this)"></label>`:''}${opt.tip?`<span class="tip">${esc(opt.tip)}</span>`:''}</div>`;
+  }
+  document.addEventListener('click', e=>{
+    const im=e.target.closest&&e.target.closest('img[data-rvlb]');
+    if(im){ const d=document.createElement('div'); d.id='rvLb'; d.innerHTML=`<img src="${im.src}" alt="">`; d.onclick=()=>d.remove(); document.body.appendChild(d); return; }
+  });
+  window.RV={ photoBox, draw, openDefault, stateOf, esc, fmtDur, qaFlag, waitQs, setFilter };
 })();
