@@ -37,7 +37,7 @@ function fake(rt, u, method, body) {
   if (u.includes('/auth/v1/token')) return rt.fulfill({ json: { access_token: 'T', expires_in: 3600 } });
   if (u.includes('fonts.g')) return rt.fulfill({ body: '' });
   if (u.includes('script.google.com') && u.includes('alimConfig')) return rt.fulfill({ json: { result: 'success', ready: true, templates: { hwork_reply: { ready: true }, hwork_todo: { ready: true } } } });
-  if (u.includes('script.google.com')) { const b = JSON.parse(body || '{}'); DB.posts.push(b); if (b.action === 'alimSend') return rt.fulfill({ json: { result: 'success', sent: [{ ok: true }] } }); return rt.fulfill({ json: { ok: true, result: 'success', msg: '저장되었습니다' } }); }
+  if (u.includes('script.google.com')) { const b = JSON.parse(body || '{}'); DB.posts.push(b); if (b.action === 'editReqAdd' && DB.reqFail > 0) { DB.reqFail--; return rt.fulfill({ status: 200, contentType: 'text/html', body: '<html>Sorry, unable to open the file</html>' }); } if (b.action === 'alimSend') return rt.fulfill({ json: { result: 'success', sent: [{ ok: true }] } }); return rt.fulfill({ json: { ok: true, result: 'success', msg: '저장되었습니다' } }); }
   const rest = u.split('/rest/v1')[1] || '';
   if (rest.startsWith('/gbank_items')) {
     const m = rest.match(/id=eq\.(\d+)/), mi = rest.match(/id=in\.\(([\d,]+)\)/);
@@ -394,7 +394,9 @@ function rpc(fn, p) {
   ok(!(await ta.locator('.wl [data-wopen="59|3"]').count()), '목록 전체 치우기 — 새로고침해도 다시 안 나옴');
   DB.draftPost = [];
   await ta.goto(U + 'hwork_result.html'); await ta.waitForSelector('.wl');
-  await ta.click('#genAll'); await ta.waitForFunction(() => (document.getElementById('wmsg') || {}).textContent.includes('요청했어요'));
+  DB.reqFail = 1;   // 구글 서버가 처음엔 오류 화면 → 다시 보내 성공(2026-12-10)
+  await ta.click('#genAll'); await ta.waitForFunction(() => (document.getElementById('wmsg') || {}).textContent.includes('요청했어요'), null, { timeout: 15000 });
+  ok(DB.posts.filter(x => x.action === 'editReqAdd').length === 2, '전체 답변 생성하기 — 서버 오류 화면이면 다시 보냄');
   const gp = DB.posts.find(x => x.action === 'editReqAdd');
   ok(gp && gp.screen === 'H WORK 답장 초안' && gp.writer === '이현지', '전체 답변 생성하기 — 수정 요청함에 「H WORK 답장 초안」 요청');
   await ta.close();
