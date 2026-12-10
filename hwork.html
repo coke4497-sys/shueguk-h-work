@@ -277,6 +277,14 @@
   .blt{ font-size:13.5px; font-weight:700; color:#6B5B7B; margin-bottom:6px; }
   .blg{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px 8px; }
   .blg label{ display:flex; align-items:center; gap:6px; }
+  .blg .blw{ display:flex; align-items:center; gap:6px; flex:1; min-width:0; }
+  .blx{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:15px; line-height:2.1; }
+  .blx .psg{ margin:4px 0; }
+  .blx .src{ display:none; }
+  .blx .blw{ display:inline-flex; align-items:center; gap:3px; vertical-align:middle; margin:0 2px; }
+  .blx .blw b{ min-width:20px; height:20px; border-radius:6px; background:#EDE4F4; color:#6B5B7B; font-size:11.5px; display:inline-flex; align-items:center; justify-content:center; }
+  .blx .blw input{ width:8.5em; max-width:62vw; padding:4px 8px; border:1.5px solid #D6C9E4; border-radius:8px; font-size:15px; font-family:inherit; background:#FAF7FC; line-height:1.4; }
+  .blx .blw input:focus{ outline:none; border-color:var(--lav); background:#fff; }
   .blg b{ min-width:22px; height:22px; border-radius:6px; background:#EDE4F4; color:#6B5B7B; font-size:12px; display:inline-flex; align-items:center; justify-content:center; flex:none; }
   .blg input{ flex:1; min-width:0; padding:8px 10px; border:1.5px solid var(--line); border-radius:9px; font-size:15px; font-family:inherit; background:#fafafb; }
   .blg input:focus{ outline:none; border-color:var(--lav); background:#fff; }
@@ -1170,9 +1178,18 @@
    * 문항 정보 bl = [{t:절 제목, n:빈칸 수}] (허브 wkly.html 복습 빈칸). 답 글은 예시 답(ans)과 같은 꼴
    * '[절 제목]\n1) 답  2) 답' 을 절마다 빈 줄로 잇는다 — 선생님이 예시 답과 나란히 보고 맞힌 수를 기록한다. 하나도 안 적으면 사진만. */
   function blOf(q){ const it=meta&&meta.items&&meta.items[q]; return it&&Array.isArray(it.bl)&&it.bl.length?it.bl:null; }
-  function blHtml(q){
-    return '<div class="bl" id="bl'+q+'">'+blOf(q).map((z,si)=>'<div class="blsec"><div class="blt">'+escapeHtml(z.t||('빈칸 '+(si+1)))+'</div><div class="blg">'
-      +Array.from({length:Math.max(0,Number(z.n)||0)},(_,i)=>'<label><b>'+(i+1)+'</b><input type="text" data-bs="'+si+'" data-bi="'+i+'" oninput="blInput('+q+')"></label>').join('')+'</div></div>').join('')+'</div>';
+  function blInp(q, si, i){ return '<span class="blw"><b>'+(i+1)+'</b><input type="text" data-bs="'+si+'" data-bi="'+i+'" oninput="blInput('+q+')"></span>'; }
+  function blHtml(q){   // 교재 글(h)이 있으면 그 글 속 '( n )' 자리에 칸을 넣는다 — 보면서 적게(2026-12-10 원장님)
+    return '<div class="bl" id="bl'+q+'">'+blOf(q).map((z,si)=>{
+      const n=Math.max(0,Number(z.n)||0), done={};
+      if(z.h){
+        const body=String(z.h).replace(/<b>\s*\(\s*(\d+)\s*\)\s*<\/b>|\(\s(\d+)\s\)/g,(m,a,b)=>{ const i=Number(a||b)-1; if(!(i>=0&&i<n)||done[i]) return m; done[i]=1; return blInp(q,si,i); });
+        const rest=Array.from({length:n},(_,i)=>i).filter(i=>!done[i]);
+        return '<div class="blsec blx">'+body+(rest.length?'<div class="blg">'+rest.map(i=>'<label>'+blInp(q,si,i)+'</label>').join('')+'</div>':'')+'</div>';
+      }
+      return '<div class="blsec"><div class="blt">'+escapeHtml(z.t||('빈칸 '+(si+1)))+'</div><div class="blg">'
+        +Array.from({length:n},(_,i)=>'<label>'+blInp(q,si,i)+'</label>').join('')+'</div></div>';
+    }).join('')+'</div>';
   }
   function blText(q){
     const B=blOf(q), w=document.getElementById('bl'+q); if(!B||!w) return '';

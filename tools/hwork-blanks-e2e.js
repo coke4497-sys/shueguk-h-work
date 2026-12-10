@@ -23,7 +23,7 @@ function rpc(fn, p) {
   return { ok: false };
 }
 const CODE = 'wkly shueguk 고1 1호 · DAY01 · 01 문학 복습 빈칸 채우기';
-const BL = [{ t: '문학 01 · 진달래꽃', n: 3 }, { t: '문학 02 · 서시', n: 2 }];
+const BL = [{ t: '문학 01 · 진달래꽃', n: 3 }, { t: '문학 02 · 서시', n: 2, h: '<div class="psg"><b>문학 02 · 서시</b></div><div class="psg">하늘을 우러러 <b>( 1 )</b> 부끄럼이 없기를, 잎새에 이는 <b>( 2 )</b>에도</div>' }];
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -37,13 +37,14 @@ const BL = [{ t: '문학 01 · 진달래꽃', n: 3 }, { t: '문학 02 · 서시'
   await p.goto('http://localhost:' + PORT + '/hwork.html'); await p.waitForTimeout(600);
   await p.selectOption('#teacherSel', '이수경'); await p.waitForTimeout(300); await p.selectOption('#codeSel', CODE); await p.waitForTimeout(600);
   await p.click('.dnd-go'); await p.waitForTimeout(200);
-  ok((await p.locator('#q2 .blt').allTextContents()).join('|') === '문학 01 · 진달래꽃|문학 02 · 서시' && await p.locator('#q2 .blg input').count() === 5, '절마다 빈칸 칸 — 3 + 2');
+  ok((await p.locator('#q2 .blt').allTextContents()).join('|') === '문학 01 · 진달래꽃' && await p.locator('#q2 .blg input').count() === 3 && await p.locator('#q2 .bl input').count() === 5, '절마다 빈칸 칸 — 3(글 없음: 칸 묶음) + 2');
+  ok(await p.locator('#q2 .blx .psg .blw input').count() === 2 && (await p.textContent('#q2 .blx')).includes('하늘을 우러러') && !(await p.textContent('#q2 .blx')).includes('( 1 )'), '교재 글이 있으면 글 속 ( n ) 자리에 칸 — 보면서 적음');
   ok(await p.locator('#q2 .rvph label.add input[type=file]').count() === 1, '같은 문항에 [사진 올리기]도');
   ok((await p.textContent('#q2 .qtype')).includes('직접 입력 또는 사진'), '문항 머리 — 직접 입력 또는 사진');
   await p.fill('#q2 input[data-bs="0"][data-bi="0"]', '역겨워'); await p.fill('#q2 input[data-bs="1"][data-bi="1"]', '바람');
   const want = '[문학 01 · 진달래꽃]\n1) 역겨워  2)   3) \n\n[문학 02 · 서시]\n1)   2) 바람';
   ok(await p.evaluate(w => picks[2] === w, want) && (await p.textContent('#cnt')) === '1', '적은 칸 → 예시 답과 같은 꼴 답 글 · 답한 문항');
-  await p.evaluate(() => { document.querySelectorAll('#q2 .blg input').forEach(i => i.value = ''); blInput(2); });
+  await p.evaluate(() => { document.querySelectorAll('#q2 .bl input').forEach(i => i.value = ''); blInput(2); });
   ok(await p.evaluate(() => picks[2] === undefined), '다 지우면 답 없음');
   await p.setInputFiles('#q2 .rvph input[type=file]', IMG); await p.waitForTimeout(1200);
   ok(await p.evaluate(() => picks[2] === '(사진 답안)'), '사진만 — (사진 답안)');
