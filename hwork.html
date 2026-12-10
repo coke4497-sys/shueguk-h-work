@@ -275,6 +275,9 @@
   .bl{ margin:4px 0 10px; }
   .blsec{ margin-top:10px; }
   .blt{ font-size:13.5px; font-weight:700; color:#6B5B7B; margin-bottom:6px; }
+  .blfast{ display:none; }
+  #qwrap.fast .blfast{ display:block; }
+  #qwrap.fast .blpaper{ display:none; }
   .blg{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px 8px; }
   .blg label{ display:flex; align-items:center; gap:6px; }
   .blg .blw{ display:flex; align-items:center; gap:6px; flex:1; min-width:0; }
@@ -1178,14 +1181,17 @@
    * 문항 정보 bl = [{t:절 제목, n:빈칸 수}] (허브 wkly.html 복습 빈칸). 답 글은 예시 답(ans)과 같은 꼴
    * '[절 제목]\n1) 답  2) 답' 을 절마다 빈 줄로 잇는다 — 선생님이 예시 답과 나란히 보고 맞힌 수를 기록한다. 하나도 안 적으면 사진만. */
   function blOf(q){ const it=meta&&meta.items&&meta.items[q]; return it&&Array.isArray(it.bl)&&it.bl.length?it.bl:null; }
-  function blInp(q, si, i){ return '<span class="blw"><b>'+(i+1)+'</b><input type="text" data-bs="'+si+'" data-bi="'+i+'" oninput="blInput('+q+')"></span>'; }
+  function blInp(q, si, i){ return '<span class="blw"><b>'+(i+1)+'</b><input type="text" data-bs="'+si+'" data-bi="'+i+'" oninput="blInput('+q+',this)"></span>'; }
   function blHtml(q){   // 교재 글(h)이 있으면 그 글 속 '( n )' 자리에 칸을 넣는다 — 보면서 적게(2026-12-10 원장님)
     return '<div class="bl" id="bl'+q+'">'+blOf(q).map((z,si)=>{
       const n=Math.max(0,Number(z.n)||0), done={};
       if(z.h){
         const body=String(z.h).replace(/<b>\s*\(\s*(\d+)\s*\)\s*<\/b>|\(\s(\d+)\s\)/g,(m,a,b)=>{ const i=Number(a||b)-1; if(!(i>=0&&i<n)||done[i]) return m; done[i]=1; return blInp(q,si,i); });
         const rest=Array.from({length:n},(_,i)=>i).filter(i=>!done[i]);
-        return '<div class="blsec blx">'+body+(rest.length?'<div class="blg">'+rest.map(i=>'<label>'+blInp(q,si,i)+'</label>').join('')+'</div>':'')+'</div>';
+        // 문제지 입력 = 교재 글 속 칸, 빠른 제출 = 빈칸만(2026-12-10 원장님) — 두 칸은 같은 값으로 맞춘다(blInput)
+        return '<div class="blsec blx blpaper">'+body+(rest.length?'<div class="blg">'+rest.map(i=>'<label>'+blInp(q,si,i)+'</label>').join('')+'</div>':'')+'</div>'
+          +'<div class="blsec blfast"><div class="blt">'+escapeHtml(z.t||('빈칸 '+(si+1)))+'</div><div class="blg">'
+          +Array.from({length:n},(_,i)=>'<label>'+blInp(q,si,i)+'</label>').join('')+'</div></div>';
       }
       return '<div class="blsec"><div class="blt">'+escapeHtml(z.t||('빈칸 '+(si+1)))+'</div><div class="blg">'
         +Array.from({length:n},(_,i)=>'<label>'+blInp(q,si,i)+'</label>').join('')+'</div></div>';
@@ -1197,12 +1203,14 @@
     const t=B.map((z,si)=>'['+(z.t||'')+']\n'+Array.from({length:Math.max(0,Number(z.n)||0)},(_,i)=>{ const el=w.querySelector('input[data-bs="'+si+'"][data-bi="'+i+'"]'); const v=el?el.value.replace(/\s+/g,' ').trim():''; if(v) any=true; return (i+1)+') '+v; }).join('  ')).join('\n\n');
     return any?t:'';
   }
-  function blInput(q){ const ta=document.querySelector('#q'+q+' textarea.eans'); const v=blText(q); if(ta) ta.value=v; pickText(q, v); }
+  function blInput(q, el){
+    if(el){ const w=document.getElementById('bl'+q); if(w) w.querySelectorAll('input[data-bs="'+el.dataset.bs+'"][data-bi="'+el.dataset.bi+'"]').forEach(x=>{ if(x!==el) x.value=el.value; }); }
+    const ta=document.querySelector('#q'+q+' textarea.eans'); const v=blText(q); if(ta) ta.value=v; pickText(q, v); }
   function blFill(q, v){   // 이 기기에 남은 답 글을 칸에 다시 채운다
     const w=document.getElementById('bl'+q); if(!w) return;
     String(v||'').split(/\n\s*\n/).forEach((blk,si)=>{ const body=blk.replace(/^\[[^\]\n]*\]\n?/,'');
       const re=/(\d+)\) ([\s\S]*?)(?=\s{2}\d+\) |$)/g; let m;
-      while((m=re.exec(body))){ const el=w.querySelector('input[data-bs="'+si+'"][data-bi="'+(Number(m[1])-1)+'"]'); if(el) el.value=m[2].trim(); } });
+      while((m=re.exec(body))){ w.querySelectorAll('input[data-bs="'+si+'"][data-bi="'+(Number(m[1])-1)+'"]').forEach(el=>{ el.value=m[2].trim(); }); } });
     blInput(q);
   }
   function photoDel(i, q){ q=Number(q); (PHOTOS[q]||[]).splice(Number(i),1); photoDraw(q); }

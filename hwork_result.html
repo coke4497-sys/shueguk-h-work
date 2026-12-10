@@ -714,11 +714,15 @@ async function loadDrafts(){
       if(a>0 && a===Number(lastAsk(d.q))) DRAFT[d.q]=d;
       // 사진 첨삭 초안(2026-12-09 원장님 — 학생이 올린 사진을 클로슈가 첨삭, 선생님 확인 뒤 보냄): after_id = -(그 문항 마지막 사진 id).
       // 답장 기다리는 질문 초안이 있으면 그쪽이 먼저
-      else if(a<0 && -a===phLast(d.q) && !(DRAFT[d.q] && Number(DRAFT[d.q].after_id)>0)) DRAFT[d.q]=d; }); }catch(e){}   // 092 전 DB 면 초안 없이
+      else if(a<0 && -a===phLast(d.q) && !(DRAFT[d.q] && Number(DRAFT[d.q].after_id)>0)) DRAFT[d.q]=d;
+      // 직접 입력 답 첨삭 초안(2026-12-10 원장님) — 사진 첨삭 초안이 없을 때만
+      else if(a===TYPED && !DRAFT[d.q]) DRAFT[d.q]=d; }); }catch(e){}   // 092 전 DB 면 초안 없이
 }
+const TYPED=-2000000000;   // 직접 입력 답 첨삭 초안 after_id — 리포트 tools/hwork_qa_draft.py TYPED 와 같은 값
 function phLast(q){ let m=0; PH.forEach(p=>{ if(String(p.q)===String(q) && Number(p.id)>m) m=Number(p.id); }); return m; }
 function draftHtml(q){
   const d=DRAFT[q]; if(!d) return '';
+  if(Number(d.after_id)===TYPED) return `<div class="dft${d.kind==='확인 필요'?' chk':''}"><b>클로슈 첨삭 초안 · 직접 입력한 답</b> 학생이 칸에 적은 답을 예시 답과 맞대 쓴 첨삭입니다. 학생 답을 보며 고친 뒤 [답장 보내기]를 눌러야 학생에게 갑니다.<button type="button" onclick="dropDraft('${q}')">초안 지우기</button>${d.note?`<div class="why">${esc(d.note)}</div>`:''}</div>`;
   if(Number(d.after_id)<0) return `<div class="dft${d.kind==='확인 필요'?' chk':''}"><b>클로슈 사진 첨삭 초안</b> 학생 사진과 예시 답을 맞대 쓴 첨삭입니다. 사진을 보며 고친 뒤 [답장 보내기]를 눌러야 학생에게 갑니다.<button type="button" onclick="dropDraft('${q}')">초안 지우기</button>${d.note?`<div class="why">${esc(d.note)}</div>`:''}</div>`;
   return d.kind==='확인 필요'
     ? `<div class="dft chk"><b>클로슈 · 정답 확인 필요</b> 답장 칸의 글은 참고용입니다. 정답부터 확인해 주세요.<button type="button" onclick="dropDraft('${q}')">초안 지우기</button>${d.note?`<div class="why">${esc(d.note)}</div>`:''}</div>`
@@ -1065,7 +1069,7 @@ async function wlPhotoLoad(){
 }
 function wlPhotoHtml(){
   const L=WL.photo||[]; if(!L.length) return '';
-  return `<div class="wph"><h2>사진 첨삭 초안 ${L.length}개</h2><p>학생이 올린 사진을 클로슈가 예시 답과 맞대 첨삭해 두었습니다. 줄을 누르면 사진과 초안이 있는 채점 화면이 열려요.</p>${L.map(d=>`<a class="row" href="?sid=${d.sub_id}&q=${enc(d.q)}${window.HWT&&HWT.t?'&t='+enc(HWT.t):''}" target="_blank"><b>${esc(d.s.name)}</b> · ${esc(d.q)}번${d.kind==='확인 필요'?'<span class="dtag chk">확인 필요</span>':'<span class="dtag">첨삭 초안</span>'}<small>${esc(d.s.code)} · 제출 ${esc(d.s.ts||'')}</small></a>`).join('')}</div>`;
+  return `<div class="wph"><h2>첨삭 초안 ${L.length}개</h2><p>학생이 올린 사진이나 칸에 직접 적은 답을 클로슈가 예시 답과 맞대 첨삭해 두었습니다. 줄을 누르면 답과 초안이 있는 채점 화면이 열려요.</p>${L.map(d=>`<a class="row" href="?sid=${d.sub_id}&q=${enc(d.q)}${window.HWT&&HWT.t?'&t='+enc(HWT.t):''}" target="_blank"><b>${esc(d.s.name)}</b> · ${esc(d.q)}번${d.kind==='확인 필요'?'<span class="dtag chk">확인 필요</span>':'<span class="dtag">'+(Number(d.after_id)===TYPED?'직접 입력 첨삭':'사진 첨삭')+'</span>'}<small>${esc(d.s.code)} · 제출 ${esc(d.s.ts||'')}</small></a>`).join('')}</div>`;
 }
 function wlDraw(){
   document.querySelectorAll('.wl textarea[data-wk]').forEach(t=>{ WL.text[t.dataset.wk]=t.value; });

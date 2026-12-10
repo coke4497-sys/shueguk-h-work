@@ -479,7 +479,8 @@ function rpc(fn, p) {
   globalThis.MARK_MODE = true; DB.qa = [];
   DB.sub = { id: 88, teacher: '이현지', code: 'wkly shueguk 고1 1호 · DAY01 · 복습', name: '김철수', school: '화정고', grade: '고1', ts: '2026-12-09 15:00', got: 0, total: 0,
     detail: { '1': { ok: null, type: 'essay', mine: '(사진 답안)', ans: '1) 가' }, '2': { ok: null, type: 'essay', mine: '(사진 답안)', ans: '예시' } }, review: {}, review_at: null, checked: {}, marks: {} };
-  DB.drafts = [{ id: 501, sub_id: 88, q: '2', after_id: -9, kind: '초안', body: '첨삭 초안 글', note: '', mark: 'B' }];
+  DB.drafts = [{ id: 501, sub_id: 88, q: '2', after_id: -9, kind: '초안', body: '첨삭 초안 글', note: '', mark: 'B' },
+    { id: 502, sub_id: 88, q: '1', after_id: -2000000000, kind: '초안', body: '직접 입력 첨삭 글', note: '', mark: '14/16' }];
   const mk = await ctx.newPage(); const mkerr = []; mk.on('pageerror', e => mkerr.push(e.message));
   await mk.goto(U + 'hwork_result.html?sid=88&q=2'); await mk.waitForSelector('#rvq2 .mked');
   ok(await mk.locator('#rvq2 .mked button').count() === 4 && (await mk.locator('#rvq2 .mksug').textContent()).includes('B'), 'A·B·C·F 버튼 + 클로슈 제안 B');
@@ -488,6 +489,7 @@ function rpc(fn, p) {
   { const lp = (DB.subPatch || []).filter(x => x.marks).pop(); ok(lp && lp.marks['2'].v === 'B' && lp.marks['2'].by, 'B 누름 — marks[2] = B · 선생님 이름'); }
   ok(await mk.locator('#rvq2 .mked button.on').count() === 1 && await mk.locator('#rvq2 .mkl').count() === 1, '누른 버튼 표시 · 검사 기록 줄');
   await mk.goto(U + 'hwork_result.html?sid=88&q=1'); await mk.waitForSelector('#rvq1 .mked input', { timeout: 8000 }).catch(() => {});
+  ok((await mk.locator('#rvq1 .dft').textContent().catch(() => '')).includes('직접 입력한 답') && (await mk.locator('#rvq1 .mksug').textContent().catch(() => '')).includes('14/16'), '직접 입력 답 첨삭 초안 + 클로슈 제안 14/16');
   if (await mk.locator('#mkn1').count()) {
     await mk.fill('#mkn1', '17'); await mk.locator('#rvq1 .mked button').click(); await mk.waitForTimeout(200);
     ok(!(DB.subPatch || []).some(x => x.marks && x.marks['1']), '맞힌 수가 칸 수보다 크면 막음');

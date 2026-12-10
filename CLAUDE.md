@@ -307,3 +307,6 @@
 - 2026-12-10 이미 낸 4과제(고1·고2 1호 DAY01 문학·DAY02 독서 복습 빈칸)에 bl 을 넣었다(시트 saveHomework + hwork_homeworks). 허브 wkly.html 이 새로 내는 과제에는 bl 을 싣는다.
 - 검증: `LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) node tools/hwork-blanks-e2e.js [캡처 폴더]`(11건).
 - **교재 글 속에 칸**(같은 날 원장님 "보면서 입력을 할 수가 없어요"): `bl[i].h`(그 절의 교재 글 HTML, 정답 없음)가 있으면 `blHtml`이 글 속 '<b>( n )</b>' 자리에 번호 붙은 입력 칸(`.blx .blw`)을 넣는다 — 글을 읽으며 그 자리에 적는다. 글에서 못 찾은 번호는 아래 칸 묶음으로. h 는 허브 wkly.html `blPas`가 넣고, 같은 날 이미 낸 4과제에도 넣었다.
+- **직접 입력 첨삭 초안**(2026-12-10): 사진 없이 칸에 적은 답도 순찰이 첨삭 초안을 쓴다(hwork_qa_drafts after_id = `TYPED` −2000000000). hwork_result.html 이 그 초안을 '클로슈 첨삭 초안 · 직접 입력한 답'으로 채우고 mark 제안 알약도 같다. 검증 bank-e2e(134).
+
+- **빠른 제출 = 빈칸만 · 문제지 입력 = 교재 글 속 칸**(같은 날 원장님): `blHtml`이 글(h)이 있는 절마다 두 벌을 그린다 — `.blpaper`(교재 글 전부 + 글 속 칸)·`.blfast`(절 제목 + 빈칸 번호 칸만). `#qwrap.fast`면 빈칸만, 문제지 입력(또는 알약이 없는 과제)이면 글. 두 벌의 같은 칸은 `blInput(q, el)`이 같은 값으로 맞추고 `blFill`도 둘 다 채운다 — 방식을 바꿔도 적은 답이 그대로. 검증 hwork-blanks-e2e(14).

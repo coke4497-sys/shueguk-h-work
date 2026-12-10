@@ -37,11 +37,18 @@ const BL = [{ t: '문학 01 · 진달래꽃', n: 3 }, { t: '문학 02 · 서시'
   await p.goto('http://localhost:' + PORT + '/hwork.html'); await p.waitForTimeout(600);
   await p.selectOption('#teacherSel', '이수경'); await p.waitForTimeout(300); await p.selectOption('#codeSel', CODE); await p.waitForTimeout(600);
   await p.click('.dnd-go'); await p.waitForTimeout(200);
-  ok((await p.locator('#q2 .blt').allTextContents()).join('|') === '문학 01 · 진달래꽃' && await p.locator('#q2 .blg input').count() === 3 && await p.locator('#q2 .bl input').count() === 5, '절마다 빈칸 칸 — 3(글 없음: 칸 묶음) + 2');
+  ok((await p.locator('#q2 .blt:visible').allTextContents()).join('|') === '문학 01 · 진달래꽃' && await p.locator('#q2 .blg input:visible').count() === 3 && await p.locator('#q2 .bl input:visible').count() === 5, '절마다 빈칸 칸 — 3(글 없음: 칸 묶음) + 2 (문제지 입력)');
   ok(await p.locator('#q2 .blx .psg .blw input').count() === 2 && (await p.textContent('#q2 .blx')).includes('하늘을 우러러') && !(await p.textContent('#q2 .blx')).includes('( 1 )'), '교재 글이 있으면 글 속 ( n ) 자리에 칸 — 보면서 적음');
+  // 빠른 제출 = 빈칸만, 문제지 입력 = 교재 글 속 칸(2026-12-10 원장님)
+  await p.evaluate(() => qmodeSet('fast', true));
+  ok(await p.locator('#q2 .blx').isHidden() && await p.locator('#q2 .blfast .blg input:visible').count() === 2 && await p.locator('#q2 .bl input:visible').count() === 5 && !(await p.textContent('#q2 .blfast')).includes('하늘을'), '빠른 제출 — 글 없이 빈칸만');
+  await p.fill('#q2 .blfast input[data-bs="1"][data-bi="0"]', '한 점');
+  await p.evaluate(() => qmodeSet('paper', true));
+  ok(await p.locator('#q2 .blfast').isHidden() && (await p.inputValue('#q2 .blx input[data-bs="1"][data-bi="0"]')) === '한 점', '문제지 입력으로 바꿔도 적은 답 그대로');
+  await p.evaluate(() => { document.querySelectorAll('#q2 .bl input').forEach(i => i.value = ''); blInput(2); });
   ok(await p.locator('#q2 .rvph label.add input[type=file]').count() === 1, '같은 문항에 [사진 올리기]도');
   ok((await p.textContent('#q2 .qtype')).includes('직접 입력 또는 사진'), '문항 머리 — 직접 입력 또는 사진');
-  await p.fill('#q2 input[data-bs="0"][data-bi="0"]', '역겨워'); await p.fill('#q2 input[data-bs="1"][data-bi="1"]', '바람');
+  await p.fill('#q2 input[data-bs="0"][data-bi="0"]', '역겨워'); await p.fill('#q2 .blx input[data-bs="1"][data-bi="1"]', '바람');
   const want = '[문학 01 · 진달래꽃]\n1) 역겨워  2)   3) \n\n[문학 02 · 서시]\n1)   2) 바람';
   ok(await p.evaluate(w => picks[2] === w, want) && (await p.textContent('#cnt')) === '1', '적은 칸 → 예시 답과 같은 꼴 답 글 · 답한 문항');
   await p.evaluate(() => { document.querySelectorAll('#q2 .bl input').forEach(i => i.value = ''); blInput(2); });
@@ -49,7 +56,7 @@ const BL = [{ t: '문학 01 · 진달래꽃', n: 3 }, { t: '문학 02 · 서시'
   await p.setInputFiles('#q2 .rvph input[type=file]', IMG); await p.waitForTimeout(1200);
   ok(await p.evaluate(() => picks[2] === '(사진 답안)'), '사진만 — (사진 답안)');
   await p.evaluate(w => blFill(2, w), want);
-  ok((await p.inputValue('#q2 input[data-bs="0"][data-bi="0"]')) === '역겨워' && (await p.inputValue('#q2 input[data-bs="1"][data-bi="1"]')) === '바람' && await p.evaluate(w => picks[2] === w, want), '이어 풀기 — 답 글을 칸에 다시 채움(사진과 함께)');
+  ok((await p.inputValue('#q2 input[data-bs="0"][data-bi="0"]')) === '역겨워' && (await p.inputValue('#q2 .blx input[data-bs="1"][data-bi="1"]')) === '바람' && (await p.inputValue('#q2 .blfast input[data-bs="1"][data-bi="1"]')) === '바람' && await p.evaluate(w => picks[2] === w, want), '이어 풀기 — 답 글을 칸에 다시 채움(사진과 함께)');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= 391), '휴대폰 가로 넘침 없음');
   if (SHOT) await p.locator('#q2').screenshot({ path: SHOT + '/blank-quiz.png' });
   await p.click('#q1 .ox button:nth-child(1)');
