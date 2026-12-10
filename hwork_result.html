@@ -934,7 +934,7 @@ async function boot(){
 /* 주소 없이 열면 — 답장을 기다리는 질문(마지막 글이 학생) 목록 */
 async function waitList(re){
   if(re){   // 다시 읽기 — 다른 탭(문제·채점 화면)에서 답장을 보냈으면 목록에서 빼기 (2026-12-04 원장님 "보냈는데 리스트가 지워지지 않아요")
-    let rows=[]; try{ rows=await sb('/hwork_qa?select=id,sub_id,q,who,body,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts)&order=id.desc&limit=2000'); }catch(e){ return; }
+    let rows=[]; try{ rows=await sb('/hwork_qa?select=id,sub_id,q,who,name,body,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts)&order=id.desc&limit=2000'); }catch(e){ return; }
     const last={}; rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(!(k in last)) last[k]=r; });
     const clr=await wlCleared();
     const keep=WL.rows.filter(r=>{ const m=last[r.sub_id+'|'+r.q]; return (!m||m.who==='학생') && !clr.has(r.sub_id+'|'+r.q+'|'+(m?m.id:r.id)); });
@@ -945,7 +945,7 @@ async function waitList(re){
     return;
   }
   let rows=[];
-  try{ rows=await sb('/hwork_qa?select=id,sub_id,q,who,body,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts)&order=id.desc&limit=2000'); }catch(e){}
+  try{ rows=await sb('/hwork_qa?select=id,sub_id,q,who,name,body,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts)&order=id.desc&limit=2000'); }catch(e){}
   const seen=new Set(), wait=[];
   const clr=await wlCleared();
   rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(seen.has(k)) return; seen.add(k); if(r.who==='학생'&&r.s&&(!window.HWT||HWT.mine(r.s.teacher, r.s.code))&&!clr.has(k+'|'+r.id)) wait.push(r); });
@@ -960,9 +960,13 @@ async function wlReplyLoad(){
   WL.rpl=null; wlRplBtn();
   try{
     const qa=WL.qa||[]; const waitSub=new Set(WL.rows.map(r=>String(r.sub_id)));
+    // 질문에 답한 선생님도 보낸다 (2026-12-10 원장님 "질문에 답한 선생님이 보낼 수 있어야") — 내 과제가 아니어도 내가 쓴 답장이 안 읽혔으면 대상.
+    // 그런 제출은 WL.rows(내 과제만)에 없으니 답장 기다리는 문항이 남았는지 대화에서 직접 본다.
+    const me=window.HWT&&HWT.t, lastBy={}; qa.forEach(m=>{ const k=m.sub_id+'|'+m.q; if(!lastBy[k]||m.id>lastBy[k].id) lastBy[k]=m; });
+    Object.keys(lastBy).forEach(k=>{ if(lastBy[k].who==='학생') waitSub.add(k.split('|')[0]); });
     const kst2=iso=>{ const d=new Date(new Date(iso).getTime()+9*3600e3); if(isNaN(d)) return ''; const p=n=>String(n).padStart(2,'0'); return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()); };
     const un={}, s={};
-    qa.forEach(m=>{ if(m.who!=='선생님'||m.read_at||!m.s) return; if(window.HWT&&!HWT.mine(m.s.teacher, m.s.code)) return; const k=String(m.sub_id); if(waitSub.has(k)) return;
+    qa.forEach(m=>{ if(m.who!=='선생님'||m.read_at||!m.s) return; if(window.HWT&&!HWT.mine(m.s.teacher, m.s.code)&&!(me&&m.name===me)) return; const k=String(m.sub_id); if(waitSub.has(k)) return;
       const o=un[k]||(un[k]={ rid:0, rat:'' }); if(m.id>o.rid) o.rid=m.id; const a=kst2(m.at); if(a>o.rat) o.rat=a; s[k]=m.s; });
     const ids=Object.keys(un); if(!ids.length){ WL.rpl=[]; return wlRplBtn(); }
     const all=async path=>{ let out=[], off=0; for(;;){ const pg=await sb(path+'&limit=1000&offset='+off)||[]; out=out.concat(pg); if(pg.length<1000) return out; off+=1000; } };
@@ -981,7 +985,7 @@ function wlRplBtn(){
   b.textContent='답장 알림톡 '+WL.rpl.length+'건'; b.disabled=!WL.rpl.length;
 }
 async function wlRplRefresh(){   // 목록에서 답장을 보낸 뒤 — 대상이 바뀌므로 대화를 다시 읽어 센다
-  try{ WL.qa=await sb('/hwork_qa?select=id,sub_id,q,who,body,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts)&order=id.desc&limit=2000')||WL.qa; }catch(e){}
+  try{ WL.qa=await sb('/hwork_qa?select=id,sub_id,q,who,name,body,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts)&order=id.desc&limit=2000')||WL.qa; }catch(e){}
   wlReplyLoad();
 }
 function wlRplOpen(){
