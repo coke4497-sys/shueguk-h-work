@@ -476,6 +476,12 @@
 .cdr .t{font-family:'Do Hyeon';font-size:20px}.cdr.o .t{color:#2f6e4f}.cdr.x .t{color:#a3362f}
 .cdr .m{color:#5C6A64}.cdr .k small{color:#5C6A64}
 .cdgo{margin-top:14px;width:100%;min-height:52px;border:0;border-radius:14px;background:#4a4266;color:#fff;font-size:17px;font-family:inherit;cursor:pointer}
+.cdo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}
+.cdo .cdol{grid-column:1/-1;font-size:14px;color:#5A4A6A}
+.cdo button{min-height:58px;border:0;border-radius:14px;background:#EDE4F4;color:#3a3150;font-size:19px;font-family:inherit;cursor:pointer;padding:8px 10px;word-break:keep-all}
+.cdo button:disabled{cursor:default;opacity:.55}
+.cdo button.ok{background:#DCEBE3;color:#2f6e4f;opacity:1;font-weight:700}
+.cdo button.ng{background:#FBE0E4;color:#a3362f;opacity:1}
 .cdh{margin:4px 0 8px;font-size:14px;color:#5A4A6A}.cdh b{font-family:'Do Hyeon';font-size:22px;letter-spacing:4px;color:#4a4266;margin-left:6px}
 body.cardmode #qmode,body.cardmode .qmode-n,body.cardmode #submit{display:none}
 body.cardmode #qwrap{padding-bottom:90px}
@@ -1079,14 +1085,36 @@ body.cardmode #qwrap{padding-bottom:90px}
   const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   function chosung(t){ return String(t||'').replace(/[\uAC00-\uD7A3]/g, c=>CHO[Math.floor((c.charCodeAt(0)-0xAC00)/588)]); }
   function cardHint(q){ const a=cardKey(q).split('/')[0].trim(); return /[\uAC00-\uD7A3]/.test(a)?chosung(a):''; }
+  /* 낱말 버튼 넷 (2026-12-11 원장님 "초성 힌트가 있어도 어렵네요 · 문항 하나당 낱말 버튼을 네 개") — 정답 + 같은 과제 다른 빈칸의 정답 셋
+     (같은 절 먼저, 글자 수가 비슷한 것 먼저). 순서는 문항마다 늘 같다. 데이터 변경 없음. */
+  function cdHash(t){ let h=2166136261; for(const c of String(t)){ h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0; } return h; }
+  function cardOpts(q){
+    const it=meta.items[q]||{}, k0=cardKey(q).split('/')[0].trim(); if(!k0) return null;
+    const acc=new Set(cardKey(q).split('/').map(x=>x.trim().replace(/\s+/g,'')));
+    const seen=new Set(), cand=[];
+    for(let i=1;i<=meta.count;i++){ if(i===q) continue; const w=cardKey(i).split('/')[0].trim(), n=w.replace(/\s+/g,'');
+      if(!w || acc.has(n) || seen.has(n)) continue; seen.add(n);
+      const o=meta.items[i]||{}; cand.push({ w, s:(o.sec&&o.sec===it.sec)?0:1, d:Math.abs(w.length-k0.length), h:cdHash(q+'|'+w) }); }
+    if(!cand.length) return null;
+    cand.sort((a,b)=>a.s-b.s||a.d-b.d||a.h-b.h);
+    const opts=[k0].concat(cand.slice(0,3).map(c=>c.w));
+    return opts.sort((a,b)=>cdHash(q+'#'+a)-cdHash(q+'#'+b));
+  }
+  function cardPick(q, i){
+    if(CD.done[q]) return; const o=(CD.opts||{})[q]; if(!o) return; const w=o[i];
+    const inp=document.querySelector('#q'+q+' input.tans'); if(inp) inp.value=w; picks[q]=w; pickText(q, w);
+    cardCheck(q);
+  }
   function cardInit(){
     if(!meta) return; CD.done={};
     for(let q=1;q<=meta.count;q++){ const box=document.getElementById('q'+q); if(!box) continue;
       if(!box.querySelector('.cdk')){
-        const inp=box.querySelector('input.tans'); const hn=cardHint(q);
-        if(inp && hn) inp.insertAdjacentHTML('beforebegin', `<div class="cdh">초성 힌트 <b>${escapeHtml(hn)}</b></div>`);
+        const inp=box.querySelector('input.tans'); const op=cardOpts(q); CD.opts=CD.opts||{};
+        if(inp && op){ CD.opts[q]=op; inp.style.display='none';
+          inp.insertAdjacentHTML('beforebegin', `<div class="cdo" id="cdo${q}"><div class="cdol">알맞은 낱말을 누르세요</div>${op.map((w,i)=>`<button type="button" onclick="cardPick(${q},${i})">${escapeHtml(w)}</button>`).join('')}</div>`); }
+        else { const hn=cardHint(q); if(inp && hn) inp.insertAdjacentHTML('beforebegin', `<div class="cdh">초성 힌트 <b>${escapeHtml(hn)}</b></div>`); }
         if(inp){ inp.setAttribute('enterkeyhint','done'); inp.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); cardCheck(q); } }); }
-        box.querySelector('.qbody').insertAdjacentHTML('beforeend', `<div class="cdk" id="cdk${q}"></div><button type="button" class="cdgo" id="cdgo${q}" onclick="cardBtn(${q})">제출</button>`);
+        box.querySelector('.qbody').insertAdjacentHTML('beforeend', `<div class="cdk" id="cdk${q}"></div><button type="button" class="cdgo" id="cdgo${q}" onclick="cardBtn(${q})"${op?' style="display:none"':''}>제출</button>`);
       }
       if(picks[q]!=null) cardReveal(q);
     }
@@ -1108,7 +1136,9 @@ body.cardmode #qwrap{padding-bottom:90px}
     const box=document.getElementById('q'+q), inp=box&&box.querySelector('input.tans'); if(inp){ inp.readOnly=true; inp.classList.add(good?'ok':'ng'); }
     const el=document.getElementById('cdk'+q);
     if(el) el.innerHTML=`<div class="cdr ${good?'o':'x'}"><span class="t">${good?'정답이에요!':'아쉬워요'}</span>${good?'':'<span class="m">내 답 '+escapeHtml(v||'(비움)')+'</span>'}<span class="k">정답 ${cardKeyHtml(k)}</span></div>`;
-    const b=document.getElementById('cdgo'+q); if(b) b.textContent = q<meta.count ? '다음 문항' : '모두 제출하고 맞힌 개수 보기';
+    const b=document.getElementById('cdgo'+q); if(b){ b.style.display=''; b.textContent = q<meta.count ? '다음 문항' : '모두 제출하고 맞힌 개수 보기'; }
+    const ob=document.querySelectorAll('#cdo'+q+' button'), kn=new Set(k.split('/').map(x=>x.trim().replace(/\s+/g,'')));
+    ob.forEach(x=>{ x.disabled=true; const n=x.textContent.trim().replace(/\s+/g,''); if(kn.has(n)) x.classList.add('ok'); else if(n===v.trim().replace(/\s+/g,'')) x.classList.add('ng'); });
   }
   function cardCheck(q){
     if(CD.done[q]){ cardBtn(q); return; }
