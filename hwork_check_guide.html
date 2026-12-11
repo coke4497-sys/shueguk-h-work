@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H WORK 과제 검사 안내</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#2b3a33; --sub:#54655c; --muted:#8a978f; --lav:#EDE4F4; --lav-d:#4A4266; --sky:#eef3f7; --sky-d:#4f6478; --paper:#e4efea; --card:#fff; --line:#e3e8e4; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--paper); color:var(--ink); font-family:'Gowun Dodum',sans-serif; line-height:1.7; }
+  .wrap{ max-width:680px; margin:0 auto; padding:24px 16px 56px; display:flex; flex-direction:column; gap:14px; }
+  .ey{ font-size:12px; letter-spacing:3px; color:#4b6157; }
+  h1{ margin:2px 0 0; font-family:'Gowun Batang',serif; font-size:26px; line-height:1.4; }
+  .lead{ font-size:15px; color:var(--sub); margin:4px 0 0; }
+  .card{ background:var(--card); border-radius:20px; padding:20px 18px; }
+  h2{ margin:0 0 10px; display:flex; align-items:baseline; gap:10px; font-family:'Gowun Batang',serif; font-size:19px; }
+  h2 .no{ font-family:'Do Hyeon'; font-weight:400; color:#7f9e8e; }
+  p{ margin:6px 0; font-size:15px; } ul{ margin:6px 0; padding-left:20px; } li{ margin:4px 0; font-size:15px; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-top:8px; }
+  .grid div{ background:#f6f7f4; border-radius:12px; padding:10px 12px; }
+  .grid .k{ display:block; font-family:'Do Hyeon'; font-size:17px; color:var(--ink); }
+  .grid .v{ font-size:13.5px; color:var(--sub); }
+  .ex{ background:var(--sky); border-radius:14px; padding:12px 14px; font-size:14px; color:var(--sky-d); margin-top:8px; }
+  .ex .r{ display:block; color:var(--ink); }
+  .tip{ background:var(--lav); color:var(--lav-d); border-radius:14px; padding:12px 14px; font-size:14px; margin-top:8px; }
+  table{ width:100%; border-collapse:collapse; margin-top:6px; font-size:14px; }
+  th,td{ text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th{ font-weight:400; color:var(--muted); font-size:12.5px; white-space:nowrap; }
+  td b{ white-space:nowrap; }
+  .back{ display:inline-block; font-size:14px; color:var(--lav-d); text-decoration:none; background:#fff; padding:7px 14px; border-radius:999px; align-self:flex-start; }
+  .flow{ display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+  .flow div{ display:flex; gap:10px; align-items:flex-start; background:#f6f7f4; border-radius:12px; padding:10px 12px; font-size:14.5px; }
+  .flow b.n{ flex:none; width:24px; height:24px; border-radius:50%; background:var(--lav); color:var(--lav-d); font-family:'Do Hyeon'; font-weight:400; display:inline-flex; align-items:center; justify-content:center; }
+  .pill{ display:inline-block; padding:1px 9px; border-radius:999px; background:var(--lav); color:var(--lav-d); font-size:13px; white-space:nowrap; }
+  .warn{ background:#fbeeea; color:#8a4b3e; border-radius:14px; padding:12px 14px; font-size:14px; margin-top:8px; }
+  .st{ display:inline-block; padding:1px 9px; border-radius:999px; font-size:13px; white-space:nowrap; }
+  .st.r{ background:#fbe3df; color:#9a3b2f; } .st.y{ background:#f9efd0; color:#7a6528; } .st.b{ background:#e9edf8; color:#4b5a86; } .st.p{ background:#f7e2ea; color:#8a3f5c; } .st.g{ background:#eef1ef; color:#5c6a64; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <span class="ey">이수경국어 · SHUEGUK · H WORK · 선생님용</span>
+    <h1>H WORK 과제 검사 안내</h1>
+    <p class="lead">학생이 낸 H WORK를 어떤 순서로 확인하고, 질문에 답하고, 검사를 마치는지 정리했습니다. 검사를 마치면 학생 화면에 ♥ 표시와 하트 팝업이 갑니다.</p>
+  </div>
+
+  <section class="card">
+    <h2><span class="no">1</span>학생 쪽에서는 이렇게 진행됩니다</h2>
+    <div class="flow">
+      <div><b class="n">1</b><span><b>제출</b> — 처음에는 O·X만 보이고 틀린 문항의 정답은 숨겨져 있습니다.</span></div>
+      <div><b class="n">2</b><span><b>오답하기</b> — 틀린 문항마다 ① 틀린 답을 고른 이유 ② 다시 고른 답 ③ 그 답이 정답인 이유를 적고 재채점합니다. 맞히면 그 문항은 <b>클리어</b>되고 정답이 열려요.</span></div>
+      <div><b class="n">3</b><span><b>질문</b> — 모르겠는 문항은 그 문항 카드에서 선생님께 질문합니다. 질문이 오면 담당 선생님 <b>슈톡 업무 카드</b>에 할 일이 생기고 휴대폰 알림이 갑니다.</span></div>
+      <div><b class="n">4</b><span><b>선생님 검사</b> — 답장하고, 잘 고친 문항을 확인하고, 마지막에 과제 검사를 마칩니다.</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">2</span>어디서 확인하나요?</h2>
+    <p><b>H WORK 메뉴 → 내 선생님 카드 → 채점·질문 확인</b>을 엽니다. 제출이 상태별로 묶여 보여요.</p>
+    <table>
+      <tr><th><span class="st r">답장 필요</span></th><td>학생 질문에 아직 답하지 않은 제출입니다. <b>가장 먼저</b> 처리합니다.</td></tr>
+      <tr><th><span class="st y">오답하기 중</span></th><td>학생이 아직 오답하기를 하고 있습니다. 알약의 숫자는 '클리어한 수 / 틀린 수'예요.</td></tr>
+      <tr><th><span class="st b">검사 대기</span></th><td>오답하기를 끝냈거나 처음부터 만점입니다. 선생님 검사만 남았습니다.</td></tr>
+      <tr><th><span class="st p">♥ 검사 완료</span></th><td>과제 검사를 마친 제출입니다(줄 바탕이 연분홍).</td></tr>
+      <tr><th><span class="st g">미제출</span></th><td>배정됐지만 아직 내지 않은 학생입니다. 맨 아래 묶음에 보여요.</td></tr>
+    </table>
+    <div class="tip">위 알약을 누르면 그 상태만 봅니다. [상태별]/[최근 제출순]으로 순서를 바꾸고, <b>주차</b>·학교·학년·이름으로 좁힐 수 있어요.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">3</span>제출 하나를 검사하는 순서</h2>
+    <p>목록에서 학생 줄을 누르면 <b>채점 결과 화면</b>이 새 탭으로 열립니다. 질문이 있거나 오답하기를 한 문항 카드가 먼저 펼쳐져 있어요.</p>
+    <div class="flow">
+      <div><b class="n">1</b><span><b>질문에 답장</b> — 문항 카드 아래 답장 칸에 적고 [답장 보내기]. 사진·영상·파일 첨부와 캡처 붙여넣기(Ctrl+V)가 됩니다. <span class="pill">클로슈 초안</span>이 미리 채워져 있으면 고쳐서 보내세요.</span></div>
+      <div><b class="n">2</b><span><b>오답하기 확인</b> — 학생이 적은 이유를 읽고, 잘 고쳤으면 <b>[잘 고쳤습니다 ♥]</b>. 답장 없이 이것만 눌러도 처리한 것으로 칩니다.</span></div>
+      <div><b class="n">3</b><span><b>과제 검사 완료</b> — 위 '과제 검사' 상자의 <b>[과제 검사 완료 · 하트 보내기 ♥]</b>. 한마디를 적을 수 있어요(선택). 확인하지 않은 문항도 함께 확인 처리됩니다.</span></div>
+    </div>
+    <div class="tip">틀렸다가 클리어한 문항이 여럿이면 '과제 검사' 상자의 <b>[클리어한 n번 모두 잘 고쳤습니다 ♥]</b>로 한 번에 누를 수 있습니다.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">4</span>수업 시간에 직접 설명했을 때</h2>
+    <p>질문 목록을 들고 다니며 학생과 직접 풀었다면 문항 카드의 <b>[수업에서 처리 · 완료]</b>를 누르세요.</p>
+    <ul>
+      <li>학생이 오답하기를 따로 하지 않아도 그 문항이 <b>클리어</b>됩니다.</li>
+      <li>남은 질문에는 '수업 시간에 직접 설명했어요.' 답장이 자동으로 들어가고, 슈톡 할 일도 완료됩니다.</li>
+      <li>채점·질문 확인 목록의 줄마다 있는 [수업에서 처리]도 같은 일을 해요.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">5</span>한꺼번에 처리하기</h2>
+    <table>
+      <tr><th>검사 완료</th><td>채점·질문 확인 목록의 <b>[검사 대기 n건 한 번에 검사 완료 ♥]</b> — 지금 거른 범위의 검사 대기 제출을 모두 검사 완료로 바꿉니다.</td></tr>
+      <tr><th>질문 답장</th><td><b>[질문 답장 · 답변 생성 ↗]</b> — 답장을 기다리는 질문만 모은 목록입니다. [전체 답변 생성하기]를 누르면 클로슈가 초안을 써 두고, 줄마다 고쳐 [보내기] 하거나 [초안 n개 모두 보내기]로 보냅니다.</td></tr>
+    </table>
+    <div class="warn">클로슈 초안은 <b>선생님이 보내기 전까지 학생에게 보이지 않습니다.</b> <span class="pill">클로슈 · 정답 확인 필요</span>가 붙은 초안은 한꺼번에 보내기에서 빠지니, 직접 읽고 보내 주세요.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">6</span>알림톡 보내기</h2>
+    <table>
+      <tr><th>답장 알림톡</th><td>학생에게 '질문에 답장이 왔습니다'를 알립니다. <b>답장 필요한 질문을 모두 처리해야</b> 보낼 수 있어요. 같은 답장으로는 한 번만 갑니다. 목록의 [답장 알림톡 n건]으로 모아서 보내세요.</td></tr>
+      <tr><th>미완료 알림톡</th><td>목록의 <b>[오답 중·미제출 알림톡]</b> — 아직 안 낸 학생과 오답하기가 남은 학생에게 보냅니다. 학생 한 명에게 하루 한 통이에요.</td></tr>
+    </table>
+    <div class="tip">이번 주 과제는 빼고 지난 과제만 알리고 싶으면 주차 거르기에서 <b>'이번 주 빼고'</b>를 고른 뒤 보내세요.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">7</span>이럴 땐 이렇게</h2>
+    <table>
+      <tr><th>정답이 틀렸어요</th><td>문항 카드의 <b>[정답·해설 고치기]</b> — 정답을 바꾸거나 '모두 정답(오류 문항)'으로 하면 이 과제의 모든 제출을 다시 채점합니다.</td></tr>
+      <tr><th>다시 입력 요청</th><td>학생이 [다시 입력하기]를 요청하면 '과제 검사' 상자 맨 위에 보입니다. <b>[요청대로 제출 초기화]</b>를 누르면 학생이 처음부터 다시 풉니다.</td></tr>
+      <tr><th>사진 답안</th><td>백지 테스트·복습 빈칸은 따로 안내합니다 → <a href="hwork_photo_guide.html">사진 답안 검사 안내</a></td></tr>
+      <tr><th>또 틀린 문항</th><td>결과 화면 위 '개인 리테스트' 상자에서 그 학생의 틀린 문항만 모아 <b>[리테스트 내기]</b>를 할 수 있어요.</td></tr>
+      <tr><th>오답 각인 리포트</th><td>리테스트 다음 단계로, <b>오답 각인 리포트</b>가 <b>분기별로 한 번</b> 나갑니다.</td></tr>
+    </table>
+  </section>
+</div>
+</body>
+</html>

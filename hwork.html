@@ -271,6 +271,28 @@
   .eans{ width:100%; min-height:96px; padding:11px 13px; border:1.5px solid var(--line); border-radius:10px;
     font-size:15px; font-family:inherit; background:#fafafb; resize:vertical; line-height:1.6; }
   .eans:focus{ outline:none; border-color:var(--lav); background:#fff; }
+  /* 빈칸 과제 직접 입력 (2026-12-10) */
+  .bl{ margin:4px 0 10px; }
+  .blsec{ margin-top:10px; }
+  .blt{ font-size:13.5px; font-weight:700; color:#6B5B7B; margin-bottom:6px; }
+  .blfast{ display:none; }
+  #qwrap.fast .blfast{ display:block; }
+  #qwrap.fast .blpaper{ display:none; }
+  .blg{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px 8px; }
+  .blg label{ display:flex; align-items:center; gap:6px; }
+  .blg .blw{ display:flex; align-items:center; gap:6px; flex:1; min-width:0; }
+  .blx{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:15px; line-height:2.1; }
+  .blx .psg{ margin:4px 0; }
+  .blx .src{ display:none; }
+  .blx .blw{ display:inline-flex; align-items:center; gap:3px; vertical-align:middle; margin:0 2px; }
+  .blx .blw b{ min-width:20px; height:20px; border-radius:6px; background:#EDE4F4; color:#6B5B7B; font-size:11.5px; display:inline-flex; align-items:center; justify-content:center; }
+  .blx .blw input{ width:8.5em; max-width:62vw; padding:4px 8px; border:1.5px solid #D6C9E4; border-radius:8px; font-size:15px; font-family:inherit; background:#FAF7FC; line-height:1.4; }
+  .blx .blw input:focus{ outline:none; border-color:var(--lav); background:#fff; }
+  .blg b{ min-width:22px; height:22px; border-radius:6px; background:#EDE4F4; color:#6B5B7B; font-size:12px; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .blg input{ flex:1; min-width:0; padding:8px 10px; border:1.5px solid var(--line); border-radius:9px; font-size:15px; font-family:inherit; background:#fafafb; }
+  .blg input:focus{ outline:none; border-color:var(--lav); background:#fff; }
+  .blph{ font-size:13.5px; font-weight:700; color:#6B5B7B; margin:12px 0 6px; }
+  .blph small{ font-weight:400; color:var(--muted); }
   #report td.cmp{ color:var(--lav-d); font-size:12.5px; }
   #report .snote{ text-align:center; font-size:12.5px; color:var(--muted); margin-top:6px; }
   #report .ess{ background:#fff; border-radius:12px; box-shadow:var(--shadow); padding:14px 16px; margin-bottom:12px; }
@@ -1012,6 +1034,7 @@
       else if(t==='ox'){ const btn=[...box.querySelectorAll('.ox button')].find(b=>b.textContent.trim().charAt(0)===v); if(btn && !btn.classList.contains('sel')) pickOX(Number(q), v, btn); }
       else if(btnItem(q)){ btnFill('p', Number(q), v); btnPickMain(Number(q), v); }
       else if(v===PHOTO_ANS){ return; }   // 사진은 이 기기에 남기지 않는다 — 다시 올려야 한다
+      else if(blOf(q)){ blFill(Number(q), v); }
       else { const el=box.querySelector('textarea.eans, input.tans'); if(el){ el.value=v; pickText(Number(q), v); } } });
     Object.keys(dr.picks2||{}).forEach(q=>{ const b=document.querySelectorAll('#alt'+q+' button')[Number(dr.picks2[q])-1]; if(b && !b.classList.contains('sel')) pickAlt(Number(q), Number(dr.picks2[q]), b); });
     Object.keys(dr.notes||{}).forEach(q=>{ const t=document.getElementById('note'+q); if(t){ t.value=dr.notes[q]; t.style.display='block'; setNote(Number(q), dr.notes[q]); } });
@@ -1081,7 +1104,9 @@
         <button type="button" onclick="pickOX(${q},'O',this)">O<small>맞다</small></button>
         <button type="button" onclick="pickOX(${q},'X',this)">X<small>틀리다</small></button></div>`;
     }else if(type==='essay'){
-      body=photoOk(q)
+      body=photoOk(q)&&blOf(q)
+        ? `<div class="qtype">${tlabel} · 직접 입력 또는 사진</div><div class="pickh tnote">빈칸에 직접 적거나, 교재에 채운 쪽을 사진으로 올려요 · 둘 다 해도 돼요</div>${blHtml(q)}<div class="blph">사진 올리기 <small>(3장까지)</small></div><div id="phw${q}">${RV.photoBox([], { add:'photoPick', q })}</div><textarea class="eans" style="display:none"></textarea>`
+        : photoOk(q)
         ? `<div class="qtype">${tlabel} · 사진 답안</div><div class="pickh tnote">종이에 쓴 답을 사진으로 올려요 · 3장까지 · 글로 적어도 돼요</div><div id="phw${q}">${RV.photoBox([], { add:'photoPick', q })}</div><textarea class="eans" placeholder="덧붙일 말이 있으면 적어 주세요(선택)." oninput="pickText(${q},this.value)"></textarea>`
         : `<div class="qtype">${tlabel}</div><textarea class="eans" placeholder="답안을 적어 주세요. 제출하면 예시 답과 비교할 수 있어요." oninput="pickText(${q},this.value)"></textarea>`;
     }else if(btnItem(q)){
@@ -1151,6 +1176,42 @@
     for(const f of files){ if(list.length>=3){ toast('한 문항에 사진은 3장까지예요'); break; }
       try{ list.push(await shrinkPhoto(f)); }catch(e){ toast(e.message); } }
     photoDraw(q);
+  }
+  /* 빈칸 과제 = 직접 입력 + 사진 (2026-12-10 원장님 "h work 빈칸 입력 과제는 직접 입력과 사진 올리기 모두 가능해야합니다", 리포트 104)
+   * 문항 정보 bl = [{t:절 제목, n:빈칸 수}] (허브 wkly.html 복습 빈칸). 답 글은 예시 답(ans)과 같은 꼴
+   * '[절 제목]\n1) 답  2) 답' 을 절마다 빈 줄로 잇는다 — 선생님이 예시 답과 나란히 보고 맞힌 수를 기록한다. 하나도 안 적으면 사진만. */
+  function blOf(q){ const it=meta&&meta.items&&meta.items[q]; return it&&Array.isArray(it.bl)&&it.bl.length?it.bl:null; }
+  function blInp(q, si, i){ return '<span class="blw"><b>'+(i+1)+'</b><input type="text" data-bs="'+si+'" data-bi="'+i+'" oninput="blInput('+q+',this)"></span>'; }
+  function blHtml(q){   // 교재 글(h)이 있으면 그 글 속 '( n )' 자리에 칸을 넣는다 — 보면서 적게(2026-12-10 원장님)
+    return '<div class="bl" id="bl'+q+'">'+blOf(q).map((z,si)=>{
+      const n=Math.max(0,Number(z.n)||0), done={};
+      if(z.h){
+        const body=String(z.h).replace(/<b>\s*\(\s*(\d+)\s*\)\s*<\/b>|\(\s(\d+)\s\)/g,(m,a,b)=>{ const i=Number(a||b)-1; if(!(i>=0&&i<n)||done[i]) return m; done[i]=1; return blInp(q,si,i); });
+        const rest=Array.from({length:n},(_,i)=>i).filter(i=>!done[i]);
+        // 문제지 입력 = 교재 글 속 칸, 빠른 제출 = 빈칸만(2026-12-10 원장님) — 두 칸은 같은 값으로 맞춘다(blInput)
+        return '<div class="blsec blx blpaper">'+body+(rest.length?'<div class="blg">'+rest.map(i=>'<label>'+blInp(q,si,i)+'</label>').join('')+'</div>':'')+'</div>'
+          +'<div class="blsec blfast"><div class="blt">'+escapeHtml(z.t||('빈칸 '+(si+1)))+'</div><div class="blg">'
+          +Array.from({length:n},(_,i)=>'<label>'+blInp(q,si,i)+'</label>').join('')+'</div></div>';
+      }
+      return '<div class="blsec"><div class="blt">'+escapeHtml(z.t||('빈칸 '+(si+1)))+'</div><div class="blg">'
+        +Array.from({length:n},(_,i)=>'<label>'+blInp(q,si,i)+'</label>').join('')+'</div></div>';
+    }).join('')+'</div>';
+  }
+  function blText(q){
+    const B=blOf(q), w=document.getElementById('bl'+q); if(!B||!w) return '';
+    let any=false;
+    const t=B.map((z,si)=>'['+(z.t||'')+']\n'+Array.from({length:Math.max(0,Number(z.n)||0)},(_,i)=>{ const el=w.querySelector('input[data-bs="'+si+'"][data-bi="'+i+'"]'); const v=el?el.value.replace(/\s+/g,' ').trim():''; if(v) any=true; return (i+1)+') '+v; }).join('  ')).join('\n\n');
+    return any?t:'';
+  }
+  function blInput(q, el){
+    if(el){ const w=document.getElementById('bl'+q); if(w) w.querySelectorAll('input[data-bs="'+el.dataset.bs+'"][data-bi="'+el.dataset.bi+'"]').forEach(x=>{ if(x!==el) x.value=el.value; }); }
+    const ta=document.querySelector('#q'+q+' textarea.eans'); const v=blText(q); if(ta) ta.value=v; pickText(q, v); }
+  function blFill(q, v){   // 이 기기에 남은 답 글을 칸에 다시 채운다
+    const w=document.getElementById('bl'+q); if(!w) return;
+    String(v||'').split(/\n\s*\n/).forEach((blk,si)=>{ const body=blk.replace(/^\[[^\]\n]*\]\n?/,'');
+      const re=/(\d+)\) ([\s\S]*?)(?=\s{2}\d+\) |$)/g; let m;
+      while((m=re.exec(body))){ w.querySelectorAll('input[data-bs="'+si+'"][data-bi="'+(Number(m[1])-1)+'"]').forEach(el=>{ el.value=m[2].trim(); }); } });
+    blInput(q);
   }
   function photoDel(i, q){ q=Number(q); (PHOTOS[q]||[]).splice(Number(i),1); photoDraw(q); }
   function photoDraw(q){

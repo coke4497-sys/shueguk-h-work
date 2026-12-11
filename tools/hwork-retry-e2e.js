@@ -255,7 +255,7 @@ function rpc(fn, p) {
     }
     if (u.endsWith('/rest/v1/hwork_qa') && rt.request().method() === 'POST') { QAPOST.push(JSON.parse(rt.request().postData())); return rt.fulfill({ status: 201, body: '' }); }
     if (u.includes('/rest/v1/hwork_qa?select=id,sub_id,q,who')) return rt.fulfill({ json: (q => (q.get('offset') && q.get('offset') !== '0') ? [] : [
-      { id: 1, sub_id: 41, q: '3', who: '학생' }, { id: 2, sub_id: 41, q: '3', who: '선생님', read_at: null }, { id: 3, sub_id: 42, q: '2', who: '학생' }])(new URL(u).searchParams) });
+      { id: 1, sub_id: 41, q: '3', who: '학생' }, { id: 2, sub_id: 41, q: '3', who: '선생님', name: '김사명', read_at: null }, { id: 3, sub_id: 42, q: '2', who: '학생' }])(new URL(u).searchParams) });
     if (u.includes('/rest/v1/hwork_qa?select=q,who')) { const sid = new URL(u).searchParams.get('sub_id'); return rt.fulfill({ json: [{ sub_id: 41, q: '3', who: '학생' }, { sub_id: 41, q: '3', who: '선생님' }, { sub_id: 42, q: '2', who: '학생' }].filter(m => 'eq.' + m.sub_id === sid) }); }
     // 배정 · 재원 명단 — 미제출 줄과 한꺼번에 알림톡 (2026-11-25)
     if (u.includes('/rest/v1/assignments')) return rt.fulfill({ json: (new URL(u).searchParams.get('offset') || '0') !== '0' ? [] : [
@@ -308,6 +308,13 @@ function rpc(fn, p) {
   const rpA = ALIMPOST[ALIMPOST.length - 1];
   ok(rpA && rpA.kind === "hwork_reply" && rpA.items.length === 1 && rpA.items[0].to === "01011110001" && rpA.items[0].vars.접근코드 === "K1" && /^RA:무원고\|R\d+$/.test(rpA.items[0].date), '답장 알림톡 보내기 — hwork_reply · 학생 번호 · 가장 늦은 답장 번호 열쇠(같은 답장으로 두 번 안 감) ' + (rpA && rpA.items[0].date));
   await tp.click('#hwa [data-x]');
+  // 질문에 답한 선생님도 보낸다 (2026-12-10) — 이수경 과제지만 김사명이 답장을 썼으면 김사명 화면에도 답장 알림톡 1건
+  await tp.goto('http://localhost:' + PORT + '/hwork_teacher.html?t=' + encodeURIComponent('김사명')); await tp.waitForTimeout(700);
+  ok(await tp.locator('#listBody tr.r').count() === 0 && (await tp.textContent('.alimbulk >> nth=0')).includes('답장 알림톡 1건'), '답장한 선생님(김사명) 화면 — 목록은 비어도 답장 알림톡 1건');
+  await tp.click('.alimbulk >> nth=0'); await tp.waitForSelector('#hwa .go'); await tp.waitForTimeout(150);
+  ok((await tp.textContent('#hwa')).includes('박보검') && !(await tp.textContent('#hwa')).includes('정해인'), '김사명 답장 알림톡 창 — 박보검만');
+  await tp.click('#hwa [data-x]');
+  await tp.goto('http://localhost:' + PORT + '/hwork_teacher.html?t=' + encodeURIComponent('이수경')); await tp.waitForTimeout(700);
 
   // 목록 가독성 — 답장 필요 맨 위·상태 알약·거르기·제목 두 줄 (2026-11-17)
   ok((await tp.textContent('#listBody tr.r >> nth=0')).includes('정해인') && (await tp.textContent('#listBody tr:has-text("정해인") .stp')).includes('답장 필요 1') && await tp.locator('#listBody tr.needr').count() === 1, '답장 필요한 제출이 맨 위 · 답장 필요 1');
