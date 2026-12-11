@@ -78,7 +78,7 @@ function fake(rt, u, method, body) {
   }
   if (rest.startsWith('/hwork_qa')) {
     if (method === 'GET') { const m = rest.match(/sub_id=eq\.(\d+)/); return rt.fulfill({ json: m ? DB.qa.filter(x => x.sub_id == m[1]) : DB.qa.slice().sort((a, b) => b.id - a.id) }); }
-    if (method === 'POST') { const r = JSON.parse(body); const row = Object.assign({ id: 900 + DB.qa.length, at: new Date().toISOString(), read_at: null, mine: '', s: DB.qa[0].s }, r); DB.qa.push(row); DB.calls.push({ fn: 'qa-post', r }); return rt.fulfill({ status: 201, json: [row] }); }
+    if (method === 'POST') { const r = JSON.parse(body); const row = Object.assign({ id: 900 + DB.qa.length, at: new Date().toISOString(), read_at: null, mine: '', s: (DB.qa[0]||{}).s }, r); DB.qa.push(row); DB.calls.push({ fn: 'qa-post', r }); return rt.fulfill({ status: 201, json: [row] }); }
     if (method === 'PATCH') { DB.patches.push(rest); return rt.fulfill({ status: 204, body: '' }); }
     if (method === 'DELETE') { DB.deletes.push(rest); return rt.fulfill({ status: 204, body: '' }); }
   }
@@ -490,6 +490,16 @@ function rpc(fn, p) {
   await mk.locator('#rvq2 .mked button', { hasText: 'B' }).click(); await mk.waitForTimeout(300);
   { const lp = (DB.subPatch || []).filter(x => x.marks).pop(); ok(lp && lp.marks['2'].v === 'B' && lp.marks['2'].by, 'B 누름 — marks[2] = B · 선생님 이름'); }
   ok(await mk.locator('#rvq2 .mked button.on').count() === 1 && await mk.locator('#rvq2 .mkl').count() === 1, '누른 버튼 표시 · 검사 기록 줄');
+  // 답장을 보내면 클로슈 제안 등급도 함께 기록 (2026-12-11 원장님 — 선생님은 읽고 고쳐 보내기만)
+  DB.sub.marks = {}; DB.drafts = [{ id: 503, sub_id: 88, q: '2', after_id: -9, kind: '초안', body: '첨삭 초안 글', note: '', mark: 'A' }];
+  await mk.goto(U + 'hwork_result.html?sid=88&q=2'); await mk.waitForSelector('#rvq2 textarea[data-rin="2"]');
+  ok((await mk.locator('#rvq2 .dft').textContent()).includes('검사 기록 A도 함께 저장'), '초안 안내 — 보내면 검사 기록도 함께');
+  ok((await mk.inputValue('#rvq2 textarea[data-rin="2"]')) === '첨삭 초안 글', '답장 칸에 초안');
+  await mk.fill('#rvq2 textarea[data-rin="2"]', '선생님이 고친 첨삭'); const nqa = (DB.qaPost || []).length;
+  await mk.click('#rvq2 [data-send="2"]'); await mk.waitForTimeout(600);
+  { const lp = (DB.subPatch || []).filter(x => x.marks).pop(); ok(lp && lp.marks['2'].v === 'A' && lp.marks['2'].by, '보내기 — 검사 기록 A 저장'); }
+  ok(JSON.stringify(DB.qaPost || DB.qa || []).includes('선생님이 고친 첨삭'), '보내기 — 고친 글이 답장으로');
+  DB.sub.marks = { '2': { v: 'B', by: '이현지', at: '2026-12-09 15:00' } }; DB.qa = []; DB.drafts = [{ id: 502, sub_id: 88, q: '1', after_id: -2000000000, kind: '초안', body: '직접 입력 첨삭 글', note: '', mark: '14/16' }];
   await mk.goto(U + 'hwork_result.html?sid=88&q=1'); await mk.waitForSelector('#rvq1 .mked input', { timeout: 8000 }).catch(() => {});
   ok((await mk.locator('#rvq1 .dft').textContent().catch(() => '')).includes('직접 입력한 답') && (await mk.locator('#rvq1 .mksug').textContent().catch(() => '')).includes('14/16'), '직접 입력 답 첨삭 초안 + 클로슈 제안 14/16');
   if (await mk.locator('#mkn1').count()) {
