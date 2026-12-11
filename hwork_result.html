@@ -1090,7 +1090,7 @@ function wlDraw(){
       <textarea data-wk="${esc(k)}" maxlength="5000" placeholder="학생에게 보낼 답장">${esc(wlText(k))}</textarea>
       <div class="wact"><button type="button" class="go" data-wsend="${esc(k)}">보내기</button>${d?`<button type="button" class="sub" data-wdrop="${esc(k)}">초안 지우기</button>`:''}<a href="?sid=${r.sub_id}&q=${enc(r.q)}${window.HWT&&HWT.t?'&t='+enc(HWT.t):''}" target="_blank">문제·채점 화면에서 보기 ↗</a></div></div>`; };
   $('view').innerHTML=wlPhotoHtml()+`<div class="wl"><h1>답장을 기다리는 H WORK 질문</h1><p>줄을 누르면 클로슈가 쓴 답장 초안이 열립니다. 고친 뒤 [보내기]를 누르면 그 학생에게 갑니다. 수업 시간에 직접 설명했다면 [수업에서 처리 · 완료]를 누르세요.</p>
-    ${`<div class="wtool">${WL.rows.length?`<button type="button" id="genAll">전체 답변 생성하기</button><button type="button" id="sendAll" ${ready?'':'disabled'}>초안 ${ready}개 모두 보내기</button>`:''}${WL.rows.length?`<button type="button" id="clrAll" onclick="wlClearAll()" title="학생 질문 글은 그대로 두고 이 목록에서만 치웁니다">목록 전체 치우기</button>`:''}<button type="button" id="rplAlim" class="rpl" onclick="wlRplOpen()" title="질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제 — ‘H WORK 질문 답장 안내’ 알림톡. 같은 답장으로는 한 번만 갑니다">답장 알림톡</button><span class="wsort"><button type="button" class="${WL.sort==='sub'?'on':''}" onclick="wlSetSort('sub')">최근 제출순</button><button type="button" class="${WL.sort==='q'?'on':''}" onclick="wlSetSort('q')">최근 질문순</button></span><span class="wmsg" id="wmsg">${WL.reqAt?'클로슈에게 '+esc(WL.reqAt)+'에 요청했어요. 보통 몇 분 안에 초안이 채워집니다(30초마다 다시 확인).':''}${chk?` · 정답 확인 필요 ${chk}개는 모두 보내기에서 빠집니다`:''}</span></div>`}
+    ${`<div class="wtool"><button type="button" id="genAll" title="질문 답장 초안과 서술형(백지 테스트·복습 빈칸) 첨삭 초안을 함께 만듭니다">전체 답변 생성하기 · 서술형 첨삭 포함</button>${WL.rows.length?`<button type="button" id="sendAll" ${ready?'':'disabled'}>초안 ${ready}개 모두 보내기</button>`:''}${WL.rows.length?`<button type="button" id="clrAll" onclick="wlClearAll()" title="학생 질문 글은 그대로 두고 이 목록에서만 치웁니다">목록 전체 치우기</button>`:''}<button type="button" id="rplAlim" class="rpl" onclick="wlRplOpen()" title="질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제 — ‘H WORK 질문 답장 안내’ 알림톡. 같은 답장으로는 한 번만 갑니다">답장 알림톡</button><span class="wsort"><button type="button" class="${WL.sort==='sub'?'on':''}" onclick="wlSetSort('sub')">최근 제출순</button><button type="button" class="${WL.sort==='q'?'on':''}" onclick="wlSetSort('q')">최근 질문순</button></span><span class="wmsg" id="wmsg">${WL.reqAt?'클로슈에게 '+esc(WL.reqAt)+'에 요청했어요. 보통 몇 분 안에 초안이 채워집니다(30초마다 다시 확인).':''}${chk?` · 정답 확인 필요 ${chk}개는 모두 보내기에서 빠집니다`:''}</span></div>`}
     ${WL.rows.length?WL.rows.map(r=>`<div class="wrow${WL.open.has(wlKey(r))?' open':''}"><div class="row" role="button" tabindex="0" data-wopen="${esc(wlKey(r))}"><b>${esc(r.s.name)}</b> · ${esc(r.q)}번${tag(r)}<small>${esc(r.s.code)} · ${esc(r.s.teacher)} · 제출 ${esc(r.s.ts||'')} · 질문 ${esc(kst(r.at))}</small>${esc(r.body)}</div><button type="button" class="cls" data-sid="${r.sub_id}" data-q="${esc(r.q)}" data-nm="${esc(r.s.name)}" onclick="classRow(this)">수업에서 처리 · 완료</button>${body(r)}</div>`).join(''):'<p>답장을 기다리는 질문이 없습니다.</p>'}</div>`;
   wlRplBtn();
 }
@@ -1169,12 +1169,13 @@ document.addEventListener('click', async e=>{
     catch(err){ toast('지우지 못했어요. 다시 눌러 주세요'); } return; }
   if(e.target.id==='genAll'){
     const n=WL.rows.length;
-    if(!confirm('답장을 기다리는 질문 '+n+'개의 답장 초안을 클로슈에게 요청할까요?\n이미 초안이 있는 질문은 건너뜁니다. 학생에게는 보내지 않아요.')) return;
+    // 서술형 첨삭도 함께 (2026-12-11 원장님 "답변 생성 버튼을 누르면 서술형 문항 채점이 함께 되나요?" → "네") — 기다리는 질문이 없어도 누를 수 있다
+    if(!confirm('클로슈에게 초안을 요청할까요?\n· 답장을 기다리는 질문 '+n+'개의 답장 초안\n· 서술형(백지 테스트·복습 빈칸) 사진·직접 입력 답의 첨삭 초안과 제안 등급\n이미 초안이 있는 것은 건너뜁니다. 학생에게는 보내지 않아요.')) return;
     const name=await myName();
     // pw 가 빠지면 백엔드가 unauthorized 로 거절하는데 화면은 성공처럼 보였다(2026-12-03 원장님 "답변 생성 버튼이 작동 안 해요") — pw 를 싣고 응답 result 를 확인한다
     // 구글 서버가 가끔 오류 화면·늦은 응답을 준다(2026-12-10 원장님 "요청을 보내지 못했어요") — 세 번까지 다시 보내고, 끝내 안 되면 까닭을 보여 준다
     const g=e.target; g.disabled=true; const body=JSON.stringify({ action:'editReqAdd', pw:REPORT_KEY, writer:name||'선생님', screen:'H WORK 답장 초안',
-      text:'[H WORK 답장 초안] 답장 기다리는 질문 '+n+'개 · '+(window.HWT&&HWT.t?HWT.t+' 선생님 과제':'모든 선생님 과제')+' — tools/hwork_qa_draft.py feed → put' });
+      text:'[H WORK 답장 초안] 답장 기다리는 질문 '+n+'개 · '+(window.HWT&&HWT.t?HWT.t+' 선생님 과제':'모든 선생님 과제')+' + 서술형 첨삭 — tools/hwork_qa_draft.py feed · photos → put' });
     let why='';
     for(let i=0;i<3;i++){
       g.textContent='요청 보내는 중…'+(i?' ('+(i+1)+'/3)':'');
@@ -1186,7 +1187,7 @@ document.addEventListener('click', async e=>{
       catch(err){ why=err&&err.name==='AbortError'?'서버 응답이 너무 늦음':'인터넷 연결 오류'; }
       if(i<2) await new Promise(res=>setTimeout(res, 2500*(i+1)));
     }
-    g.disabled=false; g.textContent='전체 답변 생성하기';
+    g.disabled=false; g.textContent='전체 답변 생성하기 · 서술형 첨삭 포함';
     if(why){ toast('요청을 보내지 못했어요('+why+'). 잠시 뒤 다시 눌러 주세요. 클로슈가 한 시간마다 순찰하며 초안을 써 두기도 해요'); return; }
     WL.reqAt=new Date().toLocaleTimeString('ko-KR',{ hour:'numeric', minute:'2-digit' }); wlDraw(); toast('클로슈에게 요청했어요'); return; }
   if(e.target.id==='sendAll'){

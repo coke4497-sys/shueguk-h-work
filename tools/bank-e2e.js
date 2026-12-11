@@ -335,6 +335,7 @@ function rpc(fn, p) {
   ok(cp && cp.review['1'].cleared_at && cp.review['1'].via === 'class' && cp.review['1'].class_by === '이현지' && cp.checked['1'].by === '이현지' && !cp.review['2'] && !cp.review_at, '목록 [수업에서 처리 · 완료] — 1번만 클리어(via class)·확인, 2번이 남아 review_at 없음');
   ok(qp.length === 1 && qp[0].r[0].q === '1' && qp[0].r[0].who === '선생님' && qp[0].r[0].body.includes('수업 시간에'), '목록 [수업에서 처리 · 완료] — 「수업 시간에 직접 설명했어요.」 답장');
   ok((await tl.textContent('.wl')).includes('답장을 기다리는 질문이 없습니다'), '처리한 줄은 목록에서 빠짐');
+  ok(await tl.locator('#genAll').count() === 1, '기다리는 질문이 없어도 [전체 답변 생성하기 · 서술형 첨삭 포함]이 보임');
   // 결과 화면 카드에서 — 남은 2번도 처리하면 오답하기 끝냄(review_at)
   DB.subPatch = [];
   const tc = await ctx.newPage(); await tc.goto(U + 'hwork_result.html?sid=56&q=2'); await tc.waitForSelector('#rvq2 .qchk .cls');
@@ -399,6 +400,7 @@ function rpc(fn, p) {
   ok(DB.posts.filter(x => x.action === 'editReqAdd').length === 2, '전체 답변 생성하기 — 서버 오류 화면이면 다시 보냄');
   const gp = DB.posts.find(x => x.action === 'editReqAdd');
   ok(gp && gp.screen === 'H WORK 답장 초안' && gp.writer === '이현지', '전체 답변 생성하기 — 수정 요청함에 「H WORK 답장 초안」 요청');
+  ok(gp && /photos/.test(gp.text) && /서술형 첨삭/.test(gp.text), '전체 답변 생성하기 — 서술형 첨삭(photos)도 함께 요청');
   await ta.close();
   DB.qa = DB.qa.filter(m => !(m.who === '선생님' && m.sub_id === 57)); DB.draftPatch = [];
   DB.drafts = [{ id: 1, sub_id: 57, q: '2', after_id: 70, kind: '초안', body: '클로슈가 쓴 답장 초안입니다.', note: '' }];
