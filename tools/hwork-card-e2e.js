@@ -36,6 +36,7 @@ let SUB = null;
   ok(await p.locator('#qwrap .q:visible').count() === 1 && await p.locator('#q1:visible').count() === 1, '한 번에 한 문항만 보임');
   ok(/1 \/ 3/.test(await p.textContent('#cdhd')) && /문학 01 · 시적 화자 · 1번/.test(await p.textContent('#cdhd')), '머리 줄 — 1 / 3 · 절 제목 · 번호');
   ok(await p.locator('#q1 .rq:visible, #q1 .gq:visible').count() === 1 && /시인이 시 속에 내세운/.test(await p.locator('#q1').innerText()), '문제 글(교재 문장)이 보임');
+  ok((await p.textContent('#q1 .cdh b')) === 'ㄷㄹㅇ' && (await p.textContent('#q2 .cdh b')) === 'ㄱㄸㄹㅁ', '초성 힌트 — 첫 정답의 첫소리(인정 답 제외)');
   await p.evaluate(() => qmodeSet('fast', true)); await p.evaluate(() => { try{ localStorage.setItem('hw_qmode','fast'); }catch(e){} });
   ok(await p.locator('#qmode').isHidden(), '빠른 제출/문제지 입력 알약 숨김');
   await p.evaluate(() => qmodeSet('paper', true));
