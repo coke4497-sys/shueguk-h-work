@@ -297,7 +297,7 @@
       const parts=[];
       const qh=h.qhtml?h.qhtml(q):null;
       if(qh&&qh.html) parts.push(`<details class="qbox"${c.mode==='teacher'||d.ok===false?' open':''}><summary>${lab(c,q)}번 문제 보기</summary><div class="qbd">${qh.pas?`<div class="pas">${qh.pas}</div>`:''}${qh.html}</div></details>`);
-      if(d.type==='essay') parts.push(`<div class="ess"><div class="lab">${c.mode==='student'?'내 답안':'학생 답안'}</div><div class="box">${esc(d.mine||'')||'—'}</div>${h.photos?h.photos(q):''}${markLine(c,q)}${h.mark?h.mark(q):''}<div class="lab" style="margin-top:6px">예시 답</div><div class="box">${esc(d.ans||'')}</div></div>`);
+      if(d.type==='essay') parts.push(`<div class="ess"><div class="lab">${c.mode==='student'?'내 답안':'학생 답안'}</div><div class="box">${esc(d.mine||'')||'—'}</div>${h.photos?h.photos(q):''}${markLine(c,q)}${h.mark?h.mark(q):''}</div>`);
       tries.forEach((t,i)=>parts.push(`<div class="lgc"><span class="r">${i+1}차</span><div class="c">
         <span><span class="lab">틀린 답 ${esc(show(t.wrong))} · 고른 이유</span><br>${esc(t.why_wrong||'')}</span>
         <span><span class="lab">다시 고른 답</span> <b class="${t.ok?'ok':'ng'}">${esc(t.pick)} ${t.ok?'○':'×'}</b></span>
@@ -310,6 +310,7 @@
       const undHtml=und && (!last || String(last.at||'').slice(0,16)<=String(und)) ? `<div class="und">✓ ${c.mode==='student'?'답장을 보고':'학생이 답장을 보고'} '이해했어요'를 눌렀습니다 · ${esc(String(und).slice(5,16))}</div>` : '';
       if(msgs.length) parts.push(`<div class="rvthr">${msgs.map(m=>`<div class="msg ${m.who==='선생님'?'tc':'st'}"><span class="w">${m.who==='선생님'?esc(m.name||'선생님')+' 선생님':(c.mode==='student'?'내 질문':'학생 질문')} · ${esc(String(m.at||'').slice(5,16))}${m.who==='학생'&&m.mine?' · 그때 답 '+esc(m.mine):''}${(c.mode==='student'?m.who==='선생님':m.who==='학생')&&!m.read?'<span class="nw">새</span>':''}</span>${h.msgEdit&&h.msgEdit(m)!=null?h.msgEdit(m):(m.body==='(첨부 파일)'&&(m.files||[]).length?'':bodyHtml(m.body))}${h.files?h.files(m.files||[], m):''}${h.msgTools?h.msgTools(m):''}</div>`).join('')}</div>`);
       if(undHtml) parts.push(undHtml);
+      if(d.type==='essay') parts.push(`<div class="ess exm"><div class="lab">예시 답</div><div class="box">${esc(d.ans||'')}</div></div>`);
       if(h.composer) { const x=h.composer(q); if(x) parts.push(x); }
       body=`<div class="in">${parts.join('')}</div>`;
     }
