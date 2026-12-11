@@ -499,6 +499,13 @@ function rpc(fn, p) {
   await mk.click('#rvq2 [data-send="2"]'); await mk.waitForTimeout(600);
   { const lp = (DB.subPatch || []).filter(x => x.marks).pop(); ok(lp && lp.marks['2'].v === 'A' && lp.marks['2'].by, '보내기 — 검사 기록 A 저장'); }
   ok(JSON.stringify(DB.qaPost || DB.qa || []).includes('선생님이 고친 첨삭'), '보내기 — 고친 글이 답장으로');
+  // 첨삭 네 칸 모양 (2026-12-11 원장님)
+  DB.qa = [{ id: 950, sub_id: 88, q: '2', who: '선생님', name: '이현지', at: '2026-12-11T13:00:00Z', read_at: null, mine: '', body: '1. 사진 답안 복원\n화자의 마음을 ( )로 고백한다.\n\n2. 평가: B\n\n3. 상세 평가\n· 유형 판단 ○: 밝혔습니다.\n· 근거 제시 △(일부): 하나만 옮겼습니다.\n· 마지막 줄의 ( ) 부분은 글씨를 알아볼 수 없어 평가하지 못했습니다.\n\n4. 선생님의 조언\n· 또박또박 써 보세요.\n· 근거를 두 개 옮겨 보세요.' }];
+  DB.drafts = [];
+  await mk.goto(U + 'hwork_result.html?sid=88&q=2'); await mk.waitForSelector('#rvq2 .fb', { timeout: 8000 }).catch(() => {});
+  ok((await mk.locator('#rvq2 .fb .gb').textContent().catch(() => '')) === 'B' && await mk.locator('#rvq2 .fb .cr').count() === 2 && await mk.locator('#rvq2 .fb .mk.t').count() === 1, '첨삭 모양 — 등급 배지 B · 기준 2줄(○·△)');
+  ok(await mk.locator('#rvq2 .fb .ans .bl').count() === 1 && await mk.locator('#rvq2 .fb .warn').count() === 1 && await mk.locator('#rvq2 .fb .adv li').count() === 2, '첨삭 모양 — ( ) 칠함 · 글씨 안내 · 조언 2줄');
+  if (process.env.SHOT) await mk.locator('#rvq2').screenshot({ path: process.env.SHOT + '/fb-card.png' });
   DB.sub.marks = { '2': { v: 'B', by: '이현지', at: '2026-12-09 15:00' } }; DB.qa = []; DB.drafts = [{ id: 502, sub_id: 88, q: '1', after_id: -2000000000, kind: '초안', body: '직접 입력 첨삭 글', note: '', mark: '14/16' }];
   await mk.goto(U + 'hwork_result.html?sid=88&q=1'); await mk.waitForSelector('#rvq1 .mked input', { timeout: 8000 }).catch(() => {});
   ok((await mk.locator('#rvq1 .dft').textContent().catch(() => '')).includes('직접 입력한 답') && (await mk.locator('#rvq1 .mksug').textContent().catch(() => '')).includes('14/16'), '직접 입력 답 첨삭 초안 + 클로슈 제안 14/16');

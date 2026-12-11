@@ -122,6 +122,28 @@
   .rv2 .msg.st{align-self:flex-start;background:#f1f4f1;color:#2b3a33}
   .rv2 .msg.tc{align-self:flex-end;background:#f3eff8;color:#2b3a33}
   .rv2 .msg .w{display:block;font-size:12px;color:#4b6157;padding-bottom:2px}
+  .rv2 .msg:has(.fb){max-width:100%;width:100%;box-sizing:border-box}
+  .rv2 .fb{white-space:normal;margin-top:6px}
+  .rv2 .fb .fbp{white-space:pre-wrap;margin-bottom:8px}
+  .rv2 .fb .fbg{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px 14px}
+  .rv2 .fb .gb{width:50px;height:50px;border-radius:50%;background:#4a4266;color:#fff;font-family:"Do Hyeon",sans-serif;font-size:28px;display:flex;align-items:center;justify-content:center;flex:none}
+  .rv2 .fb .gb.sm{width:auto;min-width:50px;padding:0 12px;border-radius:999px;font-size:20px}
+  .rv2 .fb .gt b{font-family:"Gowun Batang",serif;font-size:15.5px;display:block}
+  .rv2 .fb .gt span{font-size:12.5px;color:#8a5a63}
+  .rv2 .fb .sh{font-family:"Gowun Batang",serif;font-weight:700;font-size:14px;color:#4a4266;margin:14px 0 6px 2px}
+  .rv2 .fb .ans{background:#fff;border-radius:12px;padding:11px 13px;line-height:1.75;font-size:14.5px;white-space:pre-wrap}
+  .rv2 .fb .bl{background:#fbe0e4;color:#b0475a;border-radius:6px;padding:0 5px;font-weight:700}
+  .rv2 .fb .crit{background:#fff;border-radius:12px;overflow:hidden}
+  .rv2 .fb .cr{display:flex;gap:10px;padding:10px 13px;align-items:flex-start}
+  .rv2 .fb .cr+.cr{border-top:1px solid #eef0ed}
+  .rv2 .fb .mk{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+  .rv2 .fb .mk.o{background:#e3f1e8;color:#3e7d58}.rv2 .fb .mk.t{background:#fbf0d6;color:#9b7a2e}.rv2 .fb .mk.x{background:#fbe0e4;color:#b0475a}
+  .rv2 .fb .cr b{font-size:14px;display:block}
+  .rv2 .fb .cr small{font-size:13px;color:#5b6862;line-height:1.6;display:block}
+  .rv2 .fb .warn{margin-top:8px;background:#fbe0e4;color:#8f3a4a;border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.6}
+  .rv2 .fb .adv{background:#fff;border-radius:12px;padding:9px 13px;margin-top:6px}
+  .rv2 .fb .adv p{margin:3px 0;font-size:13.5px;line-height:1.65}
+  .rv2 .fb .adv ul{margin:0;padding-left:18px}.rv2 .fb .adv li{font-size:13.5px;line-height:1.7;margin:2px 0}
   .rv2 .msg.tc .w{color:#4a3f63}
   .rv2 .msg .mt{display:flex;gap:6px;justify-content:flex-end;margin-top:6px;white-space:normal}
   .rv2 .msg .mt button{border:0;background:#fff;color:#4a3f63;border-radius:999px;padding:3px 10px;font-size:12px;font-family:inherit;cursor:pointer}
@@ -182,6 +204,43 @@
   `;
   function css(){ if(document.getElementById('rv2css')) return; const s=document.createElement('style'); s.id='rv2css'; s.textContent=CSS; document.head.appendChild(s); }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  /* 첨삭 답장 네 칸 모양 (2026-12-11 원장님 — '1. 사진 답안 복원 · 2. 평가 · 3. 상세 평가 · 4. 선생님의 조언'을 읽기 쉽게).
+     글은 그대로 두고 화면만 입힌다. 2·3칸이 없으면 null(종전대로 글 그대로). */
+  function fbHtml(body){
+    const L=String(body||'').split('\n'); let cur='pre'; const S={ pre:[], ans:[], det:[], adv:[] }; let grade='', ansT='내 답안';
+    for(const ln of L){
+      let m;
+      if((m=ln.match(/^\s*1\.\s*(사진\s*답안\s*복원|답안\s*복원|답안)\s*$/))){ cur='ans'; ansT=/사진/.test(m[1])?'내 답안 · 사진에서 옮긴 글':'내 답안'; continue; }
+      if((m=ln.match(/^\s*2\.\s*평가\s*[:：]\s*(\S.*?)\s*$/))){ grade=m[1]; cur='none'; continue; }
+      if(/^\s*3\.\s*상세\s*평가\s*$/.test(ln)){ cur='det'; continue; }
+      if(/^\s*4\.\s*선생님의\s*조언\s*$/.test(ln)){ cur='adv'; continue; }
+      if(cur==='none'){ if(ln.trim()) S.det.push(ln); continue; }
+      S[cur].push(ln);
+    }
+    if(!grade || !S.det.some(x=>x.trim())) return null;
+    const trim=a=>{ while(a.length&&!a[0].trim()) a.shift(); while(a.length&&!a[a.length-1].trim()) a.pop(); return a; };
+    const bl=t=>esc(t).replace(/\(\s*\)/g,'<span class="bl">( )</span>');
+    const crit=[], warn=[], note=[]; let o=0,t=0,x=0;
+    trim(S.det).forEach(ln=>{ const v=ln.replace(/^\s*[·\-•]\s*/,'').trim(); if(!v) return;
+      const m=v.match(/^(.{1,40}?)\s*([○△×])\s*(?:\([^)]*\))?\s*[:：]\s*(.*)$/);
+      if(m){ const k=m[2]==='○'?'o':m[2]==='△'?'t':'x'; k==='o'?o++:k==='t'?t++:x++; crit.push(`<div class="cr"><span class="mk ${k}">${m[2]}</span><div><b>${esc(m[1].replace(/^조건\s*\d+\s*/,'').trim()||m[1])}</b><small>${bl(m[3])}</small></div></div>`); }
+      else if(/\(\s*\)|알아볼 수 없|글씨/.test(v)) warn.push(bl(v)); else note.push(bl(v)); });
+    const n=o+t+x, sub=(n?(o===n?'기준 모두 충족':'○ '+o+' · △ '+t+' · × '+x):'')+(warn.length?(n?' · ':'')+'알아볼 수 없는 글자 있음':'');
+    const big=/^[A-F]$/.test(grade);
+    let h=`<div class="fb">`;
+    if(trim(S.pre).length) h+=`<div class="fbp">${bl(S.pre.join('\n'))}</div>`;
+    h+=`<div class="fbg"><div class="gb${big?'':' sm'}">${esc(grade)}</div><div class="gt"><b>평가 ${esc(grade)}</b>${sub?`<span>${esc(sub)}</span>`:''}</div></div>`;
+    if(trim(S.ans).length) h+=`<div class="sh">${ansT}</div><div class="ans">${bl(S.ans.join('\n'))}</div>`;
+    h+=`<div class="sh">상세 평가</div>`;
+    if(crit.length) h+=`<div class="crit">${crit.join('')}</div>`;
+    if(note.length) h+=`<div class="adv">${note.map(v=>`<p>${v}</p>`).join('')}</div>`;
+    if(warn.length) h+=`<div class="warn">${warn.join('<br>')}</div>`;
+    const adv=trim(S.adv).map(v=>v.trim()).filter(Boolean);
+    if(adv.length){ const li=adv.filter(v=>/^[·\-•]/.test(v)), pp=adv.filter(v=>!/^[·\-•]/.test(v));
+      h+=`<div class="sh">선생님의 조언</div><div class="adv">${pp.map(v=>`<p>${bl(v)}</p>`).join('')}${li.length?`<ul>${li.map(v=>`<li>${bl(v.replace(/^[·\-•]\s*/,''))}</li>`).join('')}</ul>`:''}</div>`; }
+    return h+`</div>`;
+  }
+  function bodyHtml(b){ const f=fbHtml(b); return f==null?esc(b):f; }
   const CH='①②③④⑤';
   function show(a, type){ a=String(a==null?'':a); if(a==='') return '무응답'; if(a==='*') return '모두 정답'; return a; }
   function stateOf(c, q){
@@ -249,7 +308,7 @@
       // 학생이 답장을 보고 '이해했어요'를 누른 때 — 그 뒤에 다시 질문이 없으면 대화 끝에 한 줄
       const und=(c.review||{})[q]&&c.review[q].understood_at;
       const undHtml=und && (!last || String(last.at||'').slice(0,16)<=String(und)) ? `<div class="und">✓ ${c.mode==='student'?'답장을 보고':'학생이 답장을 보고'} '이해했어요'를 눌렀습니다 · ${esc(String(und).slice(5,16))}</div>` : '';
-      if(msgs.length) parts.push(`<div class="rvthr">${msgs.map(m=>`<div class="msg ${m.who==='선생님'?'tc':'st'}"><span class="w">${m.who==='선생님'?esc(m.name||'선생님')+' 선생님':(c.mode==='student'?'내 질문':'학생 질문')} · ${esc(String(m.at||'').slice(5,16))}${m.who==='학생'&&m.mine?' · 그때 답 '+esc(m.mine):''}${(c.mode==='student'?m.who==='선생님':m.who==='학생')&&!m.read?'<span class="nw">새</span>':''}</span>${h.msgEdit&&h.msgEdit(m)!=null?h.msgEdit(m):(m.body==='(첨부 파일)'&&(m.files||[]).length?'':esc(m.body))}${h.files?h.files(m.files||[], m):''}${h.msgTools?h.msgTools(m):''}</div>`).join('')}</div>`);
+      if(msgs.length) parts.push(`<div class="rvthr">${msgs.map(m=>`<div class="msg ${m.who==='선생님'?'tc':'st'}"><span class="w">${m.who==='선생님'?esc(m.name||'선생님')+' 선생님':(c.mode==='student'?'내 질문':'학생 질문')} · ${esc(String(m.at||'').slice(5,16))}${m.who==='학생'&&m.mine?' · 그때 답 '+esc(m.mine):''}${(c.mode==='student'?m.who==='선생님':m.who==='학생')&&!m.read?'<span class="nw">새</span>':''}</span>${h.msgEdit&&h.msgEdit(m)!=null?h.msgEdit(m):(m.body==='(첨부 파일)'&&(m.files||[]).length?'':bodyHtml(m.body))}${h.files?h.files(m.files||[], m):''}${h.msgTools?h.msgTools(m):''}</div>`).join('')}</div>`);
       if(undHtml) parts.push(undHtml);
       if(h.composer) { const x=h.composer(q); if(x) parts.push(x); }
       body=`<div class="in">${parts.join('')}</div>`;
@@ -356,5 +415,5 @@
   function lab(c,q){ const it=c.items&&c.items[q]; return it&&it.lab!=null&&it.lab!==''?String(it.lab):String(q); }
   function sec(c,q){ const it=c.items&&c.items[q]; return it&&it.sec?String(it.sec):''; }
   function qName(c,q){ return (sec(c,q)?sec(c,q)+' ':'')+lab(c,q)+'번'; }
-  window.RV={ lab, sec, qName, photoBox, draw, openDefault, stateOf, esc, fmtDur, qaFlag, waitQs, setFilter };
+  window.RV={ fbHtml, lab, sec, qName, photoBox, draw, openDefault, stateOf, esc, fmtDur, qaFlag, waitQs, setFilter };
 })();
