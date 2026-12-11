@@ -187,6 +187,8 @@
   function stateOf(c, q){
     const d=c.detail[q]||{}, r=(c.review||{})[q]||{}, tries=r.tries||[];
     if(d.type==='essay') return { k:'essay', label:'서술형 · 예시 답과 비교', bg:'#f1f4f1', fg:'#54655c', nb:'#f1f4f1', nf:'#54655c', bd:'#e3e8e4', tip:'서술형' };
+    if(c.card && d.ok===false) return { k:'cx', label:'틀림', bg:'#f6e6e9', fg:'#a8434f', nb:'#f6e6e9', nf:'#a8434f', bd:'#ecd9dd', tip:'틀림' };   // 한 문항씩 빈칸(card) — 오답하기 없음(2026-12-11)
+    if(c.card && d.ok===true) return { k:'ok', label:'정답', bg:'#dcebe3', fg:'#4b6157', nb:'#8fb3a0', nf:'#fff', bd:'#e3e8e4', tip:'정답' };
     if(d.ok===true) return { k:'ok', label:'1차 정답', bg:'#dcebe3', fg:'#4b6157', nb:'#8fb3a0', nf:'#fff', bd:'#e3e8e4', tip:'1차 정답' };
     if(r.cleared_at) return { k:'clr', label:r.via==='qa'?'클리어 · 답장 보고 이해':r.via==='class'?'클리어 · 수업에서 확인':'클리어 · '+Math.max(1,tries.length)+'번째', bg:'#dcebe3', fg:'#4b6157', nb:'#dcebe3', nf:'#4b6157', bd:'#e3e8e4', tip:'오답하기 클리어' };
     if(r.help||(c.qa||[]).some(m=>String(m.q)===String(q)&&m.who==='학생')) return { k:'help', label:'아직 · 질문함', bg:'#e6def0', fg:'#4a3f63', nb:'#f6e6e9', nf:'#a8434f', bd:'#ecd9dd', tip:'질문함', bar:'#e6def0', barf:'#4a3f63' };
@@ -304,7 +306,7 @@
       <section class="rvcard"><h2><span class="no">1</span>채점 결과</h2>
         <div class="sc"><div class="num">${c.total?`<span class="g">${c.got}</span><span class="t">/ ${c.total}</span><span class="p">${pct}점</span>`:'<span class="p">채점하는 문항이 없습니다.</span>'}</div>
           <div class="strip"><div class="rvbar">${bar}</div>
-            <div class="lg"><span><i style="background:#8fb3a0"></i>1차 정답</span><span><i style="background:#dcebe3"></i>오답하기 클리어</span><span><i style="background:#e6def0"></i>질문함</span>${wrong.some(q=>stateOf(c,q).k==='todo')?'<span><i style="background:#f6e6e9"></i>오답하기 전</span>':''}${qWait.length?`<span data-rv-flt="답장 필요" style="cursor:pointer;color:#b03348"><i class="dot" style="background:#d9485f"></i>${c.mode==='student'?'답장 기다리는 질문':'답장 필요한 질문'} ${qWait.map(q=>qName(c,q)).join('·')}</span>`:''}${qDone.length?'<span><i class="dot" style="background:#8d83a8"></i>답장한 질문</span>':''}<span style="color:#8a978f">번호를 누르면 그 문항으로 가요</span></div></div></div>
+            <div class="lg"><span><i style="background:#8fb3a0"></i>${c.card?'정답':'1차 정답'}</span>${c.card?'<span><i style="background:#f6e6e9"></i>틀림</span>':'<span><i style="background:#dcebe3"></i>오답하기 클리어</span>'}<span><i style="background:#e6def0"></i>질문함</span>${wrong.some(q=>stateOf(c,q).k==='todo')?'<span><i style="background:#f6e6e9"></i>오답하기 전</span>':''}${qWait.length?`<span data-rv-flt="답장 필요" style="cursor:pointer;color:#b03348"><i class="dot" style="background:#d9485f"></i>${c.mode==='student'?'답장 기다리는 질문':'답장 필요한 질문'} ${qWait.map(q=>qName(c,q)).join('·')}</span>`:''}${qDone.length?'<span><i class="dot" style="background:#8d83a8"></i>답장한 질문</span>':''}<span style="color:#8a978f">번호를 누르면 그 문항으로 가요</span></div></div></div>
         ${boxes.length?`<div class="boxes">${boxes.join('')}</div>`:''}
         ${timeHtml(c)}
         ${c.note?`<div class="lock">${c.note}</div>`:''}

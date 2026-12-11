@@ -461,10 +461,27 @@
 .redo .rd-go:disabled{opacity:.6}
 .redo .rd-n{font-size:13px;color:#6b766f;line-height:1.55}
 .redo .rd-done{background:#f5f0fa;border-radius:12px;padding:10px 12px;font-size:14px;color:#4a3f63;line-height:1.6;margin-top:8px}
+/* 한 화면 한 문항 빈칸(card, 2026-12-11) */
+#qwrap.cards .q{display:none}
+#qwrap.cards .q.cur{display:flex}
+#qwrap.cards .sec-label,#qwrap.cards .qask,#qwrap.cards .qnote,#qwrap.cards .qtype,#qwrap.cards .tnote{display:none}
+#qwrap.cards input.tans{font-size:20px;padding:12px 14px}
+#qwrap.cards input.tans.ok{border-color:#3d8a64;background:#EAF3ED}
+#qwrap.cards input.tans.ng{border-color:#C8463F;background:#FBEEEB}
+.cdhd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin:6px 2px 12px;font-size:14px;color:#4F5C56}
+.cdhd .n{font-family:'Do Hyeon';font-size:22px;color:#2A332F}
+.cdhd .g{margin-left:auto;background:#EDE4F4;color:#5A4A6A;border-radius:999px;padding:3px 12px}
+.cdr{margin-top:12px;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:16px}
+.cdr.o{background:#EAF3ED}.cdr.x{background:#FBEEEB}
+.cdr .t{font-family:'Do Hyeon';font-size:20px}.cdr.o .t{color:#2f6e4f}.cdr.x .t{color:#a3362f}
+.cdr .m{color:#5C6A64}.cdr .k small{color:#5C6A64}
+.cdgo{margin-top:14px;width:100%;min-height:52px;border:0;border-radius:14px;background:#4a4266;color:#fff;font-size:17px;font-family:inherit;cursor:pointer}
+body.cardmode #qmode,body.cardmode .qmode-n,body.cardmode #submit{display:none}
+body.cardmode #qwrap{padding-bottom:90px}
 </style>
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261209d"></script>
+<script src="result_view.js?v=20261211a"></script>
 </head>
 <body>
 
@@ -982,20 +999,25 @@
         <button type="button" data-qm="paper" onclick="qmodeSet('paper')">문제지 입력<small>문제와 선지를 보며 입력</small></button></div>
         <div class="qmode-n">언제든 바꿀 수 있어요. 고른 답은 그대로 남습니다.</div>`);
     }
+    const CARD=isCard(meta); wrap.classList.toggle('cards', CARD);
+    if(CARD) wrap.insertAdjacentHTML('beforeend', '<div class="cdhd" id="cdhd"></div>');
     const label=document.createElement('div');
     label.className='sec-label';
     label.textContent=`전체 ${meta.count}문항`;
     wrap.appendChild(label);
     for(let q=1;q<=meta.count;q++){
       const type=(meta.items[q]&&meta.items[q].type)||'choice5';
-      if(qSec(q) && (q===1 || qSec(q)!==qSec(q-1))){ const h=document.createElement('div'); h.className='qsec'; h.textContent=qSec(q); wrap.appendChild(h); }
+      if(!CARD && qSec(q) && (q===1 || qSec(q)!==qSec(q-1))){ const h=document.createElement('div'); h.className='qsec'; h.textContent=qSec(q); wrap.appendChild(h); }
       const pb=passageBlock(q); if(pb) wrap.appendChild(pb);
       wrap.appendChild(makeQ(q,type));
     }
     quiz.appendChild(wrap);
-    if(QS){ let m='fast'; try{ m=localStorage.getItem('hw_qmode')==='paper'?'paper':'fast'; }catch(e){} qmodeSet(m, true); }
+    if(CARD) cardInit();
+    document.body.classList.toggle('cardmode', CARD);
+    if(QS){ let m='fast'; try{ m=localStorage.getItem('hw_qmode')==='paper'?'paper':'fast'; }catch(e){} qmodeSet(CARD?'paper':m, true); }   // 한 문항씩(card)은 늘 문제를 보이게
     document.getElementById('omr').innerHTML=Array.from({length:meta.count},(_,i)=>{ const q=i+1, t=(meta.items[q]&&meta.items[q].type)||'choice5';
       return `${q>1&&qSec(q)!==qSec(q-1)?'<i class="osep"></i>':''}<button type="button" id="om${q}" class="${t==='essay'?'essay':''}" title="${escapeHtml(qNm(q))}" onclick="omrGo(${q})">${qLab(q)}</button>`; }).join('');
+    document.getElementById('omr').style.display=CARD?'none':'';
     document.getElementById('tot').textContent=meta.count;
     updateProgress();
   }
@@ -1033,6 +1055,65 @@
       toast('풀던 곳부터 이어서 풉니다');
     }else if(TL.key) tlDrop(TL.key);
     tlOpen(); showPause(true);
+    if(isCard(meta)) cardInit();
+  }
+  /* ── 한 화면 한 문항 빈칸(card, 2026-12-11 원장님 — 리포트 105) ──
+   * "화면 하나에 하나의 문항만 띄우고 정답을 입력하게 합니다. 제출을 누르면 정답이 보입니다.
+   *  정확한 정답을 입력한 개수가 집계되고 오답을 하지는 않아요."
+   * 모든 문항이 card 인 과제만. 문항마다 [제출] → 그 자리에서 정답(hwork_meta key, '/' 인정 답) · 맞음/아쉬움 → [다음 문항].
+   * 채점은 서버 단답 규칙 그대로(textOkCard 는 같은 규칙을 화면에서 미리 보여 주는 것). 오답하기 없음 — 서버가 제출로 끝낸다. */
+  function isCard(m){ const its=m&&m.items; if(!its) return false; const ks=Object.keys(its); return ks.length>0 && ks.every(k=>its[k]&&its[k].card); }
+  function textOkCard(student, model){
+    const norm=x=>String(x||'').replace(/\s+/g,'').toLowerCase(), full=norm(student);
+    const parts=String(student||'').split(/[,，]/).map(norm).filter(Boolean);
+    const groups=String(model||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean);
+    if(!groups.length) return false;
+    return groups.every(g=>g.split('/').map(norm).filter(Boolean).some(a=>parts.indexOf(a)>=0 || (a.length>=2 && full.indexOf(a)>=0)));
+  }
+  const CD={ cur:1, done:{} };
+  function cardKey(q){ const it=meta&&meta.items&&meta.items[q]; return it&&it.key!=null?String(it.key):''; }
+  function cardKeyHtml(k){ const a=String(k||'').split('/').map(x=>x.trim()).filter(Boolean);
+    return '<b>'+escapeHtml(a[0]||'')+'</b>'+(a.length>1?' <small>(인정 답: '+escapeHtml(a.slice(1).join(', '))+')</small>':''); }
+  function cardInit(){
+    if(!meta) return; CD.done={};
+    for(let q=1;q<=meta.count;q++){ const box=document.getElementById('q'+q); if(!box) continue;
+      if(!box.querySelector('.cdk')){
+        const inp=box.querySelector('input.tans'); if(inp){ inp.setAttribute('enterkeyhint','done'); inp.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); cardCheck(q); } }); }
+        box.querySelector('.qbody').insertAdjacentHTML('beforeend', `<div class="cdk" id="cdk${q}"></div><button type="button" class="cdgo" id="cdgo${q}" onclick="cardBtn(${q})">제출</button>`);
+      }
+      if(picks[q]!=null) cardReveal(q);
+    }
+    let f=1; while(f<=meta.count && CD.done[f]) f++;
+    cardShow(Math.min(f, meta.count));
+  }
+  function cardShow(q){
+    CD.cur=q;
+    for(let i=1;i<=meta.count;i++){ const b=document.getElementById('q'+i); if(b) b.classList.toggle('cur', i===q); }
+    const ok=Object.keys(CD.done).filter(k=>CD.done[k]==='o').length, dn=Object.keys(CD.done).length;
+    const hd=document.getElementById('cdhd');
+    if(hd) hd.innerHTML=`<span class="n">${q} / ${meta.count}</span>${qSec(q)?'<span class="s">'+escapeHtml(qSec(q))+' · '+escapeHtml(qLab(q))+'번</span>':''}<span class="g">맞힌 개수 ${ok} / ${dn}</span>`;
+    const inp=document.querySelector('#q'+q+' input.tans');
+    if(inp && !CD.done[q] && window.matchMedia && window.matchMedia('(hover: hover)').matches) setTimeout(()=>inp.focus(), 30);
+  }
+  function cardReveal(q){
+    const v=picks[q]==null?'':String(picks[q]), k=cardKey(q), good=v.trim()!=='' && textOkCard(v, k);
+    CD.done[q]=good?'o':'x';
+    const box=document.getElementById('q'+q), inp=box&&box.querySelector('input.tans'); if(inp){ inp.readOnly=true; inp.classList.add(good?'ok':'ng'); }
+    const el=document.getElementById('cdk'+q);
+    if(el) el.innerHTML=`<div class="cdr ${good?'o':'x'}"><span class="t">${good?'정답이에요!':'아쉬워요'}</span>${good?'':'<span class="m">내 답 '+escapeHtml(v||'(비움)')+'</span>'}<span class="k">정답 ${cardKeyHtml(k)}</span></div>`;
+    const b=document.getElementById('cdgo'+q); if(b) b.textContent = q<meta.count ? '다음 문항' : '모두 제출하고 맞힌 개수 보기';
+  }
+  function cardCheck(q){
+    if(CD.done[q]){ cardBtn(q); return; }
+    const v=picks[q]==null?'':String(picks[q]).trim();
+    if(!v && !confirm('답을 비워 두고 정답을 볼까요? 비운 칸은 틀린 것으로 셉니다.')) return;
+    if(!v) picks[q]='';
+    cardReveal(q); updateProgress(); try{ tlSave(); }catch(e){}
+    cardShow(q);
+  }
+  function cardBtn(q){
+    if(!CD.done[q]){ cardCheck(q); return; }
+    if(q<meta.count){ cardShow(q+1); const w=document.getElementById('qwrap'); if(w) w.scrollIntoView({block:'start', behavior:'smooth'}); } else submit();
   }
   function restorePicks(dr){   // 이 기기에 남은 답·질문 글을 화면에 다시 채운다
     const nm=document.getElementById('name'); if(dr.name && !nm.value && !nm.readOnly) nm.value=dr.name;
@@ -1448,7 +1529,7 @@
   function isCleared(q){ return !!rvOf(q).cleared_at; }
   function isHanded(q){ const r=rvOf(q); return !!(r.cleared_at||r.help||r.error); }
   function curWrong(q){ const t=rvOf(q).tries||[]; return t.length? t[t.length-1].pick : ((RS.detail[q]||{}).mine||''); }
-  function calcStage(){ if(!RS.id) return 'legacy'; return wrongQs().every(isHanded)?'done':'fix'; }
+  function calcStage(){ if(RS && RS.card) return 'done'; if(!RS.id) return 'legacy'; return wrongQs().every(isHanded)?'done':'fix'; }
 
   /* 입학테스트 과제(이름이 '입학 테스트'로 시작 — 허브 입학 메뉴가 낸 과제, 2026-12-06 원장님 "'제출 완료'만")는
    * 점수·O·X·오답하기를 보이지 않는다. 결과는 상담 때 성적표로 안내하고, 이 기기에 이어 하기도 남기지 않는다. */
@@ -1468,6 +1549,7 @@
     if(ADM_RE.test(String((res.student||{}).code||document.getElementById('codeSel').value||''))){ admDone(res.student||{ name:document.getElementById('name').value.trim() }); return; }
     RS={ id:res.id||null, key:res.key||null, st:res.student||{}, got:r.got, total:r.total, count:r.count,
          detail:r.detail||{}, review:null, answers:{}, draft:{}, qa:[], ui:null, time:TL_LAST };
+    if(isCard(meta) && meta.code===RS.st.code){ RS.card=true; RS.allAns={}; for(let q=1;q<=meta.count;q++) RS.allAns[q]=cardKey(q).split('/')[0]; }
     RS.stage=calcStage();
     rsRemember(); drawReport(); window.scrollTo(0,0); qaLoad(); rsPhotoLoad();
     if(RS.stage==='done' || (RS.stage==='legacy' && RS.total>0 && RS.got>=RS.total)) setTimeout(clearShow, 450);
@@ -1493,7 +1575,7 @@
       if(!j||!j.ok||!j.meta||!j.meta.items) return;
       const has=Object.keys(j.meta.items).some(q=>{ const it=j.meta.items[q]; return it&&(it.sec||it.photo||(it.type==='text'&&((it.btns&&it.btns.length)||it.grid))); });
       if(!has || !RS || !RS.st || RS.st.code!==code) return;
-      meta=j.meta; drawReport();
+      meta=j.meta; if(isCard(meta)){ RS.card=true; RS.stage='done'; RS.allAns=RS.allAns||{}; for(let q=1;q<=meta.count;q++) if(RS.allAns[q]==null) RS.allAns[q]=cardKey(q).split('/')[0]; } drawReport();
     }catch(e){}
   }
   function ansOf(q, d){
@@ -1516,7 +1598,7 @@
     const ctx={ mode:'student', st:{ name:st.name, school:st.school, grade:st.grade, teacher:st.teacher, code:st.code },
       got:RS.got||0, total:RS.total||0, n, detail:RS.detail||{}, review:RS.review||{}, answers:RS.answers||{}, qa:RS.qa||[],
       checked:RS.checked||{}, checkDone:RS.checkDone||null, marks:RS.marks||{}, time:RS.time||null, away:RS.away||null,
-      allAns:RS.allAns||null, items:(meta&&meta.code===st.code&&meta.items)||null, extra:redoHtml()+ansSheetHtml(),
+      allAns:RS.allAns||null, card:!!RS.card, items:(meta&&meta.code===st.code&&meta.items)||null, extra:redoHtml()+ansSheetHtml(),
       note:(ne?'서술형 '+ne+'문항은 점수에 넣지 않았습니다. 문항을 눌러 예시 답과 비교해 보세요. ':'')+(RS.id?'궁금한 문항은 카드를 눌러 선생님께 바로 질문할 수 있어요. 답장이 오면 그 문항에 표시돼요.':''),
       ui:RS.ui||null,
       hooks:{
@@ -1643,7 +1725,7 @@
   /* 문항 카드 안 오답하기 칸 — 클리어 전 오답만 */
   function fixForm(q){
     const d=RS.detail[q]||{}, r=rvOf(q), dr=RS.draft[q]||{};
-    if(RS.stage==='legacy' || d.ok!==false || d.type==='essay' || r.cleared_at) return '';
+    if(RS.card || RS.stage==='legacy' || d.ok!==false || d.type==='essay' || r.cleared_at) return '';
     const w=curWrong(q);
     const errBox = r.error ? ''
       : `<div class="errbox" style="display:${dr.errOpen?'block':'none'};"><textarea class="fix" data-f="err" maxlength="300" placeholder="어디가 잘못된 것 같은지 적어 주세요. (예: 정답이 ③도 맞는 것 같아요)" oninput="setDraft(${q},'err',this.value)">${escapeHtml(dr.err||'')}</textarea>
@@ -1920,7 +2002,9 @@
     const wq=Object.keys(RS.detail||{}).filter(q=>RS.detail[q]&&RS.detail[q].ok===false).map(Number);
     const handed=wq.filter(q=>{ const r=rvOf(q); return !r.cleared_at&&(r.help||r.error); }).length;
     const first=!wq.length;
-    const CH=first
+    const CH=RS.card
+      ? ['끝까지 다 풀었어요! 틀린 빈칸은 수업교재에서 한 번 더 찾아보세요.','수고했어요! 맞힌 빈칸이 쌓일수록 수업 내용이 내 것이 돼요.']
+      : first
       ? ['한 번에 모두 맞혔어요! 실력이 차곡차곡 쌓이고 있어요.','완벽해요! 이 기세 그대로 다음 세트도 가 볼까요?']
       : ['틀린 문항을 끝까지 다시 풀어 냈어요. 이게 진짜 실력이 돼요!','오답까지 해낸 지금이 가장 많이 자란 순간이에요.','끝까지 해낸 노력이 실력으로 쌓이고 있어요. 멋져요!'];
     const cheer=CH[Math.floor(Math.random()*CH.length)];
@@ -1928,9 +2012,9 @@
     const st=RS.st||{};
     const box=document.createElement('div'); box.className='hpop'; box.setAttribute('role','dialog');
     box.innerHTML=`<div class="hpc clr"><div class="hst"><img src="https://coke4497-sys.github.io/shueguk-report/assets/sk-cheer-hearts.png" alt=""></div>
-      <div class="ht">H WORK 클리어! <span class="hh">♥</span></div>
+      <div class="ht">${RS.card?'빈칸 채우기 끝!':'H WORK 클리어!'} <span class="hh">♥</span></div>
       <div><div class="cs">${Number(RS.got)||0} / ${Number(RS.total)||0}</div>
-        <div class="nq">${first?'첫 제출에 모두 정답':'오답 '+wq.length+'문항 '+(handed?'오답하기 마침':'모두 클리어')}</div></div>
+        <div class="nq">${RS.card?'맞힌 빈칸 '+(Number(RS.got)||0)+'개 · 전체 '+(Number(RS.total)||0)+'개':first?'첫 제출에 모두 정답':'오답 '+wq.length+'문항 '+(handed?'오답하기 마침':'모두 클리어')}</div></div>
       <div class="hs">${cheer}</div>
       ${handed?`<div class="hw">선생님께 넘긴 ${handed}문항은 수업 시간에 함께 확인해요.</div>`:''}
       ${n?`<div class="hw" style="font-weight:700;">교재 다음 챕터에 도전할까요?</div>
