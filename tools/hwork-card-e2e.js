@@ -11,7 +11,7 @@ const CODE = 'wkly shueguk 고1 1호 · DAY01 · 01 문학 복습 빈칸 채우�
 const ITEMS = { '1': { type: 'text', card: true, sec: '문학 01 · 시적 화자', lab: '1', key: '대리인/대변인' },
                 '2': { type: 'text', card: true, sec: '문학 01 · 시적 화자', lab: '2', key: '귀뚜라미' },
                 '3': { type: 'text', card: true, sec: '문학 02 · 어조', lab: '1', key: '태도' } };
-const QS = { '1': '빈칸 1에 들어갈 말을 쓰시오.<br>시인이 시 속에 내세운 <u>(　　)</u>.', '2': '빈칸 2 · 사람이 아닌 <u>(　　)</u>가 화자', '3': '화자의 <u>(　　)</u>' };
+const QS = { '1': '빈칸 1에 들어갈 말을 쓰시오. <b>[문학 01 · 시적 화자]</b><br>시인이 시 속에 내세운 <u>(　　　)</u>. 사람이 아닌 ( 2 )가 화자가 되기도 한다.', '2': '빈칸 2 · 사람이 아닌 <u>(　　)</u>가 화자', '3': '화자의 <u>(　　)</u>' };
 let SUB = null;
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage();
@@ -43,8 +43,11 @@ let SUB = null;
   ok(await p.locator('#qmode').isHidden(), '빠른 제출/문제지 입력 알약 숨김');
   await p.evaluate(() => qmodeSet('paper', true));
   ok(await p.locator('#omr').isHidden() && await p.locator('#q1 .qask').isHidden(), '답안표·질문 칸 숨김');
+  await p.evaluate(() => cardStem(1));
+  if (SHOT) await p.screenshot({ path: SHOT + '/card-q1.png' });
   await p.locator('#cdo1 button', { hasText: '대리인' }).click();
   ok(/정답이에요/.test(await p.textContent('#cdk1')) && /대리인/.test(await p.textContent('#cdk1')) && /인정 답: 대변인/.test(await p.textContent('#cdk1')), '낱말을 누르면 바로 정답');
+  ok(await p.evaluate(() => { const b = document.getElementById('cdbt1'); return b.textContent === '대리인' && b.classList.contains('ok'); }), '답을 고르면 보라 빈칸에 정답이 채워짐');
   ok(await p.locator('#cdo1 button.ok').count() === 1 && await p.locator('#cdo1 button:disabled').count() === 3, '정답 버튼 초록 · 모두 잠김');
   ok((await p.textContent('#cdgo1')) === '다음 문항', '버튼이 [다음 문항]으로');
   await p.click('#cdgo1');
@@ -56,6 +59,7 @@ let SUB = null;
   ok(/맞힌 개수 1 \/ 2/.test(await p.textContent('#cdhd')), '틀린 문항도 센 개수에');
   // 이어 풀기 — 이미 푼 문항은 정답이 보인 채, 첫 안 푼 문항부터
   await p.evaluate(() => cardInit());
+  ok(await p.evaluate(() => { const st = document.querySelector('#q1 .stem'); return st.querySelector('.cdq').textContent.includes('시적 화자') && !!st.querySelector('.cdp .bt') && st.querySelector('.cdp .bo').textContent === '( 2 )' && !st.textContent.includes('빈칸 1에'); }), '문제 글: 짧은 안내 + 지문 상자 + 보라 빈칸 + 흐린 다른 빈칸');
   ok(await p.locator('#q3:visible').count() === 1 && /정답이에요/.test(await p.evaluate(() => document.getElementById('cdk1').textContent)), '다시 그려도 푼 문항은 그대로 · 안 푼 문항부터');
   await p.locator('#cdo3 button', { hasText: '태도' }).click();
   ok((await p.textContent('#cdgo3')) === '모두 제출하고 맞힌 개수 보기', '마지막 문항 버튼');

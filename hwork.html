@@ -475,6 +475,17 @@
 .cdr.o{background:#EAF3ED}.cdr.x{background:#FBEEEB}
 .cdr .t{font-family:'Do Hyeon';font-size:20px}.cdr.o .t{color:#2f6e4f}.cdr.x .t{color:#a3362f}
 .cdr .m{color:#5C6A64}.cdr .k small{color:#5C6A64}
+/* 카드 문항 읽기 쉽게(2026-12-11 원장님 "문제가 잘 눈에 들어오지 않아요") */
+#qwrap.cards .q .num{display:none}
+.cdst .cdq{font-size:15px;color:#5A4A6A;margin-bottom:8px}
+.cdst .cdq b{font-weight:700}
+.cdst .cdp{background:#F6F8F6;border-radius:14px;padding:16px 18px;font-family:'Gowun Batang',serif;font-weight:400;font-size:19px;line-height:1.95;color:#2A332F;word-break:keep-all}
+.cdst .cdp .bt{display:inline-block;min-width:4.2em;margin:0 3px;padding:0 10px;border-radius:10px;background:#EDE4F4;border:2px dashed #9C8BBE;color:#5A4A6A;font-family:'Gowun Dodum',sans-serif;font-weight:700;text-align:center;line-height:1.6}
+.cdst .cdp .bt.ok{background:#DCEBE3;border:2px solid #7FB394;color:#2f6e4f}
+.cdst .cdp .bt.ng{background:#FBE0E4;border:2px solid #E0A0A8;color:#a3362f}
+.cdst .cdp,.cdst .cdp *{font-weight:400}
+.cdst .cdp .bt{font-weight:700}
+.cdst .cdp .bo{color:#A3ADA7;font-size:15px;font-family:'Gowun Dodum',sans-serif}
 .cdgo{margin-top:14px;width:100%;min-height:52px;border:0;border-radius:14px;background:#4a4266;color:#fff;font-size:17px;font-family:inherit;cursor:pointer}
 .cdo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}
 .cdo .cdol{grid-column:1/-1;font-size:14px;color:#5A4A6A}
@@ -488,7 +499,7 @@ body.cardmode #qwrap{padding-bottom:90px}
 </style>
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261211c"></script>
+<script src="result_view.js?v=20261211d"></script>
 </head>
 <body>
 
@@ -1116,10 +1127,21 @@ body.cardmode #qwrap{padding-bottom:90px}
         if(inp){ inp.setAttribute('enterkeyhint','done'); inp.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); cardCheck(q); } }); }
         box.querySelector('.qbody').insertAdjacentHTML('beforeend', `<div class="cdk" id="cdk${q}"></div><button type="button" class="cdgo" id="cdgo${q}" onclick="cardBtn(${q})"${op?' style="display:none"':''}>제출</button>`);
       }
+      cardStem(q);
       if(picks[q]!=null) cardReveal(q);
     }
     let f=1; while(f<=meta.count && CD.done[f]) f++;
     cardShow(Math.min(f, meta.count));
+  }
+  /* 문제 글 다듬기 — '빈칸 n에 … [단원]' 머리를 짧은 안내로, 본문은 지문 상자에, 풀 빈칸은 보라 상자, 다른 빈칸은 흐리게 */
+  function cardStem(q){
+    const st=document.querySelector('#q'+q+' .stem'); if(!st || st.dataset.cd) return; st.dataset.cd='1';
+    const h=st.innerHTML, i=h.indexOf('<br>'); if(i<0) return;
+    const head=h.slice(0,i), m=head.match(/\[([^\]]*)\]/), tag=m?m[1].split('·').pop().trim():'';
+    let body=h.slice(i+4).replace(/<u>\s*\(\s*[\u3000\s]*\)\s*<\/u>/, '<span class="bt" id="cdbt'+q+'">?</span>')
+      .replace(/\(\s*(\d+)\s*\)/g, '<span class="bo">( $1 )</span>');
+    st.classList.add('cdst');
+    st.innerHTML=`<div class="cdq">${tag?'<b>'+tag+'</b> · ':''}보라색 빈칸에 들어갈 말을 고르세요</div><div class="cdp">${body}</div>`;
   }
   function cardShow(q){
     CD.cur=q;
@@ -1137,6 +1159,7 @@ body.cardmode #qwrap{padding-bottom:90px}
     const el=document.getElementById('cdk'+q);
     if(el) el.innerHTML=`<div class="cdr ${good?'o':'x'}"><span class="t">${good?'정답이에요!':'아쉬워요'}</span>${good?'':'<span class="m">내 답 '+escapeHtml(v||'(비움)')+'</span>'}<span class="k">정답 ${cardKeyHtml(k)}</span></div>`;
     const b=document.getElementById('cdgo'+q); if(b){ b.style.display=''; b.textContent = q<meta.count ? '다음 문항' : '모두 제출하고 맞힌 개수 보기'; }
+    const bt=document.getElementById('cdbt'+q); if(bt){ bt.textContent=k.split('/')[0].trim(); bt.className='bt '+(good?'ok':'ng'); }
     const ob=document.querySelectorAll('#cdo'+q+' button'), kn=new Set(k.split('/').map(x=>x.trim().replace(/\s+/g,'')));
     ob.forEach(x=>{ x.disabled=true; const n=x.textContent.trim().replace(/\s+/g,''); if(kn.has(n)) x.classList.add('ok'); else if(n===v.trim().replace(/\s+/g,'')) x.classList.add('ng'); });
   }
