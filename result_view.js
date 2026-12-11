@@ -291,7 +291,7 @@
         ${d.ok===true||d.ok===false?`<span class="mk ${d.ok?'ok':'ng'}">${d.ok?'○':'×'}</span>`:''}`}${hk}${nw}</div>
       <div class="stt">${pills}<span class="chev">${open?'▲':'▼'}</span></div></div>`;
     // 학생 질문(마지막 대화 한 줄) — 접혀 있어도 보인다(디자인)
-    const peek=(!open && last)?`<div class="in"><div class="msg ${last.who==='선생님'?'tc':'st'}"><span class="w">${last.who==='선생님'?esc(last.name||'선생님')+' 선생님 답장':'학생 질문'}${msgs.length>1?' · 대화 '+msgs.length+'개':''}</span>${esc(last.body==='(첨부 파일)'?'첨부 파일':last.body)}</div></div>`:'';
+    const peek=(!open && last)?`<div class="in"><div class="msg ${last.who==='선생님'?'tc':'st'}"><span class="w">${last.who==='선생님'?esc(last.name||'선생님')+' 선생님 답장':'학생 질문'}${msgs.length>1?' · 대화 '+msgs.length+'개':''}</span>${last.body==='(첨부 파일)'?'첨부 파일':bodyHtml(last.body)}</div></div>`:'';
     let body='';
     if(open){
       const parts=[];

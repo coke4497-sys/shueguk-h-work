@@ -506,6 +506,8 @@ function rpc(fn, p) {
   ok((await mk.locator('#rvq2 .fb .gb').textContent().catch(() => '')) === 'B' && await mk.locator('#rvq2 .fb .cr').count() === 2 && await mk.locator('#rvq2 .fb .mk.t').count() === 1, '첨삭 모양 — 등급 배지 B · 기준 2줄(○·△)');
   ok(await mk.locator('#rvq2 .fb .ans .bl').count() === 1 && await mk.locator('#rvq2 .fb .warn').count() === 1 && await mk.locator('#rvq2 .fb .adv li').count() === 2, '첨삭 모양 — ( ) 칠함 · 글씨 안내 · 조언 2줄');
   if (process.env.SHOT) await mk.locator('#rvq2').screenshot({ path: process.env.SHOT + '/fb-card.png' });
+  await mk.locator('#rvq2 [data-rv-tog]').first().click(); await mk.waitForTimeout(300);
+  ok(await mk.locator('#rvq2 .in .fb .gb').count() === 1 && !/2\. 평가/.test(await mk.locator('#rvq2 .in').innerText().catch(() => '')), '접힌 카드 미리보기도 첨삭 모양(글 그대로 아님)');
   DB.sub.marks = { '2': { v: 'B', by: '이현지', at: '2026-12-09 15:00' } }; DB.qa = []; DB.drafts = [{ id: 502, sub_id: 88, q: '1', after_id: -2000000000, kind: '초안', body: '직접 입력 첨삭 글', note: '', mark: '14/16' }];
   await mk.goto(U + 'hwork_result.html?sid=88&q=1'); await mk.waitForSelector('#rvq1 .mked input', { timeout: 8000 }).catch(() => {});
   ok((await mk.locator('#rvq1 .dft').textContent().catch(() => '')).includes('직접 입력한 답') && (await mk.locator('#rvq1 .mksug').textContent().catch(() => '')).includes('14/16'), '직접 입력 답 첨삭 초안 + 클로슈 제안 14/16');
