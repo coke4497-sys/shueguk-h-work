@@ -476,12 +476,13 @@
 .cdr .t{font-family:'Do Hyeon';font-size:20px}.cdr.o .t{color:#2f6e4f}.cdr.x .t{color:#a3362f}
 .cdr .m{color:#5C6A64}.cdr .k small{color:#5C6A64}
 .cdgo{margin-top:14px;width:100%;min-height:52px;border:0;border-radius:14px;background:#4a4266;color:#fff;font-size:17px;font-family:inherit;cursor:pointer}
+.cdh{margin:4px 0 8px;font-size:14px;color:#5A4A6A}.cdh b{font-family:'Do Hyeon';font-size:22px;letter-spacing:4px;color:#4a4266;margin-left:6px}
 body.cardmode #qmode,body.cardmode .qmode-n,body.cardmode #submit{display:none}
 body.cardmode #qwrap{padding-bottom:90px}
 </style>
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261211a"></script>
+<script src="result_view.js?v=20261211c"></script>
 </head>
 <body>
 
@@ -1074,11 +1075,17 @@ body.cardmode #qwrap{padding-bottom:90px}
   function cardKey(q){ const it=meta&&meta.items&&meta.items[q]; return it&&it.key!=null?String(it.key):''; }
   function cardKeyHtml(k){ const a=String(k||'').split('/').map(x=>x.trim()).filter(Boolean);
     return '<b>'+escapeHtml(a[0]||'')+'</b>'+(a.length>1?' <small>(인정 답: '+escapeHtml(a.slice(1).join(', '))+')</small>':''); }
+  /* 초성 힌트 (2026-12-11 원장님 — '시인이 내세운 (대리인)'에 '말하는 이'도 맞아 정답 범위가 넓었다). 첫 정답의 한글은 첫소리로, 띄어쓰기·숫자·기호는 그대로. */
+  const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  function chosung(t){ return String(t||'').replace(/[\uAC00-\uD7A3]/g, c=>CHO[Math.floor((c.charCodeAt(0)-0xAC00)/588)]); }
+  function cardHint(q){ const a=cardKey(q).split('/')[0].trim(); return /[\uAC00-\uD7A3]/.test(a)?chosung(a):''; }
   function cardInit(){
     if(!meta) return; CD.done={};
     for(let q=1;q<=meta.count;q++){ const box=document.getElementById('q'+q); if(!box) continue;
       if(!box.querySelector('.cdk')){
-        const inp=box.querySelector('input.tans'); if(inp){ inp.setAttribute('enterkeyhint','done'); inp.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); cardCheck(q); } }); }
+        const inp=box.querySelector('input.tans'); const hn=cardHint(q);
+        if(inp && hn) inp.insertAdjacentHTML('beforebegin', `<div class="cdh">초성 힌트 <b>${escapeHtml(hn)}</b></div>`);
+        if(inp){ inp.setAttribute('enterkeyhint','done'); inp.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); cardCheck(q); } }); }
         box.querySelector('.qbody').insertAdjacentHTML('beforeend', `<div class="cdk" id="cdk${q}"></div><button type="button" class="cdgo" id="cdgo${q}" onclick="cardBtn(${q})">제출</button>`);
       }
       if(picks[q]!=null) cardReveal(q);
