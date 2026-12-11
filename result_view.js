@@ -139,6 +139,7 @@
   .rv2 .fb .mk{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
   .rv2 .fb .mk.o{background:#e3f1e8;color:#3e7d58}.rv2 .fb .mk.t{background:#fbf0d6;color:#9b7a2e}.rv2 .fb .mk.x{background:#fbe0e4;color:#b0475a}
   .rv2 .fb .cr b{font-size:14px;display:block}
+  .rv2 .fb .cr b .pn{font-weight:400;color:#7a6a3a;font-size:13px}
   .rv2 .fb .cr small{font-size:13px;color:#5b6862;line-height:1.6;display:block}
   .rv2 .fb .warn{margin-top:8px;background:#fbe0e4;color:#8f3a4a;border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.6}
   .rv2 .fb .adv{background:#fff;border-radius:12px;padding:9px 13px;margin-top:6px}
@@ -222,8 +223,8 @@
     const bl=t=>esc(t).replace(/\(\s*\)/g,'<span class="bl">( )</span>');
     const crit=[], warn=[], note=[]; let o=0,t=0,x=0;
     trim(S.det).forEach(ln=>{ const v=ln.replace(/^\s*[·\-•]\s*/,'').trim(); if(!v) return;
-      const m=v.match(/^(.{1,40}?)\s*([○△×])\s*(?:\([^)]*\))?\s*[:：]\s*(.*)$/);
-      if(m){ const k=m[2]==='○'?'o':m[2]==='△'?'t':'x'; k==='o'?o++:k==='t'?t++:x++; crit.push(`<div class="cr"><span class="mk ${k}">${m[2]}</span><div><b>${esc(m[1].replace(/^조건\s*\d+\s*/,'').trim()||m[1])}</b><small>${bl(m[3])}</small></div></div>`); }
+      const m=v.match(/^(.{1,40}?)\s*([○△×])\s*(\([^)]*\))?\s*[:：]\s*(.*)$/);
+      if(m){ const k=m[2]==='○'?'o':m[2]==='△'?'t':'x'; k==='o'?o++:k==='t'?t++:x++; crit.push(`<div class="cr"><span class="mk ${k}">${m[2]}</span><div><b>${esc(m[1].replace(/^조건\s*\d+\s*/,'').trim()||m[1])}${m[3]?` <span class="pn">${esc(m[3])}</span>`:''}</b><small>${bl(m[4])}</small></div></div>`); }
       else if(/\(\s*\)|알아볼 수 없|글씨/.test(v)) warn.push(bl(v)); else note.push(bl(v)); });
     const n=o+t+x, sub=(n?(o===n?'기준 모두 충족':'○ '+o+' · △ '+t+' · × '+x):'')+(warn.length?(n?' · ':'')+'알아볼 수 없는 글자 있음':'');
     const big=/^[A-F]$/.test(grade);
@@ -236,8 +237,11 @@
     if(note.length) h+=`<div class="adv">${note.map(v=>`<p>${v}</p>`).join('')}</div>`;
     if(warn.length) h+=`<div class="warn">${warn.join('<br>')}</div>`;
     const adv=trim(S.adv).map(v=>v.trim()).filter(Boolean);
-    if(adv.length){ const li=adv.filter(v=>/^[·\-•]/.test(v)), pp=adv.filter(v=>!/^[·\-•]/.test(v));
-      h+=`<div class="sh">선생님의 조언</div><div class="adv">${pp.map(v=>`<p>${bl(v)}</p>`).join('')}${li.length?`<ul>${li.map(v=>`<li>${bl(v.replace(/^[·\-•]\s*/,''))}</li>`).join('')}</ul>`:''}</div>`; }
+    if(adv.length){   // 원래 순서대로 — 점 없는 줄은 바로 앞 항목에 붙인다(Codex 검토)
+      const blk=[]; adv.forEach(v=>{ if(/^[·\-•]/.test(v)) blk.push({ li:[bl(v.replace(/^[·\-•]\s*/,''))] }); else if(blk.length && blk[blk.length-1].li) blk[blk.length-1].li.push(bl(v)); else blk.push({ p:bl(v) }); });
+      let inner='', ul=[]; const flush=()=>{ if(ul.length){ inner+=`<ul>${ul.join('')}</ul>`; ul=[]; } };
+      blk.forEach(b=>{ if(b.li) ul.push(`<li>${b.li.join('<br>')}</li>`); else { flush(); inner+=`<p>${b.p}</p>`; } }); flush();
+      h+=`<div class="sh">선생님의 조언</div><div class="adv">${inner}</div>`; }
     return h+`</div>`;
   }
   function bodyHtml(b){ const f=fbHtml(b); return f==null?esc(b):f; }

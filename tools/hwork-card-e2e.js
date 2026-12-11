@@ -38,6 +38,7 @@ let SUB = null;
   ok(await p.locator('#q1 .rq:visible, #q1 .gq:visible').count() === 1 && /시인이 시 속에 내세운/.test(await p.locator('#q1').innerText()), '문제 글(교재 문장)이 보임');
   { const o1 = await p.locator('#cdo1 button').allTextContents(); ok(o1.length === 3 && o1.includes('대리인') && o1.includes('귀뚜라미') && o1.includes('태도') && !o1.includes('대변인'), '낱말 버튼 — 정답 + 다른 빈칸 정답(인정 답 제외)'); }
   ok(await p.locator('#q1 input.tans').isHidden() && await p.locator('#cdgo1').isHidden() && await p.locator('#q1 .cdh').count() === 0, '버튼이 있으면 입력칸·제출·초성 힌트 숨김');
+  ok(await p.evaluate(() => { const k = meta.items[3].key; meta.items[3].key = '귀뚜라미 소리'; const o = cardOpts(2); meta.items[3].key = k; return !(o || []).includes('귀뚜라미 소리'); }), '정답으로 쳐지는 낱말(정답을 품은 말)은 오답 버튼에서 뺌');
   ok(JSON.stringify(await p.evaluate(() => cardOpts(1))) === JSON.stringify(await p.evaluate(() => cardOpts(1))), '버튼 순서는 늘 같음');
   await p.evaluate(() => qmodeSet('fast', true)); await p.evaluate(() => { try{ localStorage.setItem('hw_qmode','fast'); }catch(e){} });
   ok(await p.locator('#qmode').isHidden(), '빠른 제출/문제지 입력 알약 숨김');

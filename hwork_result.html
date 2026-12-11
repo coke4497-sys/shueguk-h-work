@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261211e"></script>
+<script src="result_view.js?v=20261211f"></script>
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#e4efea;color:#33443c;font-family:'Gowun Dodum',sans-serif;font-size:15px;line-height:1.55}
@@ -764,8 +764,11 @@ async function reply(q){
     (PEND[q]||[]).forEach(x=>x._u&&URL.revokeObjectURL(x._u)); PEND[q]=[]; REUSE[q]=[]; if(ta) ta.value=''; RTXT[q]='';
     await useDraft(q, name);
     let mk='';
-    if(sugV){ const m=Object.assign({}, SUB.marks||{}); m[q]={ v:sugV, by:name, at:nowKst() };
-      try{ await sb('/hwork_submissions?id=eq.'+SUB.id,{ method:'PATCH', headers:{ Prefer:'return=minimal' }, body:JSON.stringify({ marks:m }) }); SUB.marks=m; CTX.marks=m; mk=' · 검사 기록 '+sugV; }catch(e){ mk=' · 검사 기록은 저장하지 못했어요'; } }
+    if(sugV){ try{   // 저장 직전에 서버 기록을 다시 읽어 그 문항이 비어 있을 때만 그 문항만 더한다(Codex 검토 — 다른 탭 기록을 덮지 않게)
+        const m=((await sb('/hwork_submissions?select=marks&id=eq.'+SUB.id))[0]||{}).marks||{};
+        if((m[q]||{}).v){ SUB.marks=m; CTX.marks=m; }
+        else { m[q]={ v:sugV, by:name, at:nowKst() }; await sb('/hwork_submissions?id=eq.'+SUB.id,{ method:'PATCH', headers:{ Prefer:'return=minimal' }, body:JSON.stringify({ marks:m }) }); SUB.marks=m; CTX.marks=m; mk=' · 검사 기록 '+sugV; }
+      }catch(e){ mk=' · 검사 기록은 저장하지 못했어요'; } }
     loadPrev();
     toast('답장을 보냈어요'+mk);
     if(window.shuegukActivity) shuegukActivity('H WORK', '질문 답장', SUB.name+' '+q+'번', SUB.code, false);
