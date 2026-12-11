@@ -58,6 +58,9 @@ const CODE = 'wkly shueguk 고1 1호 · DAY01 · 02 백지 테스트 · 화자�
   ok(DB.sub && DB.sub.answers[2] === '(사진 답안)', '제출 본문 — 2번 답 (사진 답안)');
   ok(DB.put.length === 2 && DB.put.every(x => x.id === 9 && x.key === 'k'.repeat(32) && x.q === '2' && x.data.startsWith('data:image/jpeg')), '제출 뒤 열쇠로 사진 2장 올림');
   await p.waitForTimeout(600); await p.evaluate(() => { document.querySelectorAll('.hpop,.hbg,#clearPop,[role=dialog]').forEach(e => e.closest('[id]') ? e.closest('[id]').remove() : e.remove()); RS.ui.open.add('2'); drawReport(); }); await p.waitForTimeout(400);
+  const wt = await p.evaluate(() => { document.querySelectorAll('.hpop').forEach(x => x.remove()); localStorage.removeItem(CLR_KEY); RS.count = 2; clearShow(); const t0 = document.querySelector('.hpop').textContent; document.querySelectorAll('.hpop').forEach(x => x.remove()); localStorage.removeItem(CLR_KEY); RS.total = 0; RS.got = 0; RS.count = 1; clearShow(); const t = document.querySelector('.hpop').textContent; document.querySelectorAll('.hpop').forEach(x => x.remove()); RS.total = 1; RS.got = 1; RS.count = 2; return [t0, t]; });
+  ok(wt[0].includes('서술형 1문항은 선생님 평가를 기다려요'), '채점 문항과 서술형이 섞이면 — 서술형은 평가를 기다린다고 안내');
+  ok(wt[1].includes('제출했어요') && wt[1].includes('선생님 평가를 기다려요') && !wt[1].includes('0 / 0') && !wt[1].includes('모두 정답') && !wt[1].includes('클리어'), '서술형만 있는 과제 — 클리어·0/0 대신 평가 대기 팝업');
   ok(await p.locator('#rvq2 .rvph img').count() === 2, '결과 화면 — 2번 카드에 사진 2장');
   ok(await p.locator('.rv2 .sech').count() === 2 && (await p.textContent('#rvq2 .bd')) === '1' && await p.locator('.rv2 .rvbar .sep').count() === 1, '결과 화면 — 절 제목·교재 번호');
   ok(await p.locator('#rvq2 .rvph label.add').count() === 1, '결과 화면 — 사진 더 올리기');
