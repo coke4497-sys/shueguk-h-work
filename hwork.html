@@ -499,7 +499,7 @@ body.cardmode #qwrap{padding-bottom:90px}
 </style>
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261211e"></script>
+<script src="result_view.js?v=20261211f"></script>
 </head>
 <body>
 
@@ -1104,7 +1104,7 @@ body.cardmode #qwrap{padding-bottom:90px}
     const acc=new Set(cardKey(q).split('/').map(x=>x.trim().replace(/\s+/g,'')));
     const seen=new Set(), cand=[];
     for(let i=1;i<=meta.count;i++){ if(i===q) continue; const w=cardKey(i).split('/')[0].trim(), n=w.replace(/\s+/g,'');
-      if(!w || acc.has(n) || seen.has(n)) continue; seen.add(n);
+      if(!w || acc.has(n) || seen.has(n) || textOkCard(w, cardKey(q))) continue; seen.add(n);   // 채점에서 정답으로 쳐지는 낱말은 오답 버튼에서 뺀다(Codex 검토)
       const o=meta.items[i]||{}; cand.push({ w, s:(o.sec&&o.sec===it.sec)?0:1, d:Math.abs(w.length-k0.length), h:cdHash(q+'|'+w) }); }
     if(!cand.length) return null;
     cand.sort((a,b)=>a.s-b.s||a.d-b.d||a.h-b.h);
