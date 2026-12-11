@@ -2002,7 +2002,11 @@ body.cardmode #qwrap{padding-bottom:90px}
     const wq=Object.keys(RS.detail||{}).filter(q=>RS.detail[q]&&RS.detail[q].ok===false).map(Number);
     const handed=wq.filter(q=>{ const r=rvOf(q); return !r.cleared_at&&(r.help||r.error); }).length;
     const first=!wq.length;
-    const CH=RS.card
+    const essN=Math.max(0,(Number(RS.count)||0)-(Number(RS.total)||0));
+    const wait=!RS.card && !(Number(RS.total)>0);
+    const CH=wait
+      ? ['끝까지 써 낸 것만으로도 큰 걸음이에요.','성실하게 쓴 답이 실력이 돼요. 평가가 오면 꼭 확인해 보세요.']
+      : RS.card
       ? ['끝까지 다 풀었어요! 틀린 빈칸은 수업교재에서 한 번 더 찾아보세요.','수고했어요! 맞힌 빈칸이 쌓일수록 수업 내용이 내 것이 돼요.']
       : first
       ? ['한 번에 모두 맞혔어요! 실력이 차곡차곡 쌓이고 있어요.','완벽해요! 이 기세 그대로 다음 세트도 가 볼까요?']
@@ -2012,10 +2016,12 @@ body.cardmode #qwrap{padding-bottom:90px}
     const st=RS.st||{};
     const box=document.createElement('div'); box.className='hpop'; box.setAttribute('role','dialog');
     box.innerHTML=`<div class="hpc clr"><div class="hst"><img src="https://coke4497-sys.github.io/shueguk-report/assets/sk-cheer-hearts.png" alt=""></div>
-      <div class="ht">${RS.card?'빈칸 채우기 끝!':'H WORK 클리어!'} <span class="hh">♥</span></div>
-      <div><div class="cs">${Number(RS.got)||0} / ${Number(RS.total)||0}</div>
-        <div class="nq">${RS.card?'맞힌 빈칸 '+(Number(RS.got)||0)+'개 · 전체 '+(Number(RS.total)||0)+'개':first?'첫 제출에 모두 정답':'오답 '+wq.length+'문항 '+(handed?'오답하기 마침':'모두 클리어')}</div></div>
+      <div class="ht">${wait?'제출했어요':RS.card?'빈칸 채우기 끝!':'H WORK 클리어!'} <span class="hh">♥</span></div>
+      ${wait?`<div><div class="nq">선생님 평가를 기다려요</div></div>
+      <div class="hw">서술형 답안은 선생님이 확인해 평가합니다. 평가가 오면 이 결과 화면의 문항 카드에 보여요.</div>`:`<div><div class="cs">${Number(RS.got)||0} / ${Number(RS.total)||0}</div>
+        <div class="nq">${RS.card?'맞힌 빈칸 '+(Number(RS.got)||0)+'개 · 전체 '+(Number(RS.total)||0)+'개':first?'첫 제출에 모두 정답':'오답 '+wq.length+'문항 '+(handed?'오답하기 마침':'모두 클리어')}</div></div>`}
       <div class="hs">${cheer}</div>
+      ${!wait&&essN?`<div class="hw">서술형 ${essN}문항은 선생님 평가를 기다려요.</div>`:''}
       ${handed?`<div class="hw">선생님께 넘긴 ${handed}문항은 수업 시간에 함께 확인해요.</div>`:''}
       ${n?`<div class="hw" style="font-weight:700;">교재 다음 챕터에 도전할까요?</div>
         <div class="nb"><small>다음 H WORK${n.t?' · '+escapeHtml(n.t):''}</small>${escapeHtml(niceName(n.c))}</div>
