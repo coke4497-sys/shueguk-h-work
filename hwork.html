@@ -1196,7 +1196,7 @@ body.cardmode #qwrap{padding-bottom:90px}
       body=photoOk(q)&&blOf(q)
         ? `<div class="qtype">${tlabel} · 직접 입력 또는 사진</div><div class="pickh tnote">빈칸에 직접 적거나, 교재에 채운 쪽을 사진으로 올려요 · 둘 다 해도 돼요</div>${blHtml(q)}<div class="blph">사진 올리기 <small>(3장까지)</small></div><div id="phw${q}">${RV.photoBox([], { add:'photoPick', q })}</div><textarea class="eans" style="display:none"></textarea>`
         : photoOk(q)
-        ? `<div class="qtype">${tlabel} · 사진 답안</div><div class="pickh tnote">종이에 쓴 답을 사진으로 올려요 · 3장까지 · 글로 적어도 돼요</div><div id="phw${q}">${RV.photoBox([], { add:'photoPick', q })}</div><textarea class="eans" placeholder="덧붙일 말이 있으면 적어 주세요(선택)." oninput="pickText(${q},this.value)"></textarea>`
+        ? `<div class="qtype">${tlabel} · 사진 답안</div><div class="pickh tnote">답안을 아래 칸에 직접 입력해 주세요. 종이에 쓴 답을 사진으로 올려도 됩니다(3장까지).</div><textarea class="eans" placeholder="답안을 직접 입력해 주세요." oninput="pickText(${q},this.value)"></textarea><div id="phw${q}">${RV.photoBox([], { add:'photoPick', q })}</div>`
         : `<div class="qtype">${tlabel}</div><textarea class="eans" placeholder="답안을 적어 주세요. 제출하면 예시 답과 비교할 수 있어요." oninput="pickText(${q},this.value)"></textarea>`;
     }else if(btnItem(q)){
       body=`<div class="qtype">${btnItem(q).grid?'품사 · 문장 성분 고르기':btnItem(q).multi?'모두 고르기':'버튼으로 고르기'}</div><div class="pickh" id="ph${q}">${btnItem(q).grid?'칸을 누르고 아래 버튼에서 고르세요':btnItem(q).multi?'알맞은 것을 <b>모두</b> 누르세요':'답을 하나 누르세요'}</div>${btnUI('p', q, btnItem(q), '')}`;
