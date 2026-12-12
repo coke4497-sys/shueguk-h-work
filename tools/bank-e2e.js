@@ -529,6 +529,7 @@ function rpc(fn, p) {
   DB.sub.marks = {}; DB.drafts = [{ id: 504, sub_id: 88, q: '2', after_id: -9, kind: '초안', body: '첨삭', note: '', mark: 'A' }];
   await mk.goto(U + 'hwork_result.html'); await mk.waitForSelector('.wl .wtool');
   { const t = await mk.textContent('.wl'); ok(/서술형 채점을 기다리는 답안 1개/.test(t) && t.includes('김철수') && t.includes('사진 첨삭 초안 · 제안 A') && t.includes('답장을 기다리는 질문은 없습니다'), '질문 목록 안에 서술형 채점 대기 답안 — 학생·초안·제안 등급'); }
+  if (SHOT) await mk.screenshot({ path: path.join(SHOT, 'essay-list.png') });
   ok((await mk.getAttribute('.wl .wph a.row', 'href')).includes('sid=88&q=2'), '줄을 누르면 그 답안 채점 화면');
   DB.drafts = []; await mk.goto(U + 'hwork_result.html'); await mk.waitForSelector('.wl .wtool');
   ok((await mk.textContent('.wl .wph')).includes('초안 만드는 중'), '초안이 아직 없는 사진 답안도 보임 — 초안 만드는 중');
