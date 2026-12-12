@@ -963,7 +963,8 @@ async function waitList(re){
   rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(seen.has(k)) return; seen.add(k); if(r.who==='학생'&&r.s&&(!window.HWT||HWT.mine(r.s.teacher, r.s.code))&&!clr.has(k+'|'+r.id)) wait.push(r); });
   WL.rows=wait; WL.qa=rows; wlSortRows(); await wlLoadDrafts(); await wlPhotoLoad(); wlDraw();
   wlReplyLoad();
-  if(!WL.timer){ WL.timer=setInterval(async()=>{ if(document.hidden||WL.busy||document.querySelector('.wl textarea[data-wk]:focus')) return; await waitList(true); const n=Object.keys(WL.drafts).length; await wlLoadDrafts(); if(Object.keys(WL.drafts).length!==n) wlDraw(); }, 30000);
+  if(!WL.timer){ WL.timer=setInterval(async()=>{ if(document.hidden||WL.busy||document.querySelector('.wl textarea[data-wk]:focus')) return; await waitList(true); const n=Object.keys(WL.drafts).length, pk=(WL.photo||[]).map(d=>d.id).join(','); await wlLoadDrafts(); await wlPhotoLoad();   // 첨삭 초안 목록도 다시 읽는다(2026-12-12 — 처음 열 때만 읽어 나중에 생긴 백지 테스트 초안이 안 보였다)
+    if(Object.keys(WL.drafts).length!==n || (WL.photo||[]).map(d=>d.id).join(',')!==pk) wlDraw(); }, 30000);
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&!WL.busy) waitList(true); }); }
 }
 /* 답장 알림톡 한꺼번에 — 질문 목록 화면에도 (2026-12-04 원장님 "여기에 알림톡 버튼") — 채점·질문 확인(hwork_teacher.html alimReply)과 같은 규칙:
