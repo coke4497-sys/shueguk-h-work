@@ -464,6 +464,8 @@
 /* 한 화면 한 문항 빈칸(card, 2026-12-11) */
 #qwrap.cards .q{display:none}
 #qwrap.cards .q.cur{display:flex}
+#qwrap.cards .gqp{display:none}
+#qwrap.cards .gqp.cur{display:block;max-height:46vh;overflow:auto}
 #qwrap.cards .sec-label,#qwrap.cards .qask,#qwrap.cards .qnote,#qwrap.cards .qtype,#qwrap.cards .tnote{display:none}
 #qwrap.cards input.tans{font-size:20px;padding:12px 14px}
 #qwrap.cards input.tans.ok{border-color:#3d8a64;background:#EAF3ED}
@@ -1166,6 +1168,7 @@ body.cardmode #qwrap{padding-bottom:90px}
   function cardShow(q){
     CD.cur=q;
     for(let i=1;i<=meta.count;i++){ const b=document.getElementById('q'+i); if(b) b.classList.toggle('cur', i===q); }
+    const pq=QS?pidOf(q):''; document.querySelectorAll('#qwrap .gqp').forEach(g=>g.classList.toggle('cur', !!pq && g.dataset.pid===pq));   // 지금 문항의 지문만(109 OX 퀴즈)
     const ok=Object.keys(CD.done).filter(k=>CD.done[k]==='o').length, dn=Object.keys(CD.done).length;
     const hd=document.getElementById('cdhd');
     if(hd) hd.innerHTML=`<span class="n">${q} / ${meta.count}</span>${qSec(q)?'<span class="s">'+escapeHtml(qSec(q))+' · '+escapeHtml(qLab(q))+'번</span>':''}<span class="g">맞힌 개수 ${ok} / ${dn}</span>`;
@@ -1244,7 +1247,7 @@ body.cardmode #qwrap{padding-bottom:90px}
   }
   function passageBlock(q){
     if(!QS || !pidOf(q) || pidOf(q-1)===pidOf(q)) return null;
-    const d=document.createElement('div'); d.className='gqp'; d.innerHTML=pasHtml(q); return d;
+    const d=document.createElement('div'); d.className='gqp'; d.dataset.pid=pidOf(q); d.innerHTML=pasHtml(q); return d;
   }
   function qmodeSet(m, quiet){
     const w=document.getElementById('qwrap'); if(!w) return;
