@@ -305,7 +305,7 @@
       tries.forEach((t,i)=>parts.push(`<div class="lgc"><span class="r">${i+1}차</span><div class="c">
         <span><span class="lab">틀린 답 ${esc(show(t.wrong))} · 고른 이유</span><br>${esc(t.why_wrong||'')}</span>
         <span><span class="lab">다시 고른 답</span> <b class="${t.ok?'ok':'ng'}">${esc(t.pick)} ${t.ok?'○':'×'}</b></span>
-        <span><span class="lab">이 답이 정답인 이유</span><br>${esc(t.why_right||'')}</span></div></div>`));
+        ${t.why_right?`<span><span class="lab">이 답이 정답인 이유</span><br>${esc(t.why_right)}</span>`:''}</div></div>`));   // 2026-12-12부터 정답 이유 칸 없음 — 옛 기록만
       if(r.error) parts.push(`<div class="err">문항 오류 신고 · ${esc(r.error.text||'')}</div>`);
       if(h.fixForm) { const f=h.fixForm(q); if(f) parts.push(f); }
       if(h.expl) { const x=h.expl(q); if(x) parts.push(x); }

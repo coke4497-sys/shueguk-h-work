@@ -61,7 +61,7 @@ function rpc(fn, p) {
   ok(await p.locator('#rv2 .gg .gc').count() === 5 && await p.locator('#rv2 input.tans').count() === 0, '오답하기 — 다시 고르는 칸도 버튼 칸');
   ok((await p.textContent('#rc2_2')) === '목', '오답하기 칸은 틀린 답을 채운 채로 열림');
   await p.click('#rc2_2'); await p.click('#rp2 button:has(small:text-is("주어"))');
-  await p.fill('#rv2 textarea[data-f=ww]', '조사 뒤를 잘못 봤다'); await p.fill('#rv2 textarea[data-f=wr]', '가는 주격 조사');
+  await p.fill('#rv2 textarea[data-f=ww]', '조사 뒤를 잘못 봤다');
   await p.click('#fixBtn2'); await p.waitForTimeout(500);
   ok(DB.fix && DB.fix.pick === '[명 조]주 [동]서', '재채점 답 글 ' + (DB.fix && DB.fix.pick));
   if (SHOT) await p.screenshot({ path: SHOT + '/btn-result.png', fullPage: true });

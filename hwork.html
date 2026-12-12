@@ -493,13 +493,17 @@
 .cdo button:disabled{cursor:default;opacity:.55}
 .cdo button.ok{background:#DCEBE3;color:#2f6e4f;opacity:1;font-weight:700}
 .cdo button.ng{background:#FBE0E4;color:#a3362f;opacity:1}
+.cdr .ex{display:block;flex-basis:100%;margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff;color:#3b4a43;font-size:14px;line-height:1.6}
+.cards .cdok{background:#DCEBE3!important;color:#2f6e4f!important;opacity:1!important;font-weight:700;outline:2px solid #8fc0a6}
+.cards .cdng{background:#FBE0E4!important;color:#a3362f!important;opacity:1!important}
+.cards .choices button:disabled,.cards .ox button:disabled,.cards .lbtns button:disabled{cursor:default;opacity:.55}
 .cdh{margin:4px 0 8px;font-size:14px;color:#5A4A6A}.cdh b{font-family:'Do Hyeon';font-size:22px;letter-spacing:4px;color:#4a4266;margin-left:6px}
 body.cardmode #qmode,body.cardmode .qmode-n,body.cardmode #submit{display:none}
 body.cardmode #qwrap{padding-bottom:90px}
 </style>
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261211f"></script>
+<script src="result_view.js?v=20261212a"></script>
 </head>
 <body>
 
@@ -1088,9 +1092,22 @@ body.cardmode #qwrap{padding-bottom:90px}
     if(!groups.length) return false;
     return groups.every(g=>g.split('/').map(norm).filter(Boolean).some(a=>parts.indexOf(a)>=0 || (a.length>=2 && full.indexOf(a)>=0)));
   }
-  const CD={ cur:1, done:{} };
+  const CD={ cur:1, done:{}, on:false };
+  /* 한 화면 한 문항에 고르기 문항도(2026-12-12 원장님 "어휘테스트도 빈칸 채우기와 유사하게 학생이 답안을 입력한 후 바로 정답을 확인") —
+     5지선다·OX·말 버튼(하나 고르기)은 누르면 바로 정답을 보이고, 입력칸·모두 고르기·칸 채우기는 [제출]로. */
+  function cardType(q){ const it=meta&&meta.items&&meta.items[q]; return (it&&it.type)||'text'; }
+  function cardOk(q, v){ const k=cardKey(q), t=cardType(q);
+    if(t==='choice5'||t==='ox'){ const a=String(k).trim(); if(a==='*') return true; return String(v).trim()!=='' && a.split(/\s*,\s*/).indexOf(String(v).trim())>=0; }
+    const bi=btnItem(q); if(bi&&bi.multi){ const n=x=>String(x||'').split(/\s*,\s*/).map(y=>y.replace(/\s+/g,'')).filter(Boolean).sort().join('|'); return n(v)===n(k.split('/')[0]); }
+    return String(v).trim()!=='' && textOkCard(v, k); }
+  function cardAllBlank(){ if(!meta||!meta.items) return true; return Object.keys(meta.items).every(k=>(meta.items[k].type||'text')==='text' && !meta.items[k].btns); }
+  function cardEx(q){ const it=meta&&meta.items&&meta.items[q]; return it&&it.ex?String(it.ex):''; }   // 해설(리포트 108 — 어휘)
+  function cardAuto(q){ if(CD.on && !CD.done[q] && picks[q]!=null && String(picks[q])!=='') setTimeout(()=>cardCheck(q), 120); }
   function cardKey(q){ const it=meta&&meta.items&&meta.items[q]; return it&&it.key!=null?String(it.key):''; }
-  function cardKeyHtml(k){ const a=String(k||'').split('/').map(x=>x.trim()).filter(Boolean);
+  function cardKeyHtml(k, q){
+    const t=q?cardType(q):'';
+    if(t==='choice5') return '<b>'+(String(k).trim()==='*'?'모두 정답':String(k).split(/\s*,\s*/).map(x=>CIRC[Number(x)-1]||x).join(', '))+'</b>';
+    const a=String(k||'').split('/').map(x=>x.trim()).filter(Boolean);
     return '<b>'+escapeHtml(a[0]||'')+'</b>'+(a.length>1?' <small>(인정 답: '+escapeHtml(a.slice(1).join(', '))+')</small>':''); }
   /* 초성 힌트 (2026-12-11 원장님 — '시인이 내세운 (대리인)'에 '말하는 이'도 맞아 정답 범위가 넓었다). 첫 정답의 한글은 첫소리로, 띄어쓰기·숫자·기호는 그대로. */
   const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -1100,10 +1117,10 @@ body.cardmode #qwrap{padding-bottom:90px}
      (같은 절 먼저, 글자 수가 비슷한 것 먼저). 순서는 문항마다 늘 같다. 데이터 변경 없음. */
   function cdHash(t){ let h=2166136261; for(const c of String(t)){ h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0; } return h; }
   function cardOpts(q){
-    const it=meta.items[q]||{}, k0=cardKey(q).split('/')[0].trim(); if(!k0) return null;
+    const it=meta.items[q]||{}, k0=cardKey(q).split('/')[0].trim(); if(!k0 || cardType(q)!=='text' || btnItem(q)) return null;
     const acc=new Set(cardKey(q).split('/').map(x=>x.trim().replace(/\s+/g,'')));
     const seen=new Set(), cand=[];
-    for(let i=1;i<=meta.count;i++){ if(i===q) continue; const w=cardKey(i).split('/')[0].trim(), n=w.replace(/\s+/g,'');
+    for(let i=1;i<=meta.count;i++){ if(i===q || cardType(i)!=='text' || btnItem(i)) continue; const w=cardKey(i).split('/')[0].trim(), n=w.replace(/\s+/g,'');
       if(!w || acc.has(n) || seen.has(n) || textOkCard(w, cardKey(q))) continue; seen.add(n);   // 채점에서 정답으로 쳐지는 낱말은 오답 버튼에서 뺀다(Codex 검토)
       const o=meta.items[i]||{}; cand.push({ w, s:(o.sec&&o.sec===it.sec)?0:1, d:Math.abs(w.length-k0.length), h:cdHash(q+'|'+w) }); }
     if(!cand.length) return null;
@@ -1117,7 +1134,7 @@ body.cardmode #qwrap{padding-bottom:90px}
     cardCheck(q);
   }
   function cardInit(){
-    if(!meta) return; CD.done={};
+    if(!meta) return; CD.done={}; CD.on=true;
     for(let q=1;q<=meta.count;q++){ const box=document.getElementById('q'+q); if(!box) continue;
       if(!box.querySelector('.cdk')){
         const inp=box.querySelector('input.tans'); const op=cardOpts(q); CD.opts=CD.opts||{};
@@ -1153,15 +1170,21 @@ body.cardmode #qwrap{padding-bottom:90px}
     if(inp && !CD.done[q] && window.matchMedia && window.matchMedia('(hover: hover)').matches) setTimeout(()=>inp.focus(), 30);
   }
   function cardReveal(q){
-    const v=picks[q]==null?'':String(picks[q]), k=cardKey(q), good=v.trim()!=='' && textOkCard(v, k);
+    const v=picks[q]==null?'':String(picks[q]), k=cardKey(q), good=cardOk(q, v), t=cardType(q);
     CD.done[q]=good?'o':'x';
     const box=document.getElementById('q'+q), inp=box&&box.querySelector('input.tans'); if(inp){ inp.readOnly=true; inp.classList.add(good?'ok':'ng'); }
     const el=document.getElementById('cdk'+q);
-    if(el) el.innerHTML=`<div class="cdr ${good?'o':'x'}"><span class="t">${good?'정답이에요!':'아쉬워요'}</span>${good?'':'<span class="m">내 답 '+escapeHtml(v||'(비움)')+'</span>'}<span class="k">정답 ${cardKeyHtml(k)}</span></div>`;
+    if(el) el.innerHTML=`<div class="cdr ${good?'o':'x'}"><span class="t">${good?'정답이에요!':'아쉬워요'}</span>${good?'':'<span class="m">내 답 '+escapeHtml(t==='choice5'&&v?(CIRC[Number(v)-1]||v):(v||'(비움)'))+'</span>'}<span class="k">정답 ${cardKeyHtml(k, q)}</span>${cardEx(q)?'<span class="ex">'+escapeHtml(cardEx(q))+'</span>':''}</div>`;
     const b=document.getElementById('cdgo'+q); if(b){ b.style.display=''; b.textContent = q<meta.count ? '다음 문항' : '모두 제출하고 맞힌 개수 보기'; }
     const bt=document.getElementById('cdbt'+q); if(bt){ bt.textContent=k.split('/')[0].trim(); bt.className='bt '+(good?'ok':'ng'); }
     const ob=document.querySelectorAll('#cdo'+q+' button'), kn=new Set(k.split('/').map(x=>x.trim().replace(/\s+/g,'')));
     ob.forEach(x=>{ x.disabled=true; const n=x.textContent.trim().replace(/\s+/g,''); if(kn.has(n)) x.classList.add('ok'); else if(n===v.trim().replace(/\s+/g,'')) x.classList.add('ng'); });
+    // 고르기 문항 — 고른 칸·정답 칸 표시, 더 못 누르게
+    if(box && (t==='choice5'||t==='ox')){ const ks=String(k).trim()==='*'?null:String(k).split(/\s*,\s*/);
+      box.querySelectorAll('.choices button, .ox button').forEach((x,i)=>{ x.disabled=true; const val=t==='ox'?x.textContent.trim().charAt(0):String(i+1);
+        if(!ks || ks.indexOf(val)>=0) x.classList.add('cdok'); else if(val===v.trim()) x.classList.add('cdng'); }); }
+    const bi=btnItem(q); if(box && bi && !bi.grid){ const kw=new Set(String(k).split('/')[0].split(/\s*,\s*/).map(x=>x.replace(/\s+/g,'')));
+      box.querySelectorAll('.lbtns button').forEach(x=>{ x.disabled=true; const n=x.textContent.trim().replace(/\s+/g,''); if(kw.has(n)) x.classList.add('cdok'); else if(btnHas(bi, v, x.textContent.trim())) x.classList.add('cdng'); }); }
   }
   function cardCheck(q){
     if(CD.done[q]){ cardBtn(q); return; }
@@ -1280,7 +1303,7 @@ body.cardmode #qwrap{padding-bottom:90px}
     if(h) h.innerHTML = again ? (label==null?'맞으면 O, 틀리면 X 를 누르세요':'답을 하나 누르세요') : '<b>'+(label||v)+' 골랐어요</b> · 다시 누르면 지워요';
     updateProgress();
   }
-  function pickChoice(q,j,btn){ pickMark(q, j, btn, CIRC[j-1]); altSync(q); }
+  function pickChoice(q,j,btn){ pickMark(q, j, btn, CIRC[j-1]); altSync(q); cardAuto(q); }
   function pickAlt(q,j,btn){   // 같은 칸을 다시 누르면 지운다 · 1순위와 같은 번호는 고를 수 없다
     if(Number(picks[q])===j){ toast('1순위와 다른 번호를 골라 주세요'); return; }
     const wrap=btn.parentElement, again=btn.classList.contains('sel');
@@ -1293,7 +1316,7 @@ body.cardmode #qwrap{padding-bottom:90px}
     if(picks2[q]!=null && Number(picks[q])===Number(picks2[q])){ delete picks2[q]; w.querySelectorAll('button').forEach(b=>b.classList.remove('sel')); }
     w.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('dis', Number(picks[q])===i+1));
   }
-  function pickOX(q,v,btn){ pickMark(q, v, btn, null); }
+  function pickOX(q,v,btn){ pickMark(q, v, btn, null); cardAuto(q); }
   function omrGo(q){ const el=document.getElementById('q'+q); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
   function pickText(q,v){
     const val=v.trim();
@@ -1467,6 +1490,7 @@ body.cardmode #qwrap{padding-bottom:90px}
       else if(it&&it.multi) h.innerHTML = val ? '<b>'+escapeHtml(val)+'</b> 골랐어요 · 알맞은 것을 모두 고른 뒤 넘어가요' : '알맞은 것을 <b>모두</b> 누르세요';
       else h.innerHTML = val ? '<b>'+escapeHtml(val)+' 골랐어요</b> · 다시 누르면 지워요' : '답을 하나 누르세요'; }
     updateProgress();
+    if(it && !it.multi && !it.grid) cardAuto(q);
   }
   function toggleAsk(q){
     const t=document.getElementById('note'+q);
@@ -1568,7 +1592,7 @@ body.cardmode #qwrap{padding-bottom:90px}
   }
   /* ── 결과 · 오답하기 (2026-11-11 원장님 — 리포트 마이그레이션 064·065) ──
    * 1차 결과는 O·X만 — 틀린 문항 정답은 서버가 감춰서 보낸다.
-   * 틀린 문항(서술형 제외)마다 오답하기: ① 내가 틀린 답을 고른 이유 ② 다시 고른 답 ③ 이 답이 정답인 이유
+   * 틀린 문항(서술형 제외)마다 오답하기: ① 내가 틀린 답을 고른 이유 ② 다시 고른 답 (2026-12-12 원장님 — '③ 이 답이 정답인 이유'는 뺐다)
    * → [재채점](hwork_fix) → 맞으면 클리어(그 문항 정답 공개), 틀리면 그 답이 새 틀린 답이 되어 ①부터 다시.
    * 문항마다 [왜 틀렸는지 모르겠어요 · 선생님 도와주세요]·[문항 오류 신고](내용 필수) — hwork_flag.
    * 모든 문항이 클리어되거나 선생님께 넘겨지면 끝. 별은 주지 않는다.
@@ -1790,12 +1814,10 @@ body.cardmode #qwrap{padding-bottom:90px}
     const errBox = r.error ? ''
       : `<div class="errbox" style="display:${dr.errOpen?'block':'none'};"><textarea class="fix" data-f="err" maxlength="300" placeholder="어디가 잘못된 것 같은지 적어 주세요. (예: 정답이 ③도 맞는 것 같아요)" oninput="setDraft(${q},'err',this.value)">${escapeHtml(dr.err||'')}</textarea>
           <button type="button" class="sbtn" onclick="sendFlag(${q},'error')">오류 신고 보내기</button></div>`;
-    return `<div class="fixf" id="rv${q}"><span class="fh">오답하기 · 세 칸을 채우고 재채점을 누르세요. 맞으면 클리어, 정답이 보여요.</span>
+    return `<div class="fixf" id="rv${q}"><span class="fh">오답하기 · 틀린 답을 고른 이유를 적고 답을 다시 골라 재채점을 누르세요. 맞으면 클리어, 정답이 보여요.</span>
       <div class="lab">① 내가 틀린 답(${escapeHtml(w||'무응답')})을 고른 이유</div>
       <textarea class="fix" data-f="ww" maxlength="300" placeholder="그 답을 왜 골랐는지 그때 생각을 적어 보세요." oninput="setDraft(${q},'ww',this.value)">${escapeHtml(dr.ww||'')}</textarea>
       <div class="lab">② 다시 고른 답</div>${pickInput(q, d.type||'choice5', dr.pick)}
-      <div class="lab">③ 이 답이 정답인 이유</div>
-      <textarea class="fix" data-f="wr" maxlength="300" placeholder="이 답이 왜 맞는지 근거를 찾아 적어 보세요." oninput="setDraft(${q},'wr',this.value)">${escapeHtml(dr.wr||'')}</textarea>
       <button type="button" class="stepbtn" id="fixBtn${q}" onclick="sendFix(${q})">재채점</button>
       <div class="flags">${r.error?'':`<button type="button" class="sbtn" onclick="toggleErr(${q})">문항 오류 신고</button>`}</div>${errBox}</div>`;
   }
@@ -1805,7 +1827,7 @@ body.cardmode #qwrap{padding-bottom:90px}
     if(!wq.length) return '';
     const head = RS.stage==='done'
       ? `<div class="guide">오답하기를 마쳤습니다. 선생님께 넘긴 문항은 수업 시간에 함께 확인해요.</div>`
-      : `<div class="guide">틀린 문항마다 세 칸을 채우고 <b>재채점</b>을 누르십시오. 맞으면 클리어, 틀리면 그 답을 고른 이유부터 다시 적습니다. 정답은 클리어하면 보여요.</div>`;
+      : `<div class="guide">틀린 문항마다 틀린 답을 고른 이유를 적고 답을 다시 골라 <b>재채점</b>을 누르십시오. 맞으면 클리어, 틀리면 그 답을 고른 이유부터 다시 적습니다. 정답은 클리어하면 보여요.</div>`;
     return `<section class="step${RS.stage==='done'?' done':''}" id="fixBox"><h2>오답하기 · 클리어 ${nc} / ${wq.length}</h2>${head}
       ${wq.map(fixCard).join('')}</section>`;
   }
@@ -1824,8 +1846,6 @@ body.cardmode #qwrap{padding-bottom:90px}
       <div class="lab">① 내가 틀린 답(${escapeHtml(w||'무응답')})을 고른 이유</div>
       <textarea class="fix" data-f="ww" maxlength="300" placeholder="그 답을 왜 골랐는지 그때 생각을 적어 보세요." oninput="setDraft(${q},'ww',this.value)">${escapeHtml(dr.ww||'')}</textarea>
       <div class="lab">② 다시 고른 답</div>${pickInput(q, d.type||'choice5', dr.pick)}
-      <div class="lab">③ 이 답이 정답인 이유</div>
-      <textarea class="fix" data-f="wr" maxlength="300" placeholder="이 답이 왜 맞는지 근거를 찾아 적어 보세요." oninput="setDraft(${q},'wr',this.value)">${escapeHtml(dr.wr||'')}</textarea>
       <button type="button" class="stepbtn" id="fixBtn${q}" onclick="sendFix(${q})">재채점</button>
       <div class="flags">
         <button type="button" class="sbtn" onclick="qaOpen(${q})">${qaCount(q)?'선생님과 나눈 질문 보기':'왜 틀렸는지 모르겠어요 · 선생님께 질문하기'}${qaNew(q)?` <span class="nw" style="background:#D9485F;color:#fff;border-radius:999px;padding:0 6px;font-size:11px">${qaNew(q)}</span>`:''}</button>
@@ -1854,15 +1874,14 @@ body.cardmode #qwrap{padding-bottom:90px}
     const dr=RS.draft[q]||{};
     if(!(dr.ww||'').trim()){ toast(q+'번: 내가 틀린 답을 고른 이유를 적어 주세요'); return; }
     if(!dr.pick){ toast(q+'번: 다시 고른 답을 넣어 주세요'); return; }
-    if(!(dr.wr||'').trim()){ toast(q+'번: 이 답이 정답인 이유를 적어 주세요'); return; }
     const btn=document.getElementById('fixBtn'+q); btn.disabled=true; btn.textContent='채점 중…';
     try{
-      const j=await sbRpc('hwork_fix', { p:{ id:RS.id, key:RS.key, q:String(q), why_wrong:dr.ww, pick:String(dr.pick), why_right:dr.wr } });
+      const j=await sbRpc('hwork_fix', { p:{ id:RS.id, key:RS.key, q:String(q), why_wrong:dr.ww, pick:String(dr.pick) } });
       if(!j.ok){
         if(j.reason==='cleared') return resumeOne(RS.id, RS.key);
         btn.disabled=false; btn.textContent='재채점'; toast(j.error||'저장하지 못했어요'); return;
       }
-      const tries=(rvOf(q).tries||[]).concat([{ wrong:curWrong(q), why_wrong:dr.ww, pick:String(dr.pick), why_right:dr.wr, ok:j.correct }]);
+      const tries=(rvOf(q).tries||[]).concat([{ wrong:curWrong(q), why_wrong:dr.ww, pick:String(dr.pick), ok:j.correct }]);
       setReview(q, j.correct ? { tries, cleared_at:'now' } : { tries });
       if(j.correct){ RS.answers[q]=j.ans; delete RS.draft[q]; toast(q+'번 클리어!'); }
       else { RS.draft[q]={ errOpen:(RS.draft[q]||{}).errOpen }; toast('아쉬워요. '+dr.pick+'도 정답이 아닙니다. 그 답을 고른 이유부터 다시 적어 주세요'); }
@@ -2076,10 +2095,10 @@ body.cardmode #qwrap{padding-bottom:90px}
     const st=RS.st||{};
     const box=document.createElement('div'); box.className='hpop'; box.setAttribute('role','dialog');
     box.innerHTML=`<div class="hpc clr"><div class="hst"><img src="https://coke4497-sys.github.io/shueguk-report/assets/sk-cheer-hearts.png" alt=""></div>
-      <div class="ht">${wait?'제출했어요':RS.card?'빈칸 채우기 끝!':'H WORK 클리어!'} <span class="hh">♥</span></div>
+      <div class="ht">${wait?'제출했어요':RS.card?(cardAllBlank()?'빈칸 채우기 끝!':'끝까지 풀었어요!'):'H WORK 클리어!'} <span class="hh">♥</span></div>
       ${wait?`<div><div class="nq">선생님 평가를 기다려요</div></div>
       <div class="hw">서술형 답안은 선생님이 확인해 평가합니다. 평가가 오면 이 결과 화면의 문항 카드에 보여요.</div>`:`<div><div class="cs">${Number(RS.got)||0} / ${Number(RS.total)||0}</div>
-        <div class="nq">${RS.card?'맞힌 빈칸 '+(Number(RS.got)||0)+'개 · 전체 '+(Number(RS.total)||0)+'개':first?'첫 제출에 모두 정답':'오답 '+wq.length+'문항 '+(handed?'오답하기 마침':'모두 클리어')}</div></div>`}
+        <div class="nq">${RS.card?'맞힌 '+(cardAllBlank()?'빈칸':'문항')+' '+(Number(RS.got)||0)+'개 · 전체 '+(Number(RS.total)||0)+'개':first?'첫 제출에 모두 정답':'오답 '+wq.length+'문항 '+(handed?'오답하기 마침':'모두 클리어')}</div></div>`}
       <div class="hs">${cheer}</div>
       ${!wait&&essN?`<div class="hw">서술형 ${essN}문항은 선생님 평가를 기다려요.</div>`:''}
       ${handed?`<div class="hw">선생님께 넘긴 ${handed}문항은 수업 시간에 함께 확인해요.</div>`:''}
