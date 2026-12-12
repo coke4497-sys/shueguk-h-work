@@ -12,7 +12,9 @@ const ITEMS = { '1': { type: 'choice5', card: true, key: '3', ex: '‘간과’�
                 '2': { type: 'ox', card: true, key: 'X', ex: '‘두루뭉술’이 바른 표기입니다.' },
                 '3': { type: 'text', card: true, key: '기우', btns: ['기우', '기세', '기량'] },
                 '4': { type: 'text', card: true, key: '타산지석' } };
-const QS = { '1': '‘간과’의 뜻으로 알맞은 것은?', '2': '‘두리뭉실’은 바른 표기이다.', '3': '쓸데없는 걱정을 뜻하는 말은?', '4': '다른 사람의 하찮은 언행도 자기를 닦는 데 도움이 된다는 말은?' };
+const QS = { '1': '‘간과’의 뜻으로 알맞은 것은?', '2': '‘두리뭉실’은 바른 표기이다.', '3': '쓸데없는 걱정을 뜻하는 말은?', '4': '<small>09~11 제시된 초성을 참고하여 다음 뜻에 해당하는 한자 성어를 쓰시오.</small><br><b>[ㅌㅅㅈㅅ]</b> 다른 사람의 하찮은 언행도 자기를 닦는 데 도움이 된다는 말.' };
+// 네 번째 단답(타산지석)과 같은 다른 단답 답이 있어 낱말 버튼 후보가 생기게
+ITEMS['5'] = { type: 'text', card: true, key: '역지사지' }; QS['5'] = '처지를 바꾸어 생각함을 이르는 말은?';
 let SUB = null;
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage();
@@ -21,9 +23,10 @@ let SUB = null;
   await ctx.route('**/*', rt => { const u = rt.request().url(), body = JSON.parse(rt.request().postData() || '{}').p || {};
     if (u.startsWith('http://localhost:' + PORT)) return rt.continue();
     if (u.includes('/rpc/hwork_list')) return rt.fulfill({ json: { ok: true, list: [{ teacher: '이수경', code: CODE, due: '', closed: false }] } });
-    if (u.includes('/rpc/hwork_meta')) return rt.fulfill({ json: { ok: true, meta: { teacher: '이수경', code: CODE, count: 4, schools: ['무원고등학교'], items: ITEMS, due: '', closed: false, bank: false, style: '' } } });
+    if (u.includes('/rpc/hwork_meta')) return rt.fulfill({ json: { ok: true, meta: { teacher: '이수경', code: CODE, count: 5, schools: ['무원고등학교'], items: ITEMS, due: '', closed: false, bank: true, style: 'real' } } });
+    if (u.includes('/rpc/hwork_qs')) return rt.fulfill({ json: { ok: true, items: Object.fromEntries(Object.entries(QS).map(([k, v]) => [k, { html: '<div class="rq"><div class="stem">' + v + '</div></div>' }])), passages: {} } });
     if (u.includes('/rpc/hwork_submit')) { SUB = body; return rt.fulfill({ json: { ok: true, id: 9, key: 'k'.repeat(32), result: { got: 3, total: 4, count: 4,
-        detail: { '1': { type: 'choice5', mine: '3', ok: true, ans: '3' }, '2': { type: 'ox', mine: 'O', ok: false, ans: '' }, '3': { type: 'text', mine: '기우', ok: true, ans: '기우' }, '4': { type: 'text', mine: '타산지석', ok: true, ans: '타산지석' } } },
+        detail: { '1': { type: 'choice5', mine: '3', ok: true, ans: '3' }, '2': { type: 'ox', mine: 'O', ok: false, ans: '' }, '3': { type: 'text', mine: '기우', ok: true, ans: '기우' }, '4': { type: 'text', mine: '타산지석', ok: true, ans: '타산지석' }, '5': { type: 'text', mine: '역지사지', ok: true, ans: '역지사지' } } },
         student: { teacher: '이수경', code: CODE, school: body.school, grade: body.grade, name: body.name } } }); }
     if (u.includes('/rpc/')) return rt.fulfill({ json: { ok: false } });
     return rt.fulfill({ body: '' }); });
@@ -43,12 +46,15 @@ let SUB = null;
   await p.locator('#q3 .lbtns button', { hasText: '기우' }).click(); await p.waitForTimeout(300);
   ok(/정답이에요/.test(await p.textContent('#cdk3')) && await p.locator('#q3 .lbtns button:disabled').count() === 3, '말 버튼 — 누르면 바로 정답, 잠김');
   await p.click('#cdgo3'); await p.waitForTimeout(100);
-  ok(await p.locator('#cdo4 button').count() === 0, '입력 문항은 다른 문항(5지·OX·버튼) 답으로 낱말 버튼을 만들지 않음');
+  ok(await p.locator('#cdo4 button').count() === 0 && await p.locator('#q4 input.tans').isVisible() && await p.locator('#cdgo4').isVisible(), '초성 문항 — 낱말 버튼 없이 입력칸·[제출]만 (2026-12-12)');
+  ok(await p.locator('#q4 .cdh').count() === 0 && /09~11 제시된 초성/.test(await p.textContent('#q4 .stem')) && /ㅌㅅㅈㅅ/.test(await p.textContent('#q4 .stem')), '초성 문항 — 문제 글 그대로 · 초성 힌트 줄 겹치지 않음');
+  ok(await p.evaluate(() => { const o = cardOpts(5); return !!o && o.includes('타산지석'); }), '초성 아닌 단답은 종전대로 낱말 버튼');
   await p.fill('#q4 input.tans', '타산지석'); await p.evaluate(() => pickText(4, '타산지석')); await p.click('#cdgo4'); await p.waitForTimeout(300);
   ok(/정답이에요/.test(await p.textContent('#cdk4')), '입력 문항 — [제출]로 정답 확인');
   ok(/맞힌 개수 3 \/ 4/.test(await p.textContent('#cdhd')), '맞힌 개수 3 / 4');
+  await p.click('#cdgo4'); await p.waitForTimeout(100); await p.locator('#cdo5 button', { hasText: '역지사지' }).click(); await p.waitForTimeout(300);
   if (SHOT) await p.screenshot({ path: SHOT + '/card-voca.png' });
-  await p.click('#cdgo4'); await p.waitForTimeout(800);
+  await p.click('#cdgo5'); await p.waitForTimeout(800);
   ok(SUB && String(SUB.answers[1]) === '3' && SUB.answers[2] === 'O' && SUB.answers[3] === '기우', '제출 본문');
     ok(await p.evaluate(() => RS.card === true && RS.stage === 'done'), '오답하기 없이 끝');
   ok(!errs.length, '페이지 오류 없음 ' + errs.join(' / '));

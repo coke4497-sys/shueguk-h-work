@@ -464,6 +464,8 @@
 /* 한 화면 한 문항 빈칸(card, 2026-12-11) */
 #qwrap.cards .q{display:none}
 #qwrap.cards .q.cur{display:flex}
+#qwrap.cards .gqp{display:none}
+#qwrap.cards .gqp.cur{display:block;max-height:46vh;overflow:auto}
 #qwrap.cards .sec-label,#qwrap.cards .qask,#qwrap.cards .qnote,#qwrap.cards .qtype,#qwrap.cards .tnote{display:none}
 #qwrap.cards input.tans{font-size:20px;padding:12px 14px}
 #qwrap.cards input.tans.ok{border-color:#3d8a64;background:#EAF3ED}
@@ -1116,8 +1118,10 @@ body.cardmode #qwrap{padding-bottom:90px}
   /* 낱말 버튼 넷 (2026-12-11 원장님 "초성 힌트가 있어도 어렵네요 · 문항 하나당 낱말 버튼을 네 개") — 정답 + 같은 과제 다른 빈칸의 정답 셋
      (같은 절 먼저, 글자 수가 비슷한 것 먼저). 순서는 문항마다 늘 같다. 데이터 변경 없음. */
   function cdHash(t){ let h=2166136261; for(const c of String(t)){ h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0; } return h; }
+  /* 초성 문항은 입력칸만(2026-12-12 원장님 "어휘테스트의 초성 문항은 빈칸 입력 방식만") — 문제 글에 '[ㅇㅈㅅㅈ]'처럼 초성 묶음이 있으면 낱말 버튼을 만들지 않는다 */
+  function cardCho(q){ const st=document.querySelector('#q'+q+' .stem'); return !!(st && /\[[\u3131-\u314E\s]+\]/.test(st.textContent)); }
   function cardOpts(q){
-    const it=meta.items[q]||{}, k0=cardKey(q).split('/')[0].trim(); if(!k0 || cardType(q)!=='text' || btnItem(q)) return null;
+    const it=meta.items[q]||{}, k0=cardKey(q).split('/')[0].trim(); if(!k0 || cardType(q)!=='text' || btnItem(q) || cardCho(q)) return null;
     const acc=new Set(cardKey(q).split('/').map(x=>x.trim().replace(/\s+/g,'')));
     const seen=new Set(), cand=[];
     for(let i=1;i<=meta.count;i++){ if(i===q || cardType(i)!=='text' || btnItem(i)) continue; const w=cardKey(i).split('/')[0].trim(), n=w.replace(/\s+/g,'');
@@ -1140,7 +1144,7 @@ body.cardmode #qwrap{padding-bottom:90px}
         const inp=box.querySelector('input.tans'); const op=cardOpts(q); CD.opts=CD.opts||{};
         if(inp && op){ CD.opts[q]=op; inp.style.display='none';
           inp.insertAdjacentHTML('beforebegin', `<div class="cdo" id="cdo${q}"><div class="cdol">알맞은 낱말을 누르세요</div>${op.map((w,i)=>`<button type="button" onclick="cardPick(${q},${i})">${escapeHtml(w)}</button>`).join('')}</div>`); }
-        else { const hn=cardHint(q); if(inp && hn) inp.insertAdjacentHTML('beforebegin', `<div class="cdh">초성 힌트 <b>${escapeHtml(hn)}</b></div>`); }
+        else { const hn=cardCho(q)?'':cardHint(q); if(inp && hn) inp.insertAdjacentHTML('beforebegin', `<div class="cdh">초성 힌트 <b>${escapeHtml(hn)}</b></div>`); }
         if(inp){ inp.setAttribute('enterkeyhint','done'); inp.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); cardCheck(q); } }); }
         box.querySelector('.qbody').insertAdjacentHTML('beforeend', `<div class="cdk" id="cdk${q}"></div><button type="button" class="cdgo" id="cdgo${q}" onclick="cardBtn(${q})"${op?' style="display:none"':''}>제출</button>`);
       }
@@ -1154,7 +1158,8 @@ body.cardmode #qwrap{padding-bottom:90px}
   function cardStem(q){
     const st=document.querySelector('#q'+q+' .stem'); if(!st || st.dataset.cd) return; st.dataset.cd='1';
     const h=st.innerHTML, i=h.indexOf('<br>'); if(i<0) return;
-    const head=h.slice(0,i), m=head.match(/\[([^\]]*)\]/), tag=m?m[1].split('·').pop().trim():'';
+    const head=h.slice(0,i); if(!/빈칸/.test(head)) return;   // 빈칸 문항만 — 어휘 '[초성]' 문항 등은 그대로
+    const m=head.match(/\[([^\]]*)\]/), tag=m?m[1].split('·').pop().trim():'';
     let body=h.slice(i+4).replace(/<u>\s*\(\s*[\u3000\s]*\)\s*<\/u>/, '<span class="bt" id="cdbt'+q+'">?</span>')
       .replace(/\(\s*(\d+)\s*\)/g, '<span class="bo">( $1 )</span>');
     st.classList.add('cdst');
@@ -1163,6 +1168,7 @@ body.cardmode #qwrap{padding-bottom:90px}
   function cardShow(q){
     CD.cur=q;
     for(let i=1;i<=meta.count;i++){ const b=document.getElementById('q'+i); if(b) b.classList.toggle('cur', i===q); }
+    const pq=QS?pidOf(q):''; document.querySelectorAll('#qwrap .gqp').forEach(g=>g.classList.toggle('cur', !!pq && g.dataset.pid===pq));   // 지금 문항의 지문만(109 OX 퀴즈)
     const ok=Object.keys(CD.done).filter(k=>CD.done[k]==='o').length, dn=Object.keys(CD.done).length;
     const hd=document.getElementById('cdhd');
     if(hd) hd.innerHTML=`<span class="n">${q} / ${meta.count}</span>${qSec(q)?'<span class="s">'+escapeHtml(qSec(q))+' · '+escapeHtml(qLab(q))+'번</span>':''}<span class="g">맞힌 개수 ${ok} / ${dn}</span>`;
@@ -1241,7 +1247,7 @@ body.cardmode #qwrap{padding-bottom:90px}
   }
   function passageBlock(q){
     if(!QS || !pidOf(q) || pidOf(q-1)===pidOf(q)) return null;
-    const d=document.createElement('div'); d.className='gqp'; d.innerHTML=pasHtml(q); return d;
+    const d=document.createElement('div'); d.className='gqp'; d.dataset.pid=pidOf(q); d.innerHTML=pasHtml(q); return d;
   }
   function qmodeSet(m, quiet){
     const w=document.getElementById('qwrap'); if(!w) return;

@@ -364,3 +364,13 @@
 - 결과·클리어 팝업은 모든 문항이 빈칸 입력이면 '빈칸 채우기 끝! · 맞힌 빈칸', 아니면 '끝까지 풀었어요! · 맞힌 문항'(`cardAllBlank`).
 - 어휘 과제에 card·ex 를 싣는 곳은 허브 wkly.html `vocaRows`.
 - 검증: `LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) node tools/hwork-card-voca-e2e.js`(12건) + hwork-card-e2e(27).
+
+## 어휘 초성 문항은 입력칸만 (2026-12-12 원장님 "어휘테스트의 초성 문항은 빈칸 입력 방식만 가능하도록")
+- 한 문항씩(card) 모드가 버튼 없는 단답마다 낱말 버튼 넷(`cardOpts`)을 만들어, 초성 힌트로 쓰게 한 문항(고1 1호 어휘 9~11번 '[ㅇㅈㅅㅈ] 사람이면 누구나…')도 버튼으로 풀 수 있었다. `cardCho(q)` — 문제 글에 '[ㅇㅈㅅㅈ]'처럼 초성 묶음이 있으면 낱말 버튼을 만들지 않고 입력칸·[제출]만, 문제 글에 이미 초성이 있으니 '초성 힌트' 줄도 덧붙이지 않는다. 허브 wkly.html 도 초성 문항엔 말 버튼(btns)을 싣지 않는다(2026-12-11).
+- `cardStem`은 머리에 '빈칸'이 든 문제 글(복습 빈칸)만 다듬는다 — 어휘처럼 '<small>09~11 …</small><br>' 머리가 있는 문항 글이 '보라색 빈칸에 들어갈 말을 고르세요'로 바뀌지 않게.
+- 검증: hwork-card-voca-e2e(14)·hwork-card-e2e(27).
+
+## OX 퀴즈 = 한 문항씩 바로 정답·해설 (2026-12-12 원장님 "OX퀴즈 문항은 오답을 하지 않고 학생이 정답 제출후 바로 정답과 해설을 띄웁니다", 리포트 109)
+- 모든 문항이 OX 인 과제(Shuefit 독서·문학 OX, 지필 워크북 OX, 주간지 읽기 연습 등)는 서버 `hwork_meta`가 card·key·ex 를 붙여 card 모드가 된다 — 데이터는 그대로라 이미 낸 과제에도 바로. 해설 = 문항 ex → 없으면 hwork_src_items.expl(태그 뗀 글). `hwork_submit`이 제출 때 review_at 을 채워 오답하기가 없다.
+- 화면: card 모드에서 지금 문항의 지문만 보인다(`passageBlock`이 `data-pid`, `cardShow`가 `.gqp.cur` — 46vh 스크롤).
+- 검증: `LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) node tools/hwork-ox-card-e2e.js [캡처 폴더]`(9건).
