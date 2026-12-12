@@ -45,7 +45,7 @@ function rpc(fn, p) {
     const q = p.q; if (!wq.includes(q)) return { ok: false, reason: 'not_wrong' };
     const cur = s.review[q] = s.review[q] || { tries: [] };
     if (cur.cleared_at) return { ok: false, reason: 'cleared' };
-    if (!(p.why_wrong || '').trim() || !p.pick || !(p.why_right || '').trim()) return { ok: false, error: '빈 칸' };
+    if (!(p.why_wrong || '').trim() || !p.pick) return { ok: false, error: '빈 칸' };
     const wrong = cur.tries.length ? cur.tries[cur.tries.length - 1].pick : s.detail[q].mine;
     const okv = p.pick === KEY[q].ans;
     cur.tries.push({ wrong, why_wrong: p.why_wrong, pick: p.pick, why_right: p.why_right, ok: okv, at: '15:05' });

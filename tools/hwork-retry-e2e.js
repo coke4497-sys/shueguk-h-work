@@ -46,7 +46,7 @@ function rpc(fn, p) {
     const q = p.q; if (!wq.includes(q)) return { ok: false, reason: 'not_wrong' };
     const cur = s.review[q] = s.review[q] || { tries: [] };
     if (cur.cleared_at) return { ok: false, reason: 'cleared' };
-    if (!(p.why_wrong || '').trim() || !p.pick || !(p.why_right || '').trim()) return { ok: false, error: '빈 칸' };
+    if (!(p.why_wrong || '').trim() || !p.pick) return { ok: false, error: '빈 칸' };
     const wrong = cur.tries.length ? cur.tries[cur.tries.length - 1].pick : s.detail[q].mine;
     const okv = p.pick === KEY[q].ans;
     cur.tries.push({ wrong, why_wrong: p.why_wrong, pick: p.pick, why_right: p.why_right, ok: okv, at: '15:05' });
@@ -129,7 +129,7 @@ function rpc(fn, p) {
   ok(await p.locator('#report .fixf').count() === 2 && await p.locator('#rvq1 .fixf').count() === 1 && await p.locator('#rvq3 .fixf').count() === 1, '오답하기 칸 2개(1·3번 카드 안)');
   ok(await p.locator('#rv1 .choices button').count() === 5, '1번 5지 버튼');
   ok(await p.locator('#rv3 input.tans').count() === 1, '3번 단답 입력');
-  ok(await p.locator('#rv1 textarea[data-f=ww]').count() === 1 && await p.locator('#rv1 textarea[data-f=wr]').count() === 1, '이유 칸 두 개');
+  ok(await p.locator('#rv1 textarea[data-f=ww]').count() === 1 && await p.locator('#rv1 textarea[data-f=wr]').count() === 0, '이유 칸은 틀린 답을 고른 이유 하나 (2026-12-12)');
   ok((await p.textContent('#rv1')).includes('내가 틀린 답(1)을 고른 이유'), '① 칸 이름에 틀린 답');
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem('hw_retry_v1')).length) === 1, '이 기기에 이어 하기 기록');
   await p.click('#rvq2 .qh2'); ok((await p.textContent('#rvq2 .ess')).includes('내 서술'), '서술형 — 카드를 열면 내 답안·예시 답');
@@ -140,16 +140,16 @@ function rpc(fn, p) {
   await p.click('#fixBtn1'); await p.waitForTimeout(200);
   ok(!DB.calls.some(c => c.fn === 'hwork_fix'), '빈 칸이면 재채점 안 보냄');
   // 1번: 4(틀림) → 회귀
-  await p.fill('#rv1 textarea[data-f=ww]', '그냥 찍었다'); await p.click('#rv1 .choices button:nth-child(4)'); await p.fill('#rv1 textarea[data-f=wr]', '4번이 맞아 보였다');
+  await p.fill('#rv1 textarea[data-f=ww]', '그냥 찍었다'); await p.click('#rv1 .choices button:nth-child(4)');
   await p.click('#fixBtn1'); await p.waitForTimeout(500);
   const f1 = DB.calls.find(c => c.fn === 'hwork_fix');
-  ok(f1 && f1.p.q === '1' && f1.p.pick === '4' && f1.p.why_wrong === '그냥 찍었다' && f1.p.why_right === '4번이 맞아 보였다' && f1.p.key.length === 32, 'hwork_fix 본문');
+  ok(f1 && f1.p.q === '1' && f1.p.pick === '4' && f1.p.why_wrong === '그냥 찍었다' && !('why_right' in f1.p) && f1.p.key.length === 32, 'hwork_fix 본문');
   ok((await p.textContent('#rvq1')).includes('틀린 답 1 · 고른 이유') && (await p.textContent('#rvq1 .lgc')).includes('4 ×'), '틀리면 1차 기록이 쌓이고 새 틀린 답으로 회귀');
   ok((await p.inputValue('#rv1 textarea[data-f=ww]')) === '', '회귀하면 ① 칸 비움');
   ok((await p.textContent('#rv1')).includes('내가 틀린 답(4)을 고른 이유'), '① 칸 이름도 새 틀린 답');
   ok(await p.locator('#report .hid').count() === 2, '클리어 전엔 정답 가림');
   // 1번: 3(맞음) → 클리어
-  await p.fill('#rv1 textarea[data-f=ww]', '4번 보기를 잘못 읽었다'); await p.click('#rv1 .choices button:nth-child(3)'); await p.fill('#rv1 textarea[data-f=wr]', '3번이 지문과 맞는다');
+  await p.fill('#rv1 textarea[data-f=ww]', '4번 보기를 잘못 읽었다'); await p.click('#rv1 .choices button:nth-child(3)');
   await p.click('#fixBtn1'); await p.waitForTimeout(500);
   ok((await p.textContent('#rvq1')).includes('클리어 · 2번째') && (await p.textContent('#rvq1 .an')).includes('정답 3'), '1번 클리어 · 정답 공개');
   ok(await p.locator('#report .hid').count() === 1, '1번 정답만 공개');
@@ -192,7 +192,7 @@ function rpc(fn, p) {
   await p.click('#resume .rsrow button'); await p.waitForTimeout(600);
   ok((await p.textContent('#rvq1')).includes('클리어') && (await p.textContent('#rvq3')).includes('질문함'), '이어 하기 상태 복원');
   // 3번 계속 → 나 (맞음)
-  await p.fill('#rv3 textarea[data-f=ww]', '앞 문장만 보고 골랐다.'); await p.fill('#rv3 input.tans', '나'); await p.fill('#rv3 textarea[data-f=wr]', '나가 맞다. 뒤 문장이 근거다.');
+  await p.fill('#rv3 textarea[data-f=ww]', '앞 문장만 보고 골랐다.'); await p.fill('#rv3 input.tans', '나');
   await p.click('#fixBtn3'); await p.waitForTimeout(500);
   ok((await p.textContent('#rvq3')).includes('클리어') && await p.locator('#report .hid').count() === 0, '3번 클리어 · 모든 정답 공개');
   if (SHOT) await p.screenshot({ path: SHOT + '/retry-3.png', fullPage: true });
@@ -364,7 +364,7 @@ function rpc(fn, p) {
   let tr = await rp.textContent('#view');
   ok(tr.includes('3회') && tr.includes('2분 10초'), '교사 결과 화면: 화면 이탈 상자');
   ok(tr.includes('2 / 4') || /2\s*\/\s*4/.test(tr), '교사 결과 화면: 점수');
-  ok(tr.includes('그냥 찍었다') && tr.includes('4번 보기를 잘못 읽었다') && tr.includes('3번이 지문과 맞는다'), '교사 결과 화면: 오답하기 시도 기록(열린 카드)');
+  ok(tr.includes('그냥 찍었다') && tr.includes('4번 보기를 잘못 읽었다') && !tr.includes('이 답이 정답인 이유'), '교사 결과 화면: 오답하기 시도 기록(열린 카드)');
   ok(tr.includes('보기 표현이 이상해요') && !tr.includes('선생님 도와주세요'), '교사 결과 화면: 신고 내용 · 도와주세요 표시 없음');
   ok(await rp.locator('textarea[data-rin]').count() >= 1, '교사 결과 화면: 문항 카드 안 답장 칸');
   if (SHOT) await rp.screenshot({ path: SHOT + '/teacher-report.png', fullPage: true });

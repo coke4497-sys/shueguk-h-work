@@ -754,12 +754,12 @@
     ks.forEach(q=>{ const v=rv[q]||{}, tr=v.tries||[];
       tr.forEach((t,i)=>{ rows+=`<tr><td class="qn">${i?'':q}</td><td>${i+1}</td><td>${escapeHtml(t.wrong||'')}</td>
         <td class="fixc">${escapeHtml(t.why_wrong||'')}</td><td>${escapeHtml(t.pick||'')} <b class="${t.ok?'o':'x'}">${t.ok?'O':'X'}</b></td>
-        <td class="fixc">${escapeHtml(t.why_right||'')}</td></tr>`; });
+        <td class="fixc">${escapeHtml(t.why_right||'—')}</td></tr>`; });
       if(v.help) rows+=`<tr class="flagrow"><td class="qn">${tr.length?'':q}</td><td colspan="5"><span class="whytag">선생님 도와주세요</span> ${escapeHtml(v.help.text||'')} <span class="m2">${escapeHtml(v.help.at||'')}</span></td></tr>`;
       if(v.error) rows+=`<tr class="flagrow"><td class="qn">${tr.length||v.help?'':q}</td><td colspan="5"><span class="whytag err">문항 오류 신고</span> ${escapeHtml(v.error.text||'')} <span class="m2">${escapeHtml(v.error.at||'')}</span></td></tr>`;
     });
     return `<section><h2>오답하기 기록</h2><table class="detail rvt"><colgroup><col style="width:8%"><col style="width:6%"><col style="width:10%"><col style="width:30%"><col style="width:12%"><col style="width:34%"></colgroup>
-      <tr><th>문항</th><th>차례</th><th>틀린 답</th><th>그 답을 고른 이유</th><th>다시 고른 답</th><th>이 답이 정답인 이유</th></tr>${rows}</table></section>`;
+      <tr><th>문항</th><th>차례</th><th>틀린 답</th><th>그 답을 고른 이유</th><th>다시 고른 답</th><th>이 답이 정답인 이유 <small>(옛 기록)</small></th></tr>${rows}</table></section>`;
   }
   function closeReport(){
     document.getElementById('report').style.display='none';
