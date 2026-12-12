@@ -128,6 +128,9 @@
   .wph h2{margin:0 0 4px;font-family:'Gowun Batang',serif;font-size:18px;color:#4a3f63}
   .wph p{margin:0 0 10px;font-size:13px;color:#5c6a64}
   .wph .row{display:block;background:#fff;border-radius:12px;padding:10px 12px;margin-top:6px;color:#2b3a33;text-decoration:none}
+  .wl .wph{margin:12px 0 18px}
+  .wph .dtag.no{background:#eef1ef;color:#65726b}
+  .wqh{margin:6px 0 4px;font-family:'Gowun Batang',serif;font-size:18px;color:#2b3a33}
   .wph .row small{display:block;color:#8a978f;font-size:12px;margin-top:2px}
   .wl h1{font-family:'Gowun Batang',serif;font-size:24px;margin:8px 4px 4px;color:#2b3a33}
   .wl p{color:#54655c;font-size:14px;margin:0 4px 12px}
@@ -963,7 +966,8 @@ async function waitList(re){
   rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(seen.has(k)) return; seen.add(k); if(r.who==='학생'&&r.s&&(!window.HWT||HWT.mine(r.s.teacher, r.s.code))&&!clr.has(k+'|'+r.id)) wait.push(r); });
   WL.rows=wait; WL.qa=rows; wlSortRows(); await wlLoadDrafts(); await wlPhotoLoad(); wlDraw();
   wlReplyLoad();
-  if(!WL.timer){ WL.timer=setInterval(async()=>{ if(document.hidden||WL.busy||document.querySelector('.wl textarea[data-wk]:focus')) return; await waitList(true); const n=Object.keys(WL.drafts).length; await wlLoadDrafts(); if(Object.keys(WL.drafts).length!==n) wlDraw(); }, 30000);
+  if(!WL.timer){ WL.timer=setInterval(async()=>{ if(document.hidden||WL.busy||document.querySelector('.wl textarea[data-wk]:focus')) return; await waitList(true); const n=Object.keys(WL.drafts).length, pk=(WL.photo||[]).map(w=>w.sub_id+'|'+w.q+'|'+(w.d?w.d.id:'')).join(','); await wlLoadDrafts(); await wlPhotoLoad();   // 첨삭 초안 목록도 다시 읽는다(2026-12-12 — 처음 열 때만 읽어 나중에 생긴 백지 테스트 초안이 안 보였다)
+    if(Object.keys(WL.drafts).length!==n || (WL.photo||[]).map(w=>w.sub_id+'|'+w.q+'|'+(w.d?w.d.id:'')).join(',')!==pk) wlDraw(); }, 30000);
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&!WL.busy) waitList(true); }); }
 }
 /* 답장 알림톡 한꺼번에 — 질문 목록 화면에도 (2026-12-04 원장님 "여기에 알림톡 버튼") — 채점·질문 확인(hwork_teacher.html alimReply)과 같은 규칙:
@@ -1072,12 +1076,27 @@ async function wlLoadDrafts(){
 function wlText(k){ return k in WL.text ? WL.text[k] : ((WL.drafts[k]||{}).body||''); }
 /* 사진 첨삭 초안이 기다리는 과제(2026-12-09) — 줄을 누르면 그 학생 채점 화면(사진·초안)이 열린다 */
 async function wlPhotoLoad(){
-  let r=[]; try{ r=await sb('/hwork_qa_drafts?select=id,sub_id,q,after_id,kind,created_at,s:hwork_submissions(name,school,grade,code,teacher,ts)&after_id=lt.0&used_at=is.null&dismissed_at=is.null&order=after_id.asc&limit=300')||[]; }catch(e){}
-  const seen=new Set(); WL.photo=r.filter(d=>{ const k=d.sub_id+'|'+d.q; if(seen.has(k)||!d.s) return false; seen.add(k); return !window.HWT||HWT.mine(d.s.teacher, d.s.code); });
+  /* 서술형 채점을 기다리는 답안 (2026-12-12 원장님 "이 리스트에서 보여야 해요") — 사진을 올렸거나 클로슈 첨삭 초안이 있는데
+     검사 기록(marks)이 아직 없는 문항. 초안이 아직 없어도(순찰 전) '초안 만드는 중'으로 보인다. */
+  let dr=[], ph=[];
+  try{ dr=await sb('/hwork_qa_drafts?select=id,sub_id,q,after_id,kind,mark,created_at&after_id=lt.0&used_at=is.null&dismissed_at=is.null&order=id.desc&limit=500')||[]; }catch(e){}
+  try{ ph=await sb('/hwork_answer_photos?select=sub_id,q,id&order=id.desc&limit=1000')||[]; }catch(e){}
+  const want={};
+  ph.forEach(x=>{ const k=x.sub_id+'|'+x.q; if(!want[k]) want[k]={ sub_id:x.sub_id, q:String(x.q), d:null }; });
+  dr.forEach(x=>{ const k=x.sub_id+'|'+x.q; const w=want[k]||(want[k]={ sub_id:x.sub_id, q:String(x.q), d:null }); if(!w.d) w.d=x; });
+  const ids=[...new Set(Object.values(want).map(w=>w.sub_id))], subs={};
+  for(let i=0;i<ids.length;i+=100){ try{ (await sb('/hwork_submissions?select=id,name,school,grade,code,teacher,ts,marks&id=in.('+ids.slice(i,i+100).join(',')+')')||[]).forEach(x=>subs[x.id]=x); }catch(e){} }
+  WL.photo=Object.values(want).filter(w=>{ const s=subs[w.sub_id]; if(!s) return false; w.s=s;
+      if(((s.marks||{})[w.q]||{}).v) return false;
+      return !window.HWT||HWT.mine(s.teacher, s.code); })
+    .sort((a,b)=>String(b.s.ts||'').localeCompare(String(a.s.ts||''))||(b.sub_id-a.sub_id));
 }
 function wlPhotoHtml(){
   const L=WL.photo||[]; if(!L.length) return '';
-  return `<div class="wph"><h2>첨삭 초안 ${L.length}개</h2><p>학생이 올린 사진이나 칸에 직접 적은 답을 클로슈가 예시 답과 맞대 첨삭해 두었습니다. 줄을 누르면 답과 초안이 있는 채점 화면이 열려요.</p>${L.map(d=>`<a class="row" href="?sid=${d.sub_id}&q=${enc(d.q)}${window.HWT&&HWT.t?'&t='+enc(HWT.t):''}" target="_blank"><b>${esc(d.s.name)}</b> · ${esc(d.q)}번${d.kind==='확인 필요'?'<span class="dtag chk">확인 필요</span>':'<span class="dtag">'+(Number(d.after_id)===TYPED?'직접 입력 첨삭':'사진 첨삭')+'</span>'}<small>${esc(d.s.code)} · 제출 ${esc(d.s.ts||'')}</small></a>`).join('')}</div>`;
+  const tag=w=>{ const d=w.d; if(!d) return '<span class="dtag no">초안 만드는 중</span>';
+    if(d.kind==='확인 필요') return '<span class="dtag chk">클로슈 · 확인 필요</span>';
+    return '<span class="dtag">'+(Number(d.after_id)===TYPED?'직접 입력 첨삭 초안':'사진 첨삭 초안')+(d.mark?' · 제안 '+esc(d.mark):'')+'</span>'; };
+  return `<div class="wph"><h2>서술형 채점을 기다리는 답안 ${L.length}개</h2><p>백지 테스트·복습 빈칸처럼 사진이나 직접 입력으로 낸 답입니다. 줄을 누르면 학생 답과 클로슈 첨삭 초안이 있는 채점 화면이 열려요. 초안을 고쳐 [답장 보내기]를 누르면 검사 기록도 함께 남습니다.</p>${L.map(w=>`<a class="row" href="?sid=${w.sub_id}&q=${enc(w.q)}${window.HWT&&HWT.t?'&t='+enc(HWT.t):''}" target="_blank"><b>${esc(w.s.name)}</b> · ${esc(w.q)}번${tag(w)}<small>${esc(w.s.code)} · 제출 ${esc(w.s.ts||'')}</small></a>`).join('')}</div>`;
 }
 function wlDraw(){
   document.querySelectorAll('.wl textarea[data-wk]').forEach(t=>{ WL.text[t.dataset.wk]=t.value; });
@@ -1089,9 +1108,9 @@ function wlDraw(){
     return `<div class="wbody">${wlQHtml(k)}${d?(d.kind==='확인 필요'?`<div class="dft chk"><b>클로슈 · 정답 확인 필요</b> 정답부터 확인해 주세요. 아래 글은 참고용입니다.${d.note?`<div class="why">${esc(d.note)}</div>`:''}</div>`:`<div class="dft"><b>클로슈 초안</b> 읽고 고친 뒤 [보내기]를 누르면 학생에게 갑니다.${d.note?`<div class="why">${esc(d.note)}</div>`:''}</div>`):'<div class="dft">아직 클로슈 초안이 없습니다. 직접 적어 보내거나 [전체 답변 생성하기]를 눌러 주세요.</div>'}
       <textarea data-wk="${esc(k)}" maxlength="5000" placeholder="학생에게 보낼 답장">${esc(wlText(k))}</textarea>
       <div class="wact"><button type="button" class="go" data-wsend="${esc(k)}">보내기</button>${d?`<button type="button" class="sub" data-wdrop="${esc(k)}">초안 지우기</button>`:''}<a href="?sid=${r.sub_id}&q=${enc(r.q)}${window.HWT&&HWT.t?'&t='+enc(HWT.t):''}" target="_blank">문제·채점 화면에서 보기 ↗</a></div></div>`; };
-  $('view').innerHTML=wlPhotoHtml()+`<div class="wl"><h1>답장을 기다리는 H WORK 질문</h1><p>줄을 누르면 클로슈가 쓴 답장 초안이 열립니다. 고친 뒤 [보내기]를 누르면 그 학생에게 갑니다. 수업 시간에 직접 설명했다면 [수업에서 처리 · 완료]를 누르세요.</p>
+  $('view').innerHTML=`<div class="wl"><h1>답장을 기다리는 H WORK 질문</h1><p>줄을 누르면 클로슈가 쓴 답장 초안이 열립니다. 고친 뒤 [보내기]를 누르면 그 학생에게 갑니다. 수업 시간에 직접 설명했다면 [수업에서 처리 · 완료]를 누르세요.</p>
     ${`<div class="wtool"><button type="button" id="genAll" title="질문 답장 초안과 서술형(백지 테스트·복습 빈칸) 첨삭 초안을 함께 만듭니다">전체 답변 생성하기 · 서술형 첨삭 포함</button>${WL.rows.length?`<button type="button" id="sendAll" ${ready?'':'disabled'}>초안 ${ready}개 모두 보내기</button>`:''}${WL.rows.length?`<button type="button" id="clrAll" onclick="wlClearAll()" title="학생 질문 글은 그대로 두고 이 목록에서만 치웁니다">목록 전체 치우기</button>`:''}<button type="button" id="rplAlim" class="rpl" onclick="wlRplOpen()" title="질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제 — ‘H WORK 질문 답장 안내’ 알림톡. 같은 답장으로는 한 번만 갑니다">답장 알림톡</button><span class="wsort"><button type="button" class="${WL.sort==='sub'?'on':''}" onclick="wlSetSort('sub')">최근 제출순</button><button type="button" class="${WL.sort==='q'?'on':''}" onclick="wlSetSort('q')">최근 질문순</button></span><span class="wmsg" id="wmsg">${WL.reqAt?'클로슈에게 '+esc(WL.reqAt)+'에 요청했어요. 보통 몇 분 안에 초안이 채워집니다(30초마다 다시 확인).':''}${chk?` · 정답 확인 필요 ${chk}개는 모두 보내기에서 빠집니다`:''}</span></div>`}
-    ${WL.rows.length?WL.rows.map(r=>`<div class="wrow${WL.open.has(wlKey(r))?' open':''}"><div class="row" role="button" tabindex="0" data-wopen="${esc(wlKey(r))}"><b>${esc(r.s.name)}</b> · ${esc(r.q)}번${tag(r)}<small>${esc(r.s.code)} · ${esc(r.s.teacher)} · 제출 ${esc(r.s.ts||'')} · 질문 ${esc(kst(r.at))}</small>${esc(r.body)}</div><button type="button" class="cls" data-sid="${r.sub_id}" data-q="${esc(r.q)}" data-nm="${esc(r.s.name)}" onclick="classRow(this)">수업에서 처리 · 완료</button>${body(r)}</div>`).join(''):'<p>답장을 기다리는 질문이 없습니다.</p>'}</div>`;
+    ${wlPhotoHtml()}${WL.rows.length?`<h2 class="wqh">답장을 기다리는 질문 ${WL.rows.length}개</h2>`:''}${WL.rows.length?WL.rows.map(r=>`<div class="wrow${WL.open.has(wlKey(r))?' open':''}"><div class="row" role="button" tabindex="0" data-wopen="${esc(wlKey(r))}"><b>${esc(r.s.name)}</b> · ${esc(r.q)}번${tag(r)}<small>${esc(r.s.code)} · ${esc(r.s.teacher)} · 제출 ${esc(r.s.ts||'')} · 질문 ${esc(kst(r.at))}</small>${esc(r.body)}</div><button type="button" class="cls" data-sid="${r.sub_id}" data-q="${esc(r.q)}" data-nm="${esc(r.s.name)}" onclick="classRow(this)">수업에서 처리 · 완료</button>${body(r)}</div>`).join(''):((WL.photo||[]).length?'<p>답장을 기다리는 질문은 없습니다.</p>':'<p>답장을 기다리는 질문과 서술형 답안이 없습니다.</p>')}</div>`;
   wlRplBtn();
 }
 async function wlSend(k, quiet){
@@ -1170,7 +1189,7 @@ document.addEventListener('click', async e=>{
   if(e.target.id==='genAll'){
     const n=WL.rows.length;
     // 서술형 첨삭도 함께 (2026-12-11 원장님 "답변 생성 버튼을 누르면 서술형 문항 채점이 함께 되나요?" → "네") — 기다리는 질문이 없어도 누를 수 있다
-    if(!confirm('클로슈에게 초안을 요청할까요?\n· 답장을 기다리는 질문 '+n+'개의 답장 초안\n· 서술형(백지 테스트·복습 빈칸) 사진·직접 입력 답의 첨삭 초안과 제안 등급\n이미 초안이 있는 것은 건너뜁니다. 학생에게는 보내지 않아요.')) return;
+    if(!confirm('클로슈에게 초안을 요청할까요?\n· 답장을 기다리는 질문 '+n+'개의 답장 초안\n· 서술형(백지 테스트·복습 빈칸) 사진·직접 입력 답의 첨삭 초안과 제안 등급'+((WL.photo||[]).length?' (지금 채점 기다리는 답안 '+WL.photo.length+'개, 초안 없는 것 '+WL.photo.filter(w=>!w.d).length+'개)':'')+'\n이미 초안이 있는 것은 건너뜁니다. 학생에게는 보내지 않아요.')) return;
     const name=await myName();
     // pw 가 빠지면 백엔드가 unauthorized 로 거절하는데 화면은 성공처럼 보였다(2026-12-03 원장님 "답변 생성 버튼이 작동 안 해요") — pw 를 싣고 응답 result 를 확인한다
     // 구글 서버가 가끔 오류 화면·늦은 응답을 준다(2026-12-10 원장님 "요청을 보내지 못했어요") — 세 번까지 다시 보내고, 끝내 안 되면 까닭을 보여 준다

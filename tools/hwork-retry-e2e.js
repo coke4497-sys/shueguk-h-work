@@ -239,7 +239,7 @@ function rpc(fn, p) {
     { id: 42, ts: '2026-11-11 15:10', teacher: '이수경', code: 'T세트', school: '무원고등학교', grade: '고2', name: '정해인', got: 1, total: 4, questions: {},
       retry_got: null, retry_at: null, review_at: null, detail: grade({ '1': '1', '3': '가', '4': 'O' }).detail, review: null } ];
   sub[0].away_n = 3; sub[0].away_sec = 130; sub[0].check_done = { at: '2026-11-17 21:11', by: '이수경', note: '' }; sub[0].ts = '2026-11-12 15:00';
-  let oldDb = false, awayOld = false; const QAPOST = [], PATCHES = [], ALIMPOST = [];
+  let oldDb = false, awayOld = false; const QAPOST = [], PATCHES = [], ALIMPOST = []; let PH = [], PHD = [];
   await tp.context().route('**/*', async rt => {
     const u = rt.request().url();
     if (u.startsWith('http://localhost:' + PORT)) return rt.continue();
@@ -267,6 +267,8 @@ function rpc(fn, p) {
       { name: '이도윤', school: '무원고', grade: '2026 고등 2학년', enrolled: '재원', code: '', phone_student: '010-1111-0004', phone_parent1: '' }] });
     if (u.includes('script.google.com') && u.includes('alimConfig')) return rt.fulfill({ json: { result: 'success', ready: true, templates: { hwork_todo: { ready: true, text: '[이수경국어학원] H WORK 과제 미완료 안내\n#{학생명} 학생의 H WORK 과제가 아직 완료되지 않았습니다.\n\n▶ #{과제}' }, hwork_reply: { ready: true, text: '[이수경국어학원] H WORK 질문 답장 안내\n#{학생명} 학생의 질문에 답장이 왔습니다.\n\n▶ #{과제}' } } } });
     if (u.includes('script.google.com') && rt.request().method() === 'POST') { const bd = JSON.parse(rt.request().postData() || '{}'); if (bd.action === 'alimSend') { ALIMPOST.push(bd); return rt.fulfill({ json: { result: 'success', sent: bd.items.map(x => ({ ok: true, student: x.student, who: x.who })) } }); } }
+    if (u.includes('/rest/v1/hwork_answer_photos')) return rt.fulfill({ json: (new URL(u).searchParams.get('offset') || '0') !== '0' ? [] : PH });
+    if (u.includes('/rest/v1/hwork_qa_drafts') && u.includes('after_id=lt.0')) return rt.fulfill({ json: (new URL(u).searchParams.get('offset') || '0') !== '0' ? [] : PHD });
     if (/\/rest\/v1\/(hwork_qa|hwork_homeworks|hwork_retests|hwork_src_items|hwork_src_passages|students)/.test(u)) return rt.fulfill({ json: [] });
     if (u.endsWith('.js')) return rt.fulfill({ body: '', contentType: 'text/javascript' });
     return rt.fulfill({ json: { ok: true, list: [] } });
@@ -381,6 +383,19 @@ function rpc(fn, p) {
   await tp.selectOption('#fTeacher', '이수경'); await tp.waitForTimeout(200);
   ok((await tp.textContent('#listBody')).includes('오답 2/2 ✓') && !(await tp.textContent('#listBody')).includes('이탈'), '066 전 DB: 오답하기는 그대로, 이탈 표시 없음');
   awayOld = false;
+  // 서술형 채점 대기 (2026-12-12 원장님 "백지테스트가 채점되지 않아요") — 사진 답안이 있고 검사 기록이 없으면 '서술형 채점 대기'
+  sub.push({ id: 43, ts: '2026-11-12 16:00', teacher: '이수경', code: 'T세트', school: '무원고등학교', grade: '고2', name: '김수현', got: 0, total: 0, questions: {},
+    retry_got: null, retry_at: null, review_at: null, detail: { '1': { ok: null, type: 'essay', mine: '(사진 답안)' } }, review: null, marks: {} });
+  PH = [{ sub_id: 43, q: '1' }]; PHD = [{ sub_id: 43, q: '1', after_id: -10, mark: 'A' }];
+  await tp.goto('http://localhost:' + PORT + '/hwork_teacher.html?t=' + encodeURIComponent('이수경')); await tp.waitForTimeout(900);
+  const mkRow = await tp.textContent('#listBody tr.r:has-text("김수현")');
+  ok(/서술형 채점 대기 1/.test(mkRow) && /클로슈 첨삭 초안 있음/.test(mkRow), '사진 답안 제출 = 서술형 채점 대기 + 초안 있음 (검사 대기 아님)');
+  ok(/서술형 채점\s*1/.test(await tp.textContent('#stchips')), '상태 알약에 서술형 채점 1');
+  sub[2].marks = { '1': { v: 'A', by: '이수경', at: '2026-11-12 17:00' } };
+  await tp.reload(); await tp.waitForTimeout(900);
+  ok(!/서술형 채점 대기/.test(await tp.textContent('#listBody tr.r:has-text("김수현")')), '검사 기록을 남기면 서술형 채점 대기에서 빠짐');
+  sub.pop(); PH = []; PHD = [];
+
   // 064 전 DB — 옛 열로 다시 읽는다
   oldDb = true;
   await tp.goto('http://localhost:' + PORT + '/hwork_teacher.html'); await tp.waitForTimeout(700);

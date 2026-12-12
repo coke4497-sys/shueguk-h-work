@@ -64,6 +64,7 @@ function fake(rt, u, method, body) {
   if (rest.startsWith('/hwork_submissions') && method === 'GET' && rest.includes('teacher=eq')) return rt.fulfill({ json: DB.sub ? [DB.sub] : [] });
   if (rest.startsWith('/hwork_submissions') && method === 'DELETE') { DB.subDel = (DB.subDel || []).concat([rest]); return rt.fulfill({ json: [DB.sub] }); }
   if (rest.startsWith('/hwork_submissions') && method === 'PATCH') { const b = JSON.parse(body); DB.subPatch = (DB.subPatch || []).concat([b]); Object.assign(DB.sub, b); return rt.fulfill({ status: 204, body: '' }); }
+  if (rest.startsWith('/hwork_submissions') && /id=in\.\(/.test(rest)) { const ids = (rest.match(/id=in\.\(([^)]*)\)/) || [])[1].split(','); return rt.fulfill({ json: DB.sub && ids.includes(String(DB.sub.id)) ? [DB.sub] : [] }); }
   if (rest.startsWith('/hwork_submissions')) { const m = rest.match(/id=eq\.(\d+)/); return rt.fulfill({ json: m && DB.sub && DB.sub.id == m[1] ? [DB.sub] : [] }); }
   if (rest.startsWith('/hwork_retests')) return rt.fulfill({ json: [] });
   if (rest.startsWith('/hwork_reply_files') && method === 'GET') return rt.fulfill({ json: [] });
@@ -325,7 +326,7 @@ function rpc(fn, p) {
   // 주소 없이 — 답장 기다리는 질문 목록
   DB.qa = DB.qa.filter(m => m.id !== 3);
   DB.qa.push({ id: 2, sub_id: 56, q: '1', who: '학생', name: '이영희', body: '대기 질문', mine: '2', at: '2026-11-17T05:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 56, name: '이영희' }) });
-  const tl = await ctx.newPage(); await tl.goto(U + 'hwork_result.html'); await tl.waitForSelector('.wl');
+  const tl = await ctx.newPage(); await tl.goto(U + 'hwork_result.html'); await tl.waitForSelector('.wl .wtool');
   ok(await tl.locator('.wl .wrow').count() === 1 && (await tl.locator('.wl .wrow .row').getAttribute('data-wopen')) === '56|1', '목록 — 마지막 글이 학생인 질문만');
   // 수업에서 처리 · 완료 (2026-11-21) — 목록에서 바로: 1차 오답이면 클리어(via class)·선생님 확인·답장
   const keepSub = DB.sub; DB.sub = { id: 56, name: '이영희', code: '음운 1회', detail: { '1': { ok: false, type: 'choice5', mine: '2', ans: '1' }, '2': { ok: false, type: 'choice5', mine: '3', ans: '4' } }, review: {}, review_at: null, checked: {} };
@@ -347,7 +348,7 @@ function rpc(fn, p) {
   DB.sub = { id: 57, name: '박초안', code: '음운 1회', teacher: '이현지', detail: { '1': { ok: true, type: 'choice5', mine: '2', ans: '2' }, '2': { ok: false, type: 'choice5', mine: '3', ans: '4' } }, review: {}, review_at: null, checked: {} };
   DB.qa.push({ id: 70, sub_id: 57, q: '2', who: '학생', name: '박초안', body: '2번 왜 틀렸어요?', mine: '3', at: '2026-11-24T05:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 57, name: '박초안' }) });
   DB.drafts = [{ id: 1, sub_id: 57, q: '2', after_id: 70, kind: '초안', body: '클로슈가 쓴 답장 초안입니다.', note: '' }, { id: 2, sub_id: 57, q: '2', after_id: 60, kind: '초안', body: '옛 질문 초안', note: '' }];
-  const tw = await ctx.newPage(); await tw.goto(U + 'hwork_result.html'); await tw.waitForSelector('.wl');
+  const tw = await ctx.newPage(); await tw.goto(U + 'hwork_result.html'); await tw.waitForSelector('.wl .wtool');
   ok((await tw.textContent('.wl')).includes('클로슈 초안 있음'), '질문 목록 — 초안이 있는 질문에 「클로슈 초안 있음」');
   // 목록에서 줄을 누르면 초안이 든 고치기 칸 → 고쳐 개별 발송
   await tw.click('.wl [data-wopen="57|2"]'); await tw.waitForSelector('.wl textarea[data-wk="57|2"]');
@@ -524,6 +525,16 @@ function rpc(fn, p) {
     { const lp = (DB.subPatch || []).filter(x => x.marks).pop(); ok(lp && lp.marks['1'].v === '12/16' && lp.marks['2'].v === 'B', '맞힌 수 12/16 기록 · B 유지'); }
   } else ok(false, '맞힌 수 칸');
   ok(!mkerr.length, '검사 기록 화면 오류 없음 ' + mkerr.join(' | '));
+  // 질문 목록 안에 '서술형 채점을 기다리는 답안' (2026-12-12 원장님 "이 리스트에서 보여야 해요")
+  DB.sub.marks = {}; DB.drafts = [{ id: 504, sub_id: 88, q: '2', after_id: -9, kind: '초안', body: '첨삭', note: '', mark: 'A' }];
+  await mk.goto(U + 'hwork_result.html'); await mk.waitForSelector('.wl .wtool');
+  { const t = await mk.textContent('.wl'); ok(/서술형 채점을 기다리는 답안 1개/.test(t) && t.includes('김철수') && t.includes('사진 첨삭 초안 · 제안 A') && t.includes('답장을 기다리는 질문은 없습니다'), '질문 목록 안에 서술형 채점 대기 답안 — 학생·초안·제안 등급'); }
+  if (SHOT) await mk.screenshot({ path: path.join(SHOT, 'essay-list.png') });
+  ok((await mk.getAttribute('.wl .wph a.row', 'href')).includes('sid=88&q=2'), '줄을 누르면 그 답안 채점 화면');
+  DB.drafts = []; await mk.goto(U + 'hwork_result.html'); await mk.waitForSelector('.wl .wtool');
+  ok((await mk.textContent('.wl .wph')).includes('초안 만드는 중'), '초안이 아직 없는 사진 답안도 보임 — 초안 만드는 중');
+  DB.sub.marks = { '2': { v: 'A', by: '이현지' } }; await mk.goto(U + 'hwork_result.html'); await mk.waitForSelector('.wl .wtool');
+  ok(await mk.locator('.wl .wph').count() === 0, '검사 기록을 남기면 목록에서 빠짐');
   globalThis.MARK_MODE = false;
   await b.close(); srv.close();
   console.log(`통과 ${pass} · 실패 ${fail}`); process.exit(fail ? 1 : 0);

@@ -157,6 +157,9 @@
   table.list td.sc{ white-space:normal; min-width:96px; max-width:200px; line-height:1.9; }
   .stp{ display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; white-space:nowrap; }
   .stp.need{ background:#E5533F; color:#fff; }
+  .stp.mark{ background:#EDE4F4; color:#5A4A6A; }
+  .mkd{ display:block; margin-top:3px; font-size:11px; color:#6B5B7B; }
+  .mkd.no{ color:#8B978F; }
   .stp.ing{ background:#F9EFD0; color:#7A6230; }
   .stp.wait{ background:#E3EEF9; color:#3D5F86; }
   .stp.done{ background:#FBE4EA; color:#B0476A; }
@@ -366,6 +369,19 @@
         Object.keys(by).forEach(k=>{ const [sid,qq]=k.split('|'); const o=st[sid]||(st[sid]={ need:0, ans:0, qs:[] }); if(by[k]==='선생님') o.ans++; else { o.need++; o.qs.push(qq); } });
         list.forEach(r=>{ if(r._id){ const o=st[r._id]; r.qaNeed=o?o.need:0; r.qaAns=o?o.ans:0; r.qaQs=o?o.qs:[]; r.qaUnread=unread[r._id]||0; r.qaRid=urid[r._id]||0; r.qaRat=urat[r._id]||''; r.qaBy=urby[r._id]||[]; r.qaOn=true; } });
       }catch(e){ console.warn('질문 대화 읽기 실패', e); }
+      // 서술형 채점 대기 (2026-12-12 원장님 "박보검 친구의 백지테스트가 채점되지 않아요") — 사진 답안·클로슈 첨삭 초안이 있는데
+      // 검사 기록(marks)이 아직 없는 문항. 그전엔 채점할 문항(total)이 0이라 '검사 대기'로만 보였다.
+      try{
+        const [ph, dr]=await Promise.all([ sbAllRows('/hwork_answer_photos?select=sub_id,q'),
+          sbAllRows('/hwork_qa_drafts?select=sub_id,q,after_id,mark&after_id=lt.0&used_at=is.null&dismissed_at=is.null') ]);
+        const want={}, drq={};
+        ph.forEach(x=>{ (want[x.sub_id]||(want[x.sub_id]={}))[x.q]=1; });
+        dr.forEach(x=>{ (want[x.sub_id]||(want[x.sub_id]={}))[x.q]=1; (drq[x.sub_id]||(drq[x.sub_id]={}))[x.q]=x.mark||'초안'; });
+        const ids=Object.keys(want); const mk={};
+        for(let i=0;i<ids.length;i+=150){ (await sbAllRows('/hwork_submissions?select=id,marks&id=in.('+ids.slice(i,i+150).join(',')+')')).forEach(x=>{ mk[x.id]=x.marks||{}; }); }
+        list.forEach(r=>{ const w=r._id&&want[r._id]; if(!w) return; const m=mk[r._id]||{};
+          r.mkNeed=Object.keys(w).filter(q=>!(m[q]&&m[q].v)); r.mkDraft=r.mkNeed.filter(q=>(drq[r._id]||{})[q]).length; });
+      }catch(e){ console.warn('서술형 채점 대기 읽기 실패', e); }
       ALL=list;
       // 배정 · 재원 명단 — 배정된 과제 중 아직 안 낸 학생 (2026-11-25 원장님)
       try{
@@ -439,10 +455,10 @@
     LAST_RPL.forEach(r=>{ if(!r.st) r.st=stOf(r); });
     const nones=NONE.filter(r=>tOk(r, t) && (!c||r.code===c) && (!s||r.school===s) && (!g||r.grade===g) && wkOk(r) && (!q||(r.name||'').includes(q)));
     LAST_NONE=nones;
-    const cnt={ all:base.length+nones.length, need:0, ing:0, wait:0, done:0, none:nones.length };
+    const cnt={ all:base.length+nones.length, need:0, mark:0, ing:0, wait:0, done:0, none:nones.length };
     base.forEach(r=>{ if(cnt[r.st]!=null) cnt[r.st]++; });
     if(ST_F!=='all' && !cnt[ST_F]) ST_F='all';
-    document.getElementById('stchips').innerHTML=[['all','전체'],['need','답장 필요'],['ing','오답하기 중'],['wait','검사 대기'],['done','검사 완료']].concat(ASG_OK?[['none','미제출']]:[])
+    document.getElementById('stchips').innerHTML=[['all','전체'],['need','답장 필요'],['mark','서술형 채점'],['ing','오답하기 중'],['wait','검사 대기'],['done','검사 완료']].concat(ASG_OK?[['none','미제출']]:[])
       .map(([k,l])=>`<button class="stchip${k==='need'?' need':''}${ST_F===k?' on':''}" onclick="setStF('${k}')">${l}<b>${cnt[k]}</b></button>`).join('')
       +(ASG_OK&&replyRows().length?`<button class="alimbulk" onclick="alimReply()" title="질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제 — ‘H WORK 질문 답장 안내’ 알림톡">답장 알림톡 ${replyRows().length}건</button>`:'')
       +((cnt.ing||cnt.none)&&ASG_OK?`<button class="alimbulk" onclick="alimBulk()" title="지금 거르기 안의 오답하기 중·미제출 학생에게 ‘H WORK 과제 미완료 안내’ 알림톡">오답 중·미제출 알림톡</button>`:'')
@@ -450,7 +466,7 @@
       +(cnt.wait?`<button class="bulkchk" onclick="bulkCheck()" title="오답하기를 끝낸 제출을 모두 과제 검사 완료로 — 학생에게 하트가 갑니다">검사 대기 ${cnt.wait}건 한 번에 검사 완료 ♥</button>`:'')
       +`<span class="sortsw"><button class="${SORT==='st'?'on':''}" onclick="setSort('st')">상태별</button><button class="${SORT==='recent'?'on':''}" onclick="setSort('recent')">최근 제출순</button></span>`;
     // 답장 필요 → 오답하기 중 → 검사 대기 → 검사 완료 → 그 밖, 같은 상태 안은 최근 제출 먼저
-    const ORD={ need:0, ing:1, wait:2, done:3, sub:4, none:5 };
+    const ORD={ need:0, mark:1, ing:2, wait:3, done:4, sub:5, none:6 };
     const recent=(a,b)=>(subMs(b)-subMs(a)) || (Number(b._id||0)-Number(a._id||0));
     const subRows=base.filter(r=>ST_F==='all'||r.st===ST_F).sort(SORT==='recent' ? recent : (a,b)=>(ORD[a.st]-ORD[b.st]) || recent(a,b));
     const rows=subRows.concat(ST_F==='all'||ST_F==='none' ? nones.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code),'ko')||String(a.name).localeCompare(String(b.name),'ko')) : []);
@@ -468,7 +484,7 @@
 
     if(!rows.length){ tbl.style.display='none'; empty.style.display='block'; empty.textContent='조건에 맞는 제출이 없습니다.'; return; }
     empty.style.display='none'; tbl.style.display='table';
-    const SEP={ need:'답장이 필요한 질문이 있어요', ing:'학생이 오답하기를 하고 있어요', wait:'오답하기를 끝냈어요 · 선생님 검사를 기다려요', done:'과제 검사 완료', sub:'그 밖의 제출', none:'배정됐지만 아직 내지 않았어요' };
+    const SEP={ need:'답장이 필요한 질문이 있어요', mark:'사진·서술형 답안 — 첨삭 초안을 보고 검사 기록을 남겨 주세요', ing:'학생이 오답하기를 하고 있어요', wait:'오답하기를 끝냈어요 · 선생님 검사를 기다려요', done:'과제 검사 완료', sub:'그 밖의 제출', none:'배정됐지만 아직 내지 않았어요' };
     let prev='';
     body.innerHTML=rows.map((r,i)=>{
       let sep='';
@@ -516,6 +532,7 @@
   function subMs(r){ const t=Date.parse(String(r.submittedAt||'').replace(' ','T')); return isNaN(t)?0:t; }
   function stOf(r){
     if(r.qaNeed>0) return 'need';
+    if((r.mkNeed||[]).length) return 'mark';
     if(r.done) return 'done';
     if(!RETRY_COL || !r._id) return 'sub';
     const wrong=(Number(r.total)||0)-(Number(r.got)||0);
@@ -525,6 +542,7 @@
   function stPill(r){
     const f=r.fix||{}, wrong=(Number(r.total)||0)-(Number(r.got)||0);
     if(r.st==='need') return `<span class="stp need">답장 필요 ${r.qaNeed}</span>`;
+    if(r.st==='mark') return `<span class="stp mark">서술형 채점 대기 ${r.mkNeed.length}</span>${r.mkDraft?'<span class="mkd">클로슈 첨삭 초안 있음</span>':'<span class="mkd no">초안 만드는 중</span>'}`;
     if(r.st==='done') return '<span class="stp done">♥ 검사 완료</span>';
     if(r.st==='wait') return '<span class="stp wait">검사 대기</span>';
     if(r.st==='ing') return `<span class="stp ing">오답하기 중 ${f.clr||0}/${wrong}</span>`;
