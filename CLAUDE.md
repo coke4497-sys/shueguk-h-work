@@ -374,3 +374,9 @@
 - 모든 문항이 OX 인 과제(Shuefit 독서·문학 OX, 지필 워크북 OX, 주간지 읽기 연습 등)는 서버 `hwork_meta`가 card·key·ex 를 붙여 card 모드가 된다 — 데이터는 그대로라 이미 낸 과제에도 바로. 해설 = 문항 ex → 없으면 hwork_src_items.expl(태그 뗀 글). `hwork_submit`이 제출 때 review_at 을 채워 오답하기가 없다.
 - 화면: card 모드에서 지금 문항의 지문만 보인다(`passageBlock`이 `data-pid`, `cardShow`가 `.gqp.cur` — 46vh 스크롤).
 - 검증: `LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) node tools/hwork-ox-card-e2e.js [캡처 폴더]`(9건).
+
+## 학생 H WORK = 그 학년 담당 선생님 모두에게 (2026-12-16 원장님 "학생의 h work는 각 학년 담당 선생님께 보이도록" → 학년 = 지금 지정된 표, 화면 = 채점·질문 확인 · 제출 현황 · 슈톡 질문 알림)
+- 학년 담당 표는 위 주간지 절의 `WKLY_GRADE` 그대로(고3 이수경·배선주·우현정 / 고2 김현지·김덕기·이한슬·남주혜 / 고1 김지원·이승연·김사명·남주혜 / 중3 이은지·박예솔). 중1·중2 는 표에 없어 그 학생은 과제를 낸 선생님만 본다.
+- `hw-teacher.js` `stuGrade(grade, ts)`(학원 학년도가 2026-12-14 에 바뀌었으므로 그 전 제출의 '고2'는 고3으로, '2027 고등 1학년' 같은 명단 값은 그대로)·`gradeShared(grade, ts, who)`, `HWT.mine(teacher, code, grade, ts)` 넷째 인자까지 주면 학년으로도 판정.
+- 채점·질문 확인(`tOk` — 제출은 제출 시각으로, 미제출 줄은 명단 학년, 강사 목록에도 그 학년 선생님, 알림톡 대상도 그 학년 학생만) · 제출 현황(`build` — 내 과제가 아니면 내 학년 학생만, 없으면 그 과제를 뺌) · 질문 목록(hwork_result.html — 제출 grade·ts).
+- 슈톡 질문 알림: 리포트 111 `hwork_qa_to_task_` — 과제 낸 선생님 + 학년 담당 선생님 카드에 같은 hw_ref 할 일, 답장하면 모두 완료. SQL 표 `private.hwork_grade_teachers_`는 `WKLY_GRADE`와 두 벌 — 선생님이 바뀌면 함께 고칠 것. **2026-12-16 실제 적용.**

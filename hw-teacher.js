@@ -62,10 +62,31 @@
     var w = String(who || t || '').trim(), g = wklyGrade(code);
     return !!(w && g && (WKLY_GRADE[g] || []).indexOf(w) >= 0);
   }
-  function mine(teacher, code){
+  /* 학생 H WORK = 그 학년 담당 선생님 모두에게 (2026-12-16 원장님 "학생의 h work는 각 학년 담당 선생님께 보이도록")
+   * 학년 담당 표는 위 WKLY_GRADE 그대로. 학생 학년은 2027 학년도 기준으로 맞춘다 — 학년도는 12/14(월)에 바뀌었으므로
+   * 그 전에 낸 제출의 학년('고2')은 한 학년 올려 본다(→ 고3). 재원 명단('2027 고등 1학년')은 그대로. */
+  var YEAR_FROM = '2026-12-14';
+  var LADDER = ['초4','초5','초6','중1','중2','중3','고1','고2','고3'];
+  function gradeKey(g){
+    var x = String(g || '').replace(/\s+/g, '');
+    var m = x.match(/(초|중|고)[등학교]*(\d)/);
+    return m ? m[1] + m[2] : '';
+  }
+  function stuGrade(g, ts){
+    var k = gradeKey(g); if (!k) return '';
+    if (/^\d{4}/.test(String(g || '').trim())) return k;          // '2027 고등 1학년' — 이미 학년도가 붙은 값
+    if (ts && String(ts).slice(0, 10) < YEAR_FROM){ var i = LADDER.indexOf(k); return i >= 0 && i + 1 < LADDER.length ? LADDER[i + 1] : ''; }
+    return k;
+  }
+  /* 이 선생님(who, 없으면 ?t=)이 그 학년 담당인가 */
+  function gradeShared(grade, ts, who){
+    var w = String(who || t || '').trim(), k = stuGrade(grade, ts);
+    return !!(w && k && (WKLY_GRADE[k] || []).indexOf(w) >= 0);
+  }
+  function mine(teacher, code, grade, ts){
     if (!t) return true;
     var x = String(teacher || '').trim() || '이수경';
-    return x === t || wklyShared(code);
+    return x === t || wklyShared(code) || (grade !== undefined && gradeShared(grade, ts));
   }
   function fixLinks(){
     if (!t) return;
@@ -78,6 +99,6 @@
     var as = document.querySelectorAll('a[href]');
     for (var i = 0; i < as.length; i++){ var h = as[i].getAttribute('href'); var n = withT(h); if (n !== h) as[i].setAttribute('href', n); }
   }
-  window.HWT = { t: t, lock: lock, mine: mine, wklyShared: wklyShared, wklyGrade: wklyGrade, WKLY_GRADE: WKLY_GRADE, url: withT, menu: function(){ return withT(HUB); }, fixLinks: fixLinks };
+  window.HWT = { t: t, lock: lock, mine: mine, wklyShared: wklyShared, gradeShared: gradeShared, stuGrade: stuGrade, wklyGrade: wklyGrade, WKLY_GRADE: WKLY_GRADE, url: withT, menu: function(){ return withT(HUB); }, fixLinks: fixLinks };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fixLinks); else fixLinks();
 })();
