@@ -505,7 +505,7 @@ body.cardmode #qwrap{padding-bottom:90px}
 </style>
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261212a"></script>
+<script src="result_view.js?v=20261216a"></script>
 </head>
 <body>
 
@@ -1726,6 +1726,9 @@ body.cardmode #qwrap{padding-bottom:90px}
               <button type="button" class="no" onclick="qaReask(${q})">다시 질문하기</button></div></div>`;
           if(und) return `<button type="button" class="reask" onclick="qaReask(${q})">아직 궁금한 게 있어요 · 다시 질문하기</button>`;
           return ask('선생님께 질문하기'); },
+        comment:()=>{ if(!RS.id) return ''; const ms=(RS.qa||[]).filter(m=>String(m.q)==='0'); if(!ms.length) return '';   // 선생님이 과제 댓글을 달았을 때만 답글 칸
+          return `<div class="cmp"><span class="lab">답글 달기</span><textarea id="qaIn0" maxlength="1000" placeholder="선생님께 하고 싶은 말을 적어 주세요."></textarea>
+            <button type="button" class="go" id="qaGo0" onclick="qaSend(0)">답글 보내기</button></div>`; },
         files:f=>rfHtml(f),
         photos:q=>rsPhotoHtml(q),
         opened:q=>{ (RS.seen=RS.seen||{})[q]=true; (RS.qa||[]).forEach(m=>{ if(String(m.q)===String(q)&&m.who==='선생님') m.read=true; }); },
@@ -2157,7 +2160,7 @@ body.cardmode #qwrap{padding-bottom:90px}
   }
   async function qaSend(q){
     const inp=document.getElementById('qaIn'+q), text=inp?inp.value.trim():'';
-    if(!text){ toast('질문을 적어 주세요'); if(inp) inp.focus(); return; }
+    if(!text){ toast(String(q)==='0'?'답글을 적어 주세요':'질문을 적어 주세요'); if(inp) inp.focus(); return; }
     const btn=document.getElementById('qaGo'+q); btn.disabled=true; btn.textContent='보내는 중…';
     try{
       const j=await sbRpc('hwork_qa_post', { p:{ id:RS.id, key:RS.key, q:String(q), text } });
@@ -2170,7 +2173,7 @@ body.cardmode #qwrap{padding-bottom:90px}
         try{ const f=await sbRpc('hwork_flag', { p:{ id:RS.id, key:RS.key, q:String(q), kind:'help', text:text.slice(0,300) } });
              if(f.ok){ setReview(q, { help:{ at:f.at, text } }); const was=RS.stage; RS.stage=calcStage(); rsRemember(); if(was!=='done' && RS.stage==='done') allAnsLoad(), setTimeout(clearShow, 900); } }catch(e){}
       }
-      toast('선생님께 보냈어요');
+      toast(String(q)==='0'?'답글을 보냈어요':'선생님께 보냈어요');
       keepScroll(q, drawReport);
     }catch(e){ toast('인터넷 연결을 확인하고 다시 눌러 주세요'); btn.disabled=false; btn.textContent='선생님께 보내기'; }
   }
