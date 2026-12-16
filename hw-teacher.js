@@ -94,7 +94,7 @@
   function mine(teacher, code, grade, ts){
     if (!t) return true;
     var x = String(teacher || '').trim() || '이수경';
-    return x === t || wklyShared(code) || (grade !== undefined && gradeShared(grade, ts));
+    return x === t || wklyShared(code) || (grade !== undefined && !!wklyGrade(code) && gradeShared(grade, ts));   // 학년 담당 공유는 주간지 과제만 (2026-12-16 원장님 "다른 선생님들에게 이전 제출 내역 숨기기" → 주간지 과제만 보이게)
   }
   function fixLinks(){
     if (!t) return;

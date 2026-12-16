@@ -385,3 +385,8 @@
 - `hw-teacher.js` `setOf(code)`(과제 이름 'wkly shueguk 고3 1호 · …' → '고3 1호', 그 밖 '')·`setOk(sel, code)`('' 전체 · 'etc' 주간지 아닌 과제)·`setOpts(codes, cur)`(있는 묶음만, 고등 → 중등·학년 높은 순·최근 호 먼저, '주간지 고3 1호 · 정규 1주차').
 - 채점·질문 확인(hwork_teacher.html) 거르기 줄 `#fSet`(이 기기 localStorage `hw_t_set`) — 제출·미제출 줄·알림톡 대상 모두 그 묶음만(`wkOk`에 함께).
 - 답장 기다리는 질문 목록(hwork_result.html 주소 없음) 도구 줄 `#wlSet`(localStorage `hw_wl_set`, `wlVis`) — 질문 줄·서술형 채점 대기 줄·[초안 모두 보내기]·[목록 전체 치우기]가 고른 묶음만. 제목에 '(전체 n개 중)'. 데이터는 그대로(화면 거르기만).
+
+## 다른 선생님 화면 = 주간지 과제만 (2026-12-16 원장님 "다른 선생님들에게 이전 제출 내역 숨기기" → '주간지 과제만 보이게')
+- 같은 날 넣은 '학생 H WORK = 그 학년 담당 선생님 모두에게'(위 절)를 **wkly shueguk 주간지 과제로 좁혔다** — 과제를 직접 낸 선생님이 아니면 슈핏·교재·워크북 같은 옛 과제의 제출·미제출·질문은 보이지 않는다. 과제를 낸 선생님(원장님 = 대부분 과제의 출제자) 화면은 그대로 모두.
+- `hw-teacher.js` `mine` — 학년 공유는 `wklyGrade(code)`가 있을 때만. hwork_teacher.html `tOk`·강사 목록·미제출 알림톡 대상, hwork_status.html `build`(남의 과제는 아예 빼고 주간지는 `wklyShared`로 own), hwork_result.html 질문 목록(mine 을 씀) 모두 같은 규칙. `?v=20261216e`.
+- 리포트 111 슈톡 질문 알림(학년 담당 선생님 카드 할 일)은 그대로 — 원장님이 바꾸라면 `hwork_qa_to_task_`도 주간지만으로.
