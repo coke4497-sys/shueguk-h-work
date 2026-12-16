@@ -18,8 +18,8 @@
   CL.forEach(function(c,i){ var p=String.fromCodePoint(0xF0000+i); MAP[c]=p; REV[p]=c; });
   var RXC=new RegExp(CL.slice().sort(function(a,b){return b.length-a.length;}).join('|'),'g'), RXR=/[\uDB80-\uDBBF][\uDC00-\uDFFF]/g, READY=false;
   // 목록에 없는 묶음은 통째로 남긴다 — 앞부분만 목록과 맞는 'ᄀᆞᆸ'을 'ᄀᆞ'(완성 글자)+'ᆸ'으로 쪼개면 받침이 홀로 남아 깨진다(Codex 검토).
-  // 맞은 자리 바로 앞이 초성·중성이거나(묶음 한가운데에서 시작) 바로 뒤가 중성·종성(묶음이 더 이어짐)이면 바꾸지 않는다.
-  var JLV=/[\u1100-\u11A7\uA960-\uA97F\uD7B0-\uD7C6]/, JVT=/[\u1160-\u11FF\uD7B0-\uD7FF]/;
+  // 맞은 자리 바로 앞이 초성이거나(묶음 한가운데에서 시작 — 앞이 중성·종성이면 앞 묶음이 끝난 것이라 바꾼다) 바로 뒤가 중성·종성(묶음이 더 이어짐)이면 바꾸지 않는다.
+  var JLV=/[\u1100-\u115F\uA960-\uA97F]/, JVT=/[\u1160-\u11FF\uD7B0-\uD7FF]/;
   function whole(s,o,m){ return !JVT.test(s.charAt(o+m.length)) && !(o>0 && JLV.test(s.charAt(o-1))); }
   function conv(sp){ if(!READY||!sp||sp.dataset.oh!=null) return; var s=sp.textContent, t=s.replace(RXC,function(m,o){ return whole(s,o,m)?MAP[m]:m; }); if(t!==s){ sp.dataset.oh=s; sp.textContent=t; } }
   function back(s){ return s.replace(RXR,function(m){ return REV[m]||m; }); }
