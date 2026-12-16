@@ -380,3 +380,8 @@
 - `hw-teacher.js` `stuGrade(grade, ts)`(학원 학년도가 2026-12-14 에 바뀌었으므로 그 전 제출의 '고2'는 고3으로, '2027 고등 1학년' 같은 명단 값은 그대로)·`gradeShared(grade, ts, who)`, `HWT.mine(teacher, code, grade, ts)` 넷째 인자까지 주면 학년으로도 판정.
 - 채점·질문 확인(`tOk` — 제출은 제출 시각으로, 미제출 줄은 명단 학년, 강사 목록에도 그 학년 선생님, 알림톡 대상도 그 학년 학생만) · 제출 현황(`build` — 내 과제가 아니면 내 학년 학생만, 없으면 그 과제를 뺌) · 질문 목록(hwork_result.html — 제출 grade·ts).
 - 슈톡 질문 알림: 리포트 111 `hwork_qa_to_task_` — 과제 낸 선생님 + 학년 담당 선생님 카드에 같은 hw_ref 할 일, 답장하면 모두 완료. SQL 표 `private.hwork_grade_teachers_`는 `WKLY_GRADE`와 두 벌 — 선생님이 바뀌면 함께 고칠 것. **2026-12-16 실제 적용.**
+
+## 과제 묶음 거르기 — 주간지 고3 1호만 (2026-12-16 원장님 "H work 제출 질문 답변 리스트에서 이제까지의 제출 결과를 제외하고 고3 1주차 과제만 보고 싶어요")
+- `hw-teacher.js` `setOf(code)`(과제 이름 'wkly shueguk 고3 1호 · …' → '고3 1호', 그 밖 '')·`setOk(sel, code)`('' 전체 · 'etc' 주간지 아닌 과제)·`setOpts(codes, cur)`(있는 묶음만, 고등 → 중등·학년 높은 순·최근 호 먼저, '주간지 고3 1호 · 정규 1주차').
+- 채점·질문 확인(hwork_teacher.html) 거르기 줄 `#fSet`(이 기기 localStorage `hw_t_set`) — 제출·미제출 줄·알림톡 대상 모두 그 묶음만(`wkOk`에 함께).
+- 답장 기다리는 질문 목록(hwork_result.html 주소 없음) 도구 줄 `#wlSet`(localStorage `hw_wl_set`, `wlVis`) — 질문 줄·서술형 채점 대기 줄·[초안 모두 보내기]·[목록 전체 치우기]가 고른 묶음만. 제목에 '(전체 n개 중)'. 데이터는 그대로(화면 거르기만).
