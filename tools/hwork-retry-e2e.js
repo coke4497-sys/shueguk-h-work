@@ -231,6 +231,7 @@ function rpc(fn, p) {
 
   // ── 교사 화면 ──
   const tp = await b.newPage({ viewport: { width: 1100, height: 900 } });
+  await tp.addInitScript(() => { try { localStorage.setItem('hw_t_set', ''); } catch (e) {} });   // 이전 과제도 보이게(기본은 주간지만)
   await tp.addInitScript(() => { try { localStorage.setItem('shueguk_teacher_session_v2', JSON.stringify({ access_token: 'T', refresh_token: 'R', expires_at: Math.floor(Date.now() / 1000) + 3600 })); } catch (e) {} });   // 허브 개인 로그인(2026-11-22 공용 교사 계정 폐지)
   const R = FIRST;
   const sub = [

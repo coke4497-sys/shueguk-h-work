@@ -150,7 +150,7 @@
   .toast.show{opacity:1}
   .dft .dgl{ color:#4A4266; font-size:12.5px; margin-left:4px; }
 </style>
-<script src="hw-teacher.js?v=20261216d"></script><!-- 선생님별 H WORK (?t=) -->
+<script src="hw-teacher.js?v=20261216f"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="class-done.js?v=20261121a"></script><!-- 수업에서 처리 · 완료 -->
 <script src="hw-alim.js?v=20261208a"></script><!-- 답장 알림톡 한꺼번에 (2026-12-04 질문 목록에도) -->
 </head>
@@ -1033,7 +1033,7 @@ const WL={ rows:[], drafts:{}, open:new Set(), text:{}, busy:false, timer:null, 
 WL.sort=(()=>{ try{ return localStorage.getItem('hw_wl_sort')==='q'?'q':'sub'; }catch(e){ return 'sub'; } })();
 function wlSubMs(r){ const m=String((r.s&&r.s.ts)||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})(?:\D+(\d{1,2})\D+(\d{1,2}))?/); return m?Date.UTC(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)):0; }
 function wlSortRows(){ WL.rows.sort((a,b)=>WL.sort==='q'?(b.id-a.id):((wlSubMs(b)-wlSubMs(a))||(b.sub_id-a.sub_id)||(+a.q-+b.q))); }
-WL.set=(()=>{ try{ return localStorage.getItem('hw_wl_set')||''; }catch(e){ return ''; } })();
+WL.set=(()=>{ try{ const v=localStorage.getItem('hw_wl_set'); return v===null?'wkly':v; }catch(e){ return 'wkly'; } })();   // 처음엔 주간지 과제만 (2026-12-16)
 function wlSetOk(code){ return !window.HWT||!HWT.setOk||HWT.setOk(WL.set, code); }
 function wlVis(){ return WL.rows.filter(r=>wlSetOk(r.s&&r.s.code)); }
 function wlSetSet(v){ WL.set=v; try{ localStorage.setItem('hw_wl_set',v); }catch(e){} wlDraw(); }

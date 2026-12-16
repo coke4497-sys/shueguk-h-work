@@ -125,6 +125,8 @@ function rpc(fn, p) {
   const ctx = await b.newContext({ viewport: { width: 1300, height: 900 } });
   await ctx.route('**/*', rt => { const r = rt.request(), u = r.url(); if (u.startsWith(U)) return rt.continue(); return fake(rt, u, r.method(), r.postData()); });
   ctx.on('page', pg => pg.on('dialog', d => d.accept()));
+  // 처음 열면 주간지 과제만(이전 과제 숨김, 2026-12-16) — 아래 검사들은 이전 과제를 쓰므로 '전체'로 둔다
+  await ctx.addInitScript(() => { try { localStorage.setItem('hw_wl_set', ''); localStorage.setItem('hw_t_set', ''); } catch (e) {} });
   // ── 1. 출제·인쇄 — 슈핏 문법으로 옮김(허브 tools/shufit-e2e.js) ──
 
   // ── 2. 학생 문제 화면 · 질문 ──
