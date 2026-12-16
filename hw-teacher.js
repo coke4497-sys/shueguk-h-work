@@ -114,13 +114,13 @@
   }
   function setLabel(k){ var m = String(k).match(/(\d+)호$/); return k + (m ? ' · 정규 ' + m[1] + '주차' : ''); }
   /* 고른 묶음에 드는가 — '' 전체 · 'etc' 주간지 아닌 과제 · '고3 1호' */
-  function setOk(sel, code){ if(!sel) return true; var k = setOf(code); return sel === 'etc' ? !k : k === sel; }
+  function setOk(sel, code){ if(!sel) return true; var k = setOf(code); return sel === 'etc' ? !k : sel === 'wkly' ? !!k : k === sel; }
   /* 묶음 드롭다운 옵션 — codes 에 있는 묶음만, 학년·호 순 */
   function setOpts(codes, cur){
     var ks = {}, etc = false; (codes || []).forEach(function(c){ var k = setOf(c); if(k) ks[k] = 1; else etc = true; });
     var L = Object.keys(ks).sort(function(a, b){ var A = a.match(/(.)(\d) (\d+)/), B = b.match(/(.)(\d) (\d+)/);
       return (A[1] === B[1] ? 0 : (A[1] === '고' ? -1 : 1)) || (B[2] - A[2]) || (B[3] - A[3]); });
-    var o = '<option value="">전체 과제</option>' + L.map(function(k){ return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>주간지 ' + setLabel(k) + '</option>'; }).join('');
+    var o = '<option value="wkly"' + (cur === 'wkly' ? ' selected' : '') + '>주간지 과제만 (이전 과제 숨김)</option><option value=""' + (cur === '' ? ' selected' : '') + '>전체 과제 (이전 과제 포함)</option>' + L.map(function(k){ return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>주간지 ' + setLabel(k) + '</option>'; }).join('');
     if(etc) o += '<option value="etc"' + (cur === 'etc' ? ' selected' : '') + '>주간지 아닌 과제</option>';
     return o;
   }
