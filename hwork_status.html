@@ -88,10 +88,10 @@
     .upd{width:100%;margin-left:0;}
   }
 </style>
-<script src="hw-teacher.js?v=20261205a"></script><!-- 선생님별 H WORK (?t=) -->
+<script src="hw-teacher.js?v=20261216c"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="https://coke4497-sys.github.io/shueguk-report/teacher-name.js"></script>
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
-<script src="hw-alim.js?v=20261204a"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
+<script src="hw-alim.js?v=20261208a"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
 </head>
 <body>
 <main class="wrap">
@@ -365,7 +365,9 @@ function build(asg, subs, stus){
   var byItem = {}, order = [];
   asg.forEach(function(a){
     var item = tr(a.item); if (!item) return;
-    if (window.HWT && HWT.t){ var ii = item.indexOf(' / '); if (!HWT.mine(ii >= 0 ? item.slice(0, ii) : '', ii >= 0 ? item.slice(ii + 3) : item)) return; }   // wkly 주간지는 그 학년 선생님도 (2026-12-05)   // 선생님 카드로 열면 그 선생님 과제만 (2026-11-21)
+    var own = true;
+    if (window.HWT && HWT.t){ var ii = item.indexOf(' / '); own = HWT.mine(ii >= 0 ? item.slice(0, ii) : '', ii >= 0 ? item.slice(ii + 3) : item); }
+    if (!own) a._grade = true;   // 학년 담당 선생님 — 아래에서 그 학년 학생만 남긴다 (2026-12-16)   // wkly 주간지는 그 학년 선생님도 (2026-12-05)   // 선생님 카드로 열면 그 선생님 과제만 (2026-11-21)
     if (!byItem[item]) { byItem[item] = []; order.push(item); }
     byItem[item].push(a);
   });
@@ -375,6 +377,10 @@ function build(asg, subs, stus){
     if (i >= 0) { teacher = tr(item.slice(0, i)); code = tr(item.slice(i + 3)); }
     var rows = byItem[item];
     var assigned = roster.filter(function(s){ return rows.some(function(a){ return noticeMatches(a.type, a.target, s); }); });
+    if (rows.every(function(a){ return a._grade; })){   // 내 과제가 아니면 내 담당 학년 학생만, 없으면 그 과제를 뺀다 (2026-12-16 원장님)
+      assigned = assigned.filter(function(s){ return HWT.gradeShared(s.grade, null); });
+      if (!assigned.length) return null;
+    }
     assigned.forEach(function(s){ stuMap[stuKey(s)] = s; });
     var mine = subs.filter(function(r){ return tr(r.code) === code && (!teacher || tr(r.teacher) === teacher); });
     var done = {};
@@ -395,6 +401,7 @@ function build(asg, subs, stus){
     return { key: item, teacher: teacher, code: code, rows: rows, assigned: assigned, done: done,
              date: dates.length ? dates[dates.length - 1] : '', wk: HWA.weekOf(dates[0] || '', code), due: dues.length ? dues[dues.length - 1] : '' };
   });
+  works = works.filter(Boolean);
   works.sort(bookCmp);
   D = { works: works, stus: stuMap };
   fillFilters();
