@@ -107,6 +107,23 @@
     var as = document.querySelectorAll('a[href]');
     for (var i = 0; i < as.length; i++){ var h = as[i].getAttribute('href'); var n = withT(h); if (n !== h) as[i].setAttribute('href', n); }
   }
-  window.HWT = { t: t, lock: lock, mine: mine, wklyShared: wklyShared, gradeShared: gradeShared, stuGrade: stuGrade, wklyGrade: wklyGrade, WKLY_GRADE: WKLY_GRADE, url: withT, menu: function(){ return withT(HUB); }, fixLinks: fixLinks };
+  /* 과제 묶음 — 주간지는 '고3 1호', 그 밖은 '' (2026-12-16 원장님 "고3 1주차 과제만 보고 싶어요") */
+  function setOf(code){
+    var m = String(code || '').match(/^\s*wkly\s+shueguk\s+(고[1-3]|중[1-3])\s*(\d+)\s*호/i);
+    return m ? m[1] + ' ' + Number(m[2]) + '호' : '';
+  }
+  function setLabel(k){ var m = String(k).match(/(\d+)호$/); return k + (m ? ' · 정규 ' + m[1] + '주차' : ''); }
+  /* 고른 묶음에 드는가 — '' 전체 · 'etc' 주간지 아닌 과제 · '고3 1호' */
+  function setOk(sel, code){ if(!sel) return true; var k = setOf(code); return sel === 'etc' ? !k : k === sel; }
+  /* 묶음 드롭다운 옵션 — codes 에 있는 묶음만, 학년·호 순 */
+  function setOpts(codes, cur){
+    var ks = {}, etc = false; (codes || []).forEach(function(c){ var k = setOf(c); if(k) ks[k] = 1; else etc = true; });
+    var L = Object.keys(ks).sort(function(a, b){ var A = a.match(/(.)(\d) (\d+)/), B = b.match(/(.)(\d) (\d+)/);
+      return (A[1] === B[1] ? 0 : (A[1] === '고' ? -1 : 1)) || (B[2] - A[2]) || (B[3] - A[3]); });
+    var o = '<option value="">전체 과제</option>' + L.map(function(k){ return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>주간지 ' + setLabel(k) + '</option>'; }).join('');
+    if(etc) o += '<option value="etc"' + (cur === 'etc' ? ' selected' : '') + '>주간지 아닌 과제</option>';
+    return o;
+  }
+  window.HWT = { t: t, setOf: setOf, setOk: setOk, setOpts: setOpts, lock: lock, mine: mine, wklyShared: wklyShared, gradeShared: gradeShared, stuGrade: stuGrade, wklyGrade: wklyGrade, WKLY_GRADE: WKLY_GRADE, url: withT, menu: function(){ return withT(HUB); }, fixLinks: fixLinks };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fixLinks); else fixLinks();
 })();
