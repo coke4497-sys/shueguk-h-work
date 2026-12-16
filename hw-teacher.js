@@ -74,10 +74,16 @@
     var m = x.match(/(초|중|고)[등학교]*(\d)/);
     return m ? m[1] + m[2] : '';
   }
+  /* 제출 시각 → 한국 날짜 'yyyy-MM-dd'. 시트 예비 경로는 'Thu Dec 10 2026 …' 꼴이라 날짜로 읽는다(Codex 검토) */
+  function ymdOf(ts){
+    var s = String(ts || '').trim(); if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    var d = new Date(s); if (isNaN(d)) return '';
+    var k = new Date(d.getTime() + 9 * 3600e3); return k.toISOString().slice(0, 10);
+  }
   function stuGrade(g, ts){
     var k = gradeKey(g); if (!k) return '';
     if (/^\d{4}/.test(String(g || '').trim())) return k;          // '2027 고등 1학년' — 이미 학년도가 붙은 값
-    if (ts && String(ts).slice(0, 10) < YEAR_FROM){ var i = LADDER.indexOf(k); return i >= 0 && i + 1 < LADDER.length ? LADDER[i + 1] : ''; }
+    if (ts && ymdOf(ts) && ymdOf(ts) < YEAR_FROM){ var i = LADDER.indexOf(k); return i >= 0 && i + 1 < LADDER.length ? LADDER[i + 1] : ''; }
     return k;
   }
   /* 이 선생님(who, 없으면 ?t=)이 그 학년 담당인가 */
