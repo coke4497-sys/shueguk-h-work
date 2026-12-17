@@ -286,7 +286,7 @@
     const msgs=msgsOf(c,q), last=msgs[msgs.length-1];
     const newN=c.mode==='student'?msgs.filter(m=>m.who==='선생님'&&!m.read).length:msgs.filter(m=>m.who==='학생'&&!m.read).length;
     const chk=(c.checked||{})[q]||(c.checkDone&&d.type!=='essay'?c.checkDone:null);
-    const hk=chk?`<span class="hk" title="${esc((chk.by||'선생님')+' 선생님 확인 · '+String(chk.at||'').slice(5,16))}">♥ 선생님 확인</span>`:'';
+    const hk=chk?`<span class="hk" title="${esc((chk.by||'선생님')+' 선생님 확인 · '+String(chk.at||'').slice(5,16))}">♥ ${c.mode==='teacher'&&chk.by?esc(chk.by)+' 확인':'선생님 확인'}</span>`:'';
     // 새 답장 알림은 답 줄 아래 한 줄로 — 오른쪽 알약에 두면 좁은 화면에서 '정답 클리어하면 보여요'를 덮었다 (2026-11-17 원장님)
     const nw=newN?`<span class="nwl">${c.mode==='student'?'질문에 답장이 왔습니다':'새 질문이 왔습니다'}${newN>1?' · '+newN+'개':''}</span>`:'';
     const qf=qaFlag(c,q);

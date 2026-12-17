@@ -285,6 +285,13 @@ function rpc(fn, p) {
   ok((await tp.inputValue('#fTeacher')) === '이수경', '주소 ?t= 로 열면 그 강사가 골라진 목록 (결과 화면 돌아가기)');
   ok(await tp.locator('#listBody tr.chkd:has-text("박보검")').count() === 1 && await tp.locator('#listBody tr.chkd:has-text("정해인")').count() === 0 && (await tp.textContent('#listBody tr:has-text("박보검")')).includes('♥ 검사 완료'), '과제 검사 완료한 줄만 색 · ♥ 검사 완료');
   ok(await tp.isDisabled('#fTeacher') && (await tp.textContent('.hwt-badge')).includes('이수경 선생님의 H WORK'), '선생님 카드로 열면 강사 칸 고정 (2026-11-21)');
+  // 누가 처리했는지 (2026-12-17 원장님) — 검사 완료·답장 이름, [처리한 선생님] 거르기
+  ok((await tp.textContent('#listBody tr:has-text("박보검")')).includes('♥ 검사 완료 · 이수경'), '검사 완료 알약에 처리한 선생님 이름');
+  ok((await tp.locator('#listBody .hby:has-text("답장 김사명")').count()) === 1, '답장한 선생님 이름 줄');
+  ok([...(await tp.$$eval('#fBy option', os => os.map(o => o.value)))].includes('김사명'), '[처리한 선생님] 목록에 답장한 선생님');
+  await tp.selectOption('#fBy', '김사명'); await tp.waitForTimeout(150);
+  ok((await tp.locator('#listBody tr.r').count()) === 1 && (await tp.locator('#listBody tr.nonr').count()) === 0, '처리한 선생님으로 거르면 그 선생님이 처리한 제출만');
+  await tp.selectOption('#fBy', ''); await tp.waitForTimeout(150);
   // 배정됐지만 미제출 · 한꺼번에 알림톡 (2026-11-25)
   ok(await tp.locator('#listBody tr.nonr').count() === 2 && (await tp.textContent('#listBody tr.nonr:has-text("김수현")')).includes('미제출') && (await tp.textContent('#listBody tr.nonr:has-text("김수현")')).includes('마감 11/27'), '배정됐지만 안 낸 학생 2명이 미제출 줄로 (마감 11/27)');
   ok((await tp.textContent('#stchips')).includes('미제출2') && (await tp.textContent('#summary')).includes('미제출 2건'), '상태 알약·요약에 미제출 2');
