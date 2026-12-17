@@ -65,6 +65,7 @@
     var c = CENTER[who]; return !!(c && k && c.grades.indexOf(k) >= 0 && c.school.test(String(school || '').replace(/\s+/g, '')));
   }
   /* 그 학년 학생을 볼 수 있는 선생님 모두(학년 담당 + 센터 담당) — 강사 고르기 목록용 */
+  /* 원장님(이수경)은 출제자라 모든 주간지 제출을 그대로 본다(mine 의 x === t). */
   function gradeTeachers(k){
     var out = (WKLY_GRADE[k] || []).slice();
     Object.keys(CENTER).forEach(function(n){ if (CENTER[n].grades.indexOf(k) >= 0 && out.indexOf(n) < 0) out.push(n); });
@@ -109,12 +110,28 @@
   /* 이 선생님(who, 없으면 ?t=)이 그 학년 담당인가 */
   function gradeShared(grade, ts, who, school){
     var w = String(who || t || '').trim(), k = stuGrade(grade, ts);
-    return !!(w && k && ((WKLY_GRADE[k] || []).indexOf(w) >= 0 || centerOk(w, k, school)));
+    if (!w || !k) return false;
+    // 센터 학생(도래울)은 그 센터 담당만 — 다른 학년 담당 선생님에게는 보이지 않는다(2026-12-17 원장님 "저를 제외하고 본인의 센터학생만 관리")
+    if (Object.keys(CENTER).some(function(n){ return centerOk(n, k, school); })) return centerOk(w, k, school);
+    return (WKLY_GRADE[k] || []).indexOf(w) >= 0;
+  }
+  /* 센터 학생인가(도래울 중1~고2) — 그 센터 담당 말고는 과제를 함께 봐도 이 학생은 빼야 한다 */
+  function centerStu(grade, ts, school){
+    var k = stuGrade(grade, ts);
+    return !!k && Object.keys(CENTER).some(function(n){ return centerOk(n, k, school); });
+  }
+  /* 과제 주인이 아닌 선생님이 이 학생을 볼 수 있는가 — 센터 학생이면 그 센터 담당만 (2026-12-17) */
+  function stuOk(owner, grade, ts, school, who){
+    var w = String(who || t || '').trim(), x = String(owner || '').trim() || '이수경';
+    if (!w || x === w || !centerStu(grade, ts, school)) return true;
+    return centerOk(w, stuGrade(grade, ts), school);
   }
   function mine(teacher, code, grade, ts, school){
     if (!t) return true;
     var x = String(teacher || '').trim() || '이수경';
-    return x === t || wklyShared(code) || (grade !== undefined && !!wklyGrade(code) && gradeShared(grade, ts, null, school));   // 학년 담당 공유는 주간지 과제만 (2026-12-16 원장님 "다른 선생님들에게 이전 제출 내역 숨기기" → 주간지 과제만 보이게)
+    if (x === t) return true;
+    if (grade !== undefined && centerStu(grade, ts, school)) return !!wklyGrade(code) && gradeShared(grade, ts, null, school);   // 센터 학생은 그 센터 담당만
+    return wklyShared(code) || (grade !== undefined && !!wklyGrade(code) && gradeShared(grade, ts, null, school));   // 학년 담당 공유는 주간지 과제만 (2026-12-16 원장님 "다른 선생님들에게 이전 제출 내역 숨기기" → 주간지 과제만 보이게)
   }
   function fixLinks(){
     if (!t) return;
@@ -144,6 +161,6 @@
     if(etc) o += '<option value="etc"' + (cur === 'etc' ? ' selected' : '') + '>주간지 아닌 과제</option>';
     return o;
   }
-  window.HWT = { t: t, setOf: setOf, setOk: setOk, setOpts: setOpts, lock: lock, mine: mine, wklyShared: wklyShared, wklyView: wklyView, gradeTeachers: gradeTeachers, gradeShared: gradeShared, stuGrade: stuGrade, wklyGrade: wklyGrade, WKLY_GRADE: WKLY_GRADE, url: withT, menu: function(){ return withT(HUB); }, fixLinks: fixLinks };
+  window.HWT = { t: t, setOf: setOf, setOk: setOk, setOpts: setOpts, lock: lock, mine: mine, wklyShared: wklyShared, wklyView: wklyView, stuOk: stuOk, centerStu: centerStu, gradeTeachers: gradeTeachers, gradeShared: gradeShared, stuGrade: stuGrade, wklyGrade: wklyGrade, WKLY_GRADE: WKLY_GRADE, url: withT, menu: function(){ return withT(HUB); }, fixLinks: fixLinks };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fixLinks); else fixLinks();
 })();
