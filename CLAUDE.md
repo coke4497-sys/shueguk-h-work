@@ -428,3 +428,9 @@
 - hwork_assign.html [이 학생들에게 배정] 위 체크 `#alimAfter`('배정한 뒤 학생에게 H WORK 과제 안내 알림톡 보내기', 기본 켜짐, 이 기기 localStorage `hw_asg_alim`). 배정이 하나라도 성공하면 `alimAfterAssign` — 수파베이스 students(재원, `HWA.LEFT_RE` 제외)를 배정 대상 규칙(`HWA.noticeMatches` = 학생 페이지 noticeMatches)으로 골라 방금 배정한 과제마다 `HWA.open(list, title, 'assign')`. **바로 보내지 않고** 확인 창에서 [알림톡 보내기]를 눌러야 간다.
 - hw-alim.js `MODES.assign` — 템플릿 'H WORK 과제 안내'(notice_hwork, 승인됨, 변수 학생명·제목·접근코드 — `M.var` '제목'), 받는 분 기본 학생, 과제가 여럿이면 '첫 과제 외 n개', 중복 열쇠 'HA:학교|오늘|제목'(같은 배정을 두 번 눌러도 한 통, 같은 날 다른 과제는 따로).
 - 검증: `NODE_PATH=$(npm root -g) LC_ALL=C.UTF-8 node tools/assign-alim-e2e.js [캡처 폴더]`(12건).
+
+## 느려진 화면 고침 — 질문 목록·채점 확인 (2026-12-17 원장님 "H work 가 느려졌어요")
+- 원인: 같은 날 #172(질문 목록에서 [잘 고쳤습니다] 확인 질문 빼기)가 대화 줄마다 제출의 `checked`를 붙여 받게 해, 질문 목록이 한 번에 받는 양이 약 1.4MB가 됐고 30초마다 다시 받았다. 서버 응답은 빨랐다(0.01~0.05초) — 받는 양과 차례로 기다리는 단계가 문제.
+- hwork_result.html `wlQaRows` — 대화는 글(body)·checked 없이 받고(약 0.23MB), 마지막 글이 학생인 문항만 `hwork_submissions?select=id,checked&id=in.(…)`·`hwork_qa?select=id,body&id=in.(…)`로 따로 받아 붙인다. 질문 목록 세 곳(처음·30초 다시 읽기·답장 알림톡 다시 세기)이 이 함수를 쓴다. **대화 목록 조회에 제출의 큰 열(checked·detail·review·timelog)을 붙이지 말 것.**
+- hwork_teacher.html `reload` — 질문·초안·사진·센터·배정·명단 조회를 처음에 한꺼번에 시작하고(`P`) 제자리에서 기다린다(열 번 왕복 → 제출 목록과 함께 거의 한 번). 결과는 전후 같음(목록 줄 수·상태 알약 대조).
+- 검증: bank-e2e(154 — 가짜 서버가 새 조회 둘을 받음)·hwork-retry-e2e·hwork-status-alim-e2e(주차 검사 한 건씩은 전부터 날짜 탓 실패).
