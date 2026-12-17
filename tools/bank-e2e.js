@@ -333,8 +333,15 @@ function rpc(fn, p) {
   await sp.close();
   // 주소 없이 — 답장 기다리는 질문 목록
   DB.qa = DB.qa.filter(m => m.id !== 3);
-  DB.qa.push({ id: 2, sub_id: 56, q: '1', who: '학생', name: '이영희', body: '대기 질문', mine: '2', at: '2026-11-17T05:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 56, name: '이영희' }) });
+  DB.qa.push({ id: 2, sub_id: 56, q: '1', who: '학생', name: '이영희', body: '대기 질문', mine: '2', at: '2026-11-17T05:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 56, name: '이영희', checked: {} }) });
+  // [잘 고쳤습니다]로 확인한 질문은 목록에서 빠진다 (2026-12-17) — 확인이 마지막 학생 글 뒤면 처리됨, 앞이면 그대로 기다림
+  DB.qa.push({ id: 90, sub_id: 58, q: '2', who: '학생', name: '확인됨', body: '확인한 질문', mine: '3', at: '2026-11-17T05:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 58, name: '확인됨', checked: { '2': { at: '2026-11-17 14:05', by: '남주혜' } } }) });
+  DB.qa.push({ id: 91, sub_id: 59, q: '2', who: '학생', name: '또물음', body: '확인 뒤 또 물음', mine: '3', at: '2026-11-17T06:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 59, name: '또물음', checked: { '2': { at: '2026-11-17 14:05', by: '남주혜' } } }) });
   const tl = await ctx.newPage(); await tl.goto(U + 'hwork_result.html'); await tl.waitForSelector('.wl .wtool');
+  { const ks = await tl.$$eval('.wl .wrow .row', els => els.map(e => e.getAttribute('data-wopen')));
+    ok(!ks.includes('58|2') && ks.includes('59|2') && ks.includes('56|1'), '목록 — [잘 고쳤습니다] 뒤 질문은 빠지고, 확인 뒤 또 물은 질문은 남음'); }
+  DB.qa = DB.qa.filter(m => m.id !== 90 && m.id !== 91);
+  await tl.reload(); await tl.waitForSelector('.wl .wtool');
   ok(await tl.locator('.wl .wrow').count() === 1 && (await tl.locator('.wl .wrow .row').getAttribute('data-wopen')) === '56|1', '목록 — 마지막 글이 학생인 질문만');
   // 수업에서 처리 · 완료 (2026-11-21) — 목록에서 바로: 1차 오답이면 클리어(via class)·선생님 확인·답장
   const keepSub = DB.sub; DB.sub = { id: 56, name: '이영희', code: '음운 1회', detail: { '1': { ok: false, type: 'choice5', mine: '2', ans: '1' }, '2': { ok: false, type: 'choice5', mine: '3', ans: '4' } }, review: {}, review_at: null, checked: {} };
@@ -354,7 +361,7 @@ function rpc(fn, p) {
   await tc.close(); DB.sub = keepSub;
   // 클로슈 답장 초안(2026-11-24, 리포트 092) — 답장 칸에 미리 채우고, 보내면 쓴 것으로 표시
   DB.sub = { id: 57, name: '박초안', code: '음운 1회', teacher: '이현지', detail: { '1': { ok: true, type: 'choice5', mine: '2', ans: '2' }, '2': { ok: false, type: 'choice5', mine: '3', ans: '4' } }, review: {}, review_at: null, checked: {} };
-  DB.qa.push({ id: 70, sub_id: 57, q: '2', who: '학생', name: '박초안', body: '2번 왜 틀렸어요?', mine: '3', at: '2026-11-24T05:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 57, name: '박초안' }) });
+  DB.qa.push({ id: 70, sub_id: 57, q: '2', who: '학생', name: '박초안', body: '2번 왜 틀렸어요?', mine: '3', at: '2026-11-24T05:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 57, name: '박초안', checked: {} }) });
   DB.drafts = [{ id: 1, sub_id: 57, q: '2', after_id: 70, kind: '초안', body: '클로슈가 쓴 답장 초안입니다.', note: '' }, { id: 2, sub_id: 57, q: '2', after_id: 60, kind: '초안', body: '옛 질문 초안', note: '' }];
   const tw = await ctx.newPage(); await tw.goto(U + 'hwork_result.html'); await tw.waitForSelector('.wl .wtool');
   ok((await tw.textContent('.wl')).includes('클로슈 초안 있음'), '질문 목록 — 초안이 있는 질문에 「클로슈 초안 있음」');
@@ -371,8 +378,8 @@ function rpc(fn, p) {
   ok(lp.length === 1 && lp[0].r.body === '목록에서 고친 답장' && lp[0].r.sub_id === 57 && (DB.draftPatch || []).some(x => x.rest.includes('id=eq.1') && x.b.used_at), '목록 — 개별 보내기: 고친 글이 가고 초안은 쓴 것으로, 줄이 빠짐');
   await tw.close();
   // 전체 발송 · 전체 답변 생성하기
-  DB.qa.push({ id: 71, sub_id: 58, q: '1', who: '학생', name: '최하나', body: '1번?', mine: '1', at: '2026-11-24T06:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 58, name: '김철수', ts: '2026-11-25 10:00' }) });
-  DB.qa.push({ id: 72, sub_id: 59, q: '3', who: '학생', name: '정두리', body: '3번?', mine: '1', at: '2026-11-24T06:01:00Z', read_at: null, s: Object.assign({}, sub, { id: 59, name: '정두리', ts: '2026-11-20 10:00' }) });
+  DB.qa.push({ id: 71, sub_id: 58, q: '1', who: '학생', name: '최하나', body: '1번?', mine: '1', at: '2026-11-24T06:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 58, name: '김철수', ts: '2026-11-25 10:00', checked: {} }) });
+  DB.qa.push({ id: 72, sub_id: 59, q: '3', who: '학생', name: '정두리', body: '3번?', mine: '1', at: '2026-11-24T06:01:00Z', read_at: null, s: Object.assign({}, sub, { id: 59, name: '정두리', ts: '2026-11-20 10:00', checked: {} }) });
   DB.drafts = [{ id: 3, sub_id: 58, q: '1', after_id: 71, kind: '초안', body: '하나 답장', note: '' }, { id: 4, sub_id: 59, q: '3', after_id: 72, kind: '확인 필요', body: '참고', note: '정답 의심' }];
   DB.draftPatch = []; DB.posts = [];
   const ta = await ctx.newPage(); await ta.goto(U + 'hwork_result.html'); await ta.waitForSelector('#sendAll');
