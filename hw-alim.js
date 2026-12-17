@@ -151,7 +151,9 @@
   var CFGS = {}, CFG = null, CUR = null;
   /* 창 종류 — todo: 미완료 안내(미제출·오답하기 중) / reply: 질문 답장 안내(답장 알림톡 한꺼번에, 2026-12-03) */
   var MODES = { todo: { tpl: 'hwork_todo', name: 'H WORK 과제 미완료 안내', key: 'TA:', act: '미완료 알림톡 한꺼번에', empty: '미제출·오답하기 중인 학생이 없어요.' },
-    reply: { tpl: 'hwork_reply', name: 'H WORK 질문 답장 안내', key: 'RA:', act: '답장 알림톡 한꺼번에', empty: '질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제가 없어요.' } };
+    reply: { tpl: 'hwork_reply', name: 'H WORK 질문 답장 안내', key: 'RA:', act: '답장 알림톡 한꺼번에', empty: '질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제가 없어요.' },
+    // assign: 배정하기에서 배정한 뒤 바로 (2026-12-17 원장님 "배정할 때 알림톡을 보낼 수 있게") — 승인된 'H WORK 과제 안내'(notice_hwork, 변수 학생명·제목·접근코드)
+    assign: { tpl: 'notice_hwork', name: 'H WORK 과제 안내', key: 'HA:', act: '배정 알림톡', empty: '배정한 학생 중 알림톡을 보낼 재원생이 없어요.', var: '제목' } };
   function css(){
     if (document.getElementById('hwaCss')) return;
     var s = document.createElement('style'); s.id = 'hwaCss';
@@ -164,7 +166,7 @@
       + '#hwa .list{max-height:300px;overflow:auto;border:1px solid #e5ede8;border-radius:14px;margin:8px 0}'
       + '#hwa .it{display:flex;gap:9px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid #f0f3f1;font-size:14px}#hwa .it:last-child{border-bottom:0}'
       + '#hwa .it.off{opacity:.55}#hwa .it .nm{font-weight:700}#hwa .it small{display:block;color:#6a7871;font-size:12.5px;margin-top:2px;line-height:1.45}'
-      + '#hwa .k{display:inline-block;font-size:11.5px;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}#hwa .k.none{background:#fbe6e9;color:#a23a4c}#hwa .k.ing{background:#fdf1d8;color:#8a6a1f}#hwa .k.reply{background:#e6e2f2;color:#4a4266}'
+      + '#hwa .k{display:inline-block;font-size:11.5px;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}#hwa .k.none{background:#fbe6e9;color:#a23a4c}#hwa .k.ing{background:#fdf1d8;color:#8a6a1f}#hwa .k.reply{background:#e6e2f2;color:#4a4266}#hwa .k.asg{background:#e6f1ec;color:#2f6b4f}'
       + '#hwa .pv{background:#fdf9ef;border-radius:14px;padding:12px 14px;font-size:13px;white-space:pre-wrap;line-height:1.6;color:#4b4433}'
       + '#hwa .ft{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:14px}#hwa .ft .sum{margin-right:auto;font-size:14px;color:#4f5c56}'
       + '#hwa .go{border:0;border-radius:14px;padding:11px 18px;font:inherit;font-size:15px;font-weight:700;background:#4a4266;color:#fff;cursor:pointer}#hwa .go:disabled{background:#c9c6d3;cursor:default}'
@@ -215,20 +217,22 @@
     send.forEach(function(g){ phonesOf(g).forEach(function(p){ if (!seen[p.to]) { seen[p.to] = 1; msgs++; } }); });
     var first = send[0];
     var tpl = CFG && CFG.text || '';
-    var pv = first ? tpl.replace('#{학생명}', baseName(first.stu.name)).replace('#{과제}', taskText(first)) : '';
+    var pv = first ? tpl.replace('#{학생명}', baseName(first.stu.name)).replace('#{' + (M.var || '과제') + '}', taskText(first)) : '';
     var P0 = box.querySelector('.p'), L0 = box.querySelector('.list');
     var keep = { p: P0 ? P0.scrollTop : 0, b: box.scrollTop, l: L0 ? L0.scrollTop : 0 };
     box.querySelector('.p').innerHTML =
-      '<h3>H WORK '+(CUR.mode === 'reply' ? '답장 ' : '')+'알림톡 보내기</h3>'
-      + '<div class="sub">'+esc(CUR.title)+'<br>알림톡 종류는 ‘'+M.name+'’입니다. '+(CUR.mode === 'reply' ? '질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제가 있는 학생입니다. ' : '')+'학생 한 명에게 하루 한 통만 가고, 과제가 여럿이면 ‘첫 과제 외 n개’로 묶어 보내요.</div>'
-      + (CUR.mode === 'reply' ? '<div class="row"><span class="lb">보낼 학생</span><span class="pill on">답장 완료 '+gs.length+'명</span></div>'
+      '<h3>H WORK '+(CUR.mode === 'reply' ? '답장 ' : CUR.mode === 'assign' ? '배정 ' : '')+'알림톡 보내기</h3>'
+      + '<div class="sub">'+esc(CUR.title)+'<br>알림톡 종류는 ‘'+M.name+'’입니다. '+(CUR.mode === 'reply' ? '질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제가 있는 학생입니다. ' : '')
+      +   (CUR.mode === 'assign' ? '방금 배정한 학생에게 과제가 나왔다고 알립니다. 보내지 않으려면 [닫기]를 눌러 주세요. 과제가 여럿이면 ‘첫 과제 외 n개’로 묶어 한 통만 보내요.</div>'
+      :   '학생 한 명에게 하루 한 통만 가고, 과제가 여럿이면 ‘첫 과제 외 n개’로 묶어 보내요.</div>')
+      + (CUR.mode === 'reply' || CUR.mode === 'assign' ? '<div class="row"><span class="lb">보낼 학생</span><span class="pill on">'+(CUR.mode === 'assign' ? '배정한 학생 ' : '답장 완료 ')+gs.length+'명</span></div>'
       : '<div class="row"><span class="lb">보낼 학생</span>'
       +   '<button type="button" class="pill'+(CUR.kinds.none?' on':'')+'" data-kind="none">미제출 '+nNone+'명</button>'
       +   '<button type="button" class="pill'+(CUR.kinds.ing?' on':'')+'" data-kind="ing">오답하기 중 '+nIng+'명</button></div>')
       + '<div class="row"><span class="lb">받는 분</span>'
       +   ['학생','학부모1','학부모2'].map(function(w){ return '<label class="ck"><input type="checkbox" data-who="'+w+'"'+(CUR.who[w]?' checked':'')+'> '+(w==='학생'?'학생':w.replace('학부모','학부모님'))+'</label>'; }).join('') + '</div>'
       + '<div class="list">' + (gs.length ? gs.map(function(g, i){
-          var w = why(g), ws = g.works.map(function(x){ return '<span class="k '+x.kind+'">'+(x.kind==='none'?'미제출':x.kind==='reply'?'답장 완료':'오답 중')+'</span> '+esc(shortTitle(x.code)); });
+          var w = why(g), ws = g.works.map(function(x){ return '<span class="k '+x.kind+'">'+(x.kind==='none'?'미제출':x.kind==='reply'?'답장 완료':x.kind==='asg'?'배정':'오답 중')+'</span> '+esc(shortTitle(x.code)); });
           return '<label class="it'+(w?' off':'')+'"><input type="checkbox" data-i="'+i+'"'+(g.on&&!w?' checked':'')+(w?' disabled':'')+'><span><span class="nm">'+esc(g.stu.name)+'</span> <small style="display:inline">'+esc([g.stu.school, normGrade(g.stu.grade)].filter(Boolean).join(' '))+'</small>'
             + '<small>'+ws.slice(0, 3).join('<br>')+(ws.length>3?'<br>그 밖에 '+(ws.length-3)+'개':'')+(w?'<br>· '+esc(w):'')+'</small></span></label>';
         }).join('') : '<div class="it">'+M.empty+'</div>') + '</div>'
@@ -262,8 +266,9 @@
         if (seen[p.to]) return; seen[p.to] = 1;
         items.push({ student: g.stu.name, to: p.to, who: p.who, cls: 'H WORK',
           // 답장 알림은 날짜가 아니라 '가장 늦은 답장 번호'로 한 번만 — 날이 바뀌어도 같은 답장으로 또 가지 않게(2026-12-04)
-          date: MODES[CUR.mode].key + g.stu.school + '|' + (CUR.mode === 'reply' && g.rid ? 'R' + g.rid : today),
-          vars: { 학생명: baseName(g.stu.name), 과제: taskText(g), 접근코드: g.stu.code } });
+          // 배정 알림은 날짜 + 과제 묶음으로 — 같은 배정을 두 번 눌러도 한 번, 같은 날 다른 과제를 배정하면 따로 간다
+          date: MODES[CUR.mode].key + g.stu.school + '|' + (CUR.mode === 'reply' && g.rid ? 'R' + g.rid : CUR.mode === 'assign' ? today + '|' + taskText(g).slice(0, 60) : today),
+          vars: (function(v){ v[MODES[CUR.mode].var || '과제'] = taskText(g); return v; })({ 학생명: baseName(g.stu.name), 접근코드: g.stu.code }) });
       });
     });
     if (!confirm('학생 ' + send.length + '명에게 알림톡 ' + items.length + '통을 보낼까요?\n\n' + send.slice(0, 8).map(function(g){ return '· ' + g.stu.name + ' — ' + taskText(g); }).join('\n') + (send.length > 8 ? '\n· 그 밖에 ' + (send.length - 8) + '명' : ''))) return;
@@ -295,7 +300,7 @@
   function open(list, title, mode){
     css(); mode = MODES[mode] ? mode : 'todo';
     var old = document.getElementById('hwa'); if (old) old.remove();
-    CUR = { mode: mode, groups: group(list), kinds: { none: true, ing: true, reply: true }, who: { '학생': true, '학부모1': false, '학부모2': false }, title: title || '', msg: '', err: false, busy: false };
+    CUR = { mode: mode, groups: group(list), kinds: { none: true, ing: true, reply: true, asg: true }, who: { '학생': true, '학부모1': false, '학부모2': false }, title: title || '', msg: '', err: false, busy: false };
     var box = document.createElement('div'); box.id = 'hwa'; box.innerHTML = '<div class="p"><div class="sub">알림톡 설정을 불러오는 중…</div></div>';
     document.body.appendChild(box);
     box.addEventListener('click', function(e){
@@ -323,5 +328,5 @@
         else if (t && g.rat && t >= g.rat) { g.sent = 'old'; g.sentAt = t; g.on = false; } });
     }).catch(function(){});
   }
-  window.HWA = { build: build, state: state, qaNeed: qaNeed, open: open, normGrade: normGrade, stuKey: stuKey, shortTitle: shortTitle, LEFT_RE: LEFT_RE, weekOf: weekOf, weekName: weekName, weekLabel: weekLabel };
+  window.HWA = { noticeMatches: noticeMatches, build: build, state: state, qaNeed: qaNeed, open: open, normGrade: normGrade, stuKey: stuKey, shortTitle: shortTitle, LEFT_RE: LEFT_RE, weekOf: weekOf, weekName: weekName, weekLabel: weekLabel };
 })();

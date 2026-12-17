@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <script src="https://coke4497-sys.github.io/shueguk-hub/assets/teacher-gate.js"></script><!-- 교사 로그인 게이트 (허브 로그인 필요, 2026-10-12) -->
+<script src="https://coke4497-sys.github.io/shueguk-report/teacher-name.js"></script><!-- 알림톡 보낸 사람 이름 — 교사 인증 조각보다 먼저 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
 <title>H WORK 배정하기 · 슈국 티쳐스</title>
 <meta name="description" content="H WORK을 선택한 학생에게 배정하고 제출/미제출 현황을 확인합니다 (교사용)" />
@@ -44,6 +45,8 @@
   .row2{display:flex;gap:10px;} .row2>div{flex:1;min-width:0;}
 
   /* H WORK 포인트 = 연하늘 (2026-08-22) */
+  .alimck{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:14px;color:#4A4266;background:#F3F0F8;border-radius:12px;padding:10px 12px;cursor:pointer;line-height:1.5}
+  .alimck input{margin-top:3px}.alimck span{color:#6A7871;font-size:12.5px}
   .submit{width:100%;margin-top:18px;padding:15px;border:none;border-radius:12px;background:#C9D5EE;color:#44578A;
     font-family:"Gowun Batang",serif;font-size:16px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:opacity .15s;}
   .submit:active{opacity:.85;} .submit:disabled{background:#A6C1BB;cursor:default;}
@@ -109,6 +112,8 @@
   @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
 </style>
 <script src="hw-teacher.js?v=20261217c"></script><!-- 선생님별 H WORK (?t=) -->
+<script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
+<script src="hw-alim.js?v=20261217a"></script><!-- 배정한 뒤 'H WORK 과제 안내' 알림톡 (2026-12-17) -->
 </head>
 <body>
 
@@ -152,6 +157,7 @@
       <div><label for="due">마감 <span style="font-weight:400;color:#8B928C">(선택)</span></label><input type="date" id="due" /></div>
       <div><label for="memo">비고 <span style="font-weight:400;color:#8B928C">(선택)</span></label><input type="text" id="memo" placeholder="예: 1회차" /></div>
     </div>
+    <label class="alimck"><input type="checkbox" id="alimAfter" onchange="try{localStorage.setItem('hw_asg_alim',this.checked?'1':'0')}catch(e){}"> 배정한 뒤 학생에게 <b>‘H WORK 과제 안내’ 알림톡</b> 보내기 <span>(보내기 전에 받을 학생·받는 분을 확인하는 창이 떠요)</span></label>
     <button type="button" class="submit" id="assignBtn" onclick="saveAssign()">이 학생들에게 배정</button>
     <div class="status" id="assignStatus"></div>
 
@@ -199,6 +205,7 @@
   var SB_KEY = 'sb_publishable_dE9d1KIbpgYaQkaS2MSrlg_-7SiRJuT';
   var tok = null, until = 0, pending = null;
   var raw = window.fetch.bind(window);
+  window.__sbRawFetch = raw;   // teacher-name.js 가 개인 로그인 신분으로 이름을 읽게
   var PS_KEY = 'shueguk_teacher_session_v2';   // 허브 개인 로그인 (2026-11-22 공용 교사 계정 폐지 — 누가 했는지 남기려고)
   var forceRefresh = false;
   try { localStorage.removeItem('sb_teacher_tok_v1'); } catch(e){}   // 옛 공용 계정 신분증 지우기
@@ -346,6 +353,7 @@
   var currentSel = null;   // 위젯이 onChange로 알려주는 최신 선택값(전체/학년/개인/일부)
 
   function init(){
+    try{ var ak=document.getElementById('alimAfter'); if(ak) ak.checked=localStorage.getItem('hw_asg_alim')!=='0'; }catch(e){}
     if(inited) return; inited=true;
     loadHomeworks();
     loadRoster();
@@ -515,6 +523,7 @@
     function finish(){
       btn.disabled=false; btn.textContent=lb;
       if(done.length) sbResyncAssignAll(TOOL);
+      if(done.length) alimAfterAssign(done, sel);
       if(!failed.length){
         setAssignStatus('✓ 배정됨 — '+(items.length>1?('과제 '+items.length+'개 · '):'')+sel.summary, 'ok');
         if(picker) picker.reset();
@@ -533,6 +542,19 @@
       setAssignStatus(msg, 'err');
     }
     one(0);
+  }
+  /* 배정한 뒤 알림톡 (2026-12-17 원장님 "배정할 때 알림톡을 보낼 수 있게") — 배정 대상(학생 페이지 noticeMatches 규칙)인
+     재원생 × 방금 배정한 과제로 hw-alim.js 창을 연다. 바로 보내지 않고 창에서 확인한 뒤 보낸다(학생 한 명 = 한 통, 같은 번호 한 통). */
+  function alimAfterAssign(done, sel){
+    var ck=document.getElementById('alimAfter'); if(!ck || !ck.checked || !window.HWA) return;
+    fetch(SB_REST+'/students?select=name,school,grade,enrolled,code,phone_student,phone_parent1,phone_parent2&order=name&limit=2000',{ headers:{ apikey:SB_KEY, Authorization:'Bearer '+SB_KEY } })
+      .then(function(r){ return r.ok ? r.json() : Promise.reject(r.status); }).then(function(rows){
+        var stus=(rows||[]).filter(function(x){ return x && x.name && !HWA.LEFT_RE.test(String(x.enrolled||'').trim()); })
+          .map(function(x){ return { name:String(x.name).trim(), school:String(x.school||'').trim(), grade:String(x.grade||'').trim(), code:x.code||'', phone_student:x.phone_student||'', phone_parent1:x.phone_parent1||'', phone_parent2:x.phone_parent2||'' }; });
+        var to=stus.filter(function(st){ return HWA.noticeMatches(sel.type, sel.target, st); }), list=[];
+        to.forEach(function(st){ done.forEach(function(it){ list.push({ stu:st, code:it.code, kind:'asg' }); }); });
+        HWA.open(list, (done.length>1?('과제 '+done.length+'개'):HWA.shortTitle(done[0].code))+' · '+(sel.summary||''), 'assign');
+      }).catch(function(){ setAssignStatus('배정은 됐습니다. 학생 명단을 불러오지 못해 알림톡 창을 열지 못했어요 — 제출 현황에서 보내 주세요.', 'err'); });
   }
   function setAssignStatus(m,k){ var s=document.getElementById('assignStatus'); s.textContent=m||''; s.className='status'+(k?(' '+k):''); }
 
