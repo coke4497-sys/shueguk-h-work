@@ -106,7 +106,7 @@ function rpc(fn, p) {
   if (p.id !== S.id || p.key !== S.key) return { ok: false, error: '제출 기록을 찾을 수 없습니다.' };
   const msgs = () => S.msgs.map(m => Object.assign({}, m));
   if (fn === 'hwork_qa_list') { const r = msgs(); S.msgs.forEach(m => { if (m.who === '선생님') m.read = true; }); return { ok: true, msgs: r }; }
-  if (fn === 'hwork_qa_post') { if (!p.text) return { ok: false, error: '질문을 적어 주세요.' }; S.msgs.push({ id: S.msgs.length + 1, q: p.q, who: '학생', name: S.name, body: p.text, mine: S.detail[p.q].mine, at: '2026-11-17 15:10', read: false }); return { ok: true, msgs: msgs() }; }
+  if (fn === 'hwork_qa_post') { if (!p.text) return { ok: false, error: '질문을 적어 주세요.' }; S.msgs.push({ id: S.msgs.length + 1, q: p.q, who: '학생', name: S.name, body: p.text, mine: (S.detail[p.q]||{}).mine||'', at: '2026-11-17 15:10', read: false }); return { ok: true, msgs: msgs() }; }
   if (fn === 'hwork_flag') { (S.review[p.q] = S.review[p.q] || { tries: [] })[p.kind] = { at: '15:10', text: p.text }; return { ok: true, q: p.q, kind: p.kind, at: '15:10' }; }
   if (fn === 'hwork_expl' && RS_MODE) { if (!S.detail[p.q].ok && !(S.review[p.q] || {}).cleared_at) return { ok: false, reason: 'locked', error: '잠김' }; return Object.assign({ ok: true, q: p.q, kind: 'src', type: '5지', ans_text: '②', essay: '', err: false }, globalThis.SRC_EXPL ? { expl: '교재 해설 문장', wrong: '① 오답 하나 ③ 오답 둘' } : {}); }
   if (fn === 'hwork_expl') { if (!S.detail[p.q].ok && !(S.review[p.q] || {}).cleared_at) return { ok: false, reason: 'locked', error: '잠김' }; const g = ITEMS.find(x => x.id === BANK[p.q]); return { ok: true, ans: g.ans, good: g.good, bad: g.bad }; }
@@ -213,12 +213,18 @@ function rpc(fn, p) {
   ok(await t.locator('#rvq2 .cn.ok').count() === 1, '선생님 화면 — 정답 동그라미');
   ok((await t.getAttribute('#backList', 'href')).endsWith('hwork_teacher.html?t=' + encodeURIComponent('이현지')), '돌아가기 = 로그인 이름이 골라진 제출 목록');
   ok((await t.locator('#rvq2').textContent()).includes('느낌으로'), '오답하기 기록(이유) 보임');
+  // 과제 댓글 (2026-12-16) — 채점 결과 아래 칸, q '0' 으로 선생님 글
+  ok(await t.locator('#rvq0 textarea[data-rin="0"]').count() === 1 && (await t.textContent('#rvq0 h2')) === '과제 댓글', '선생님 화면 — 과제 댓글 칸');
+  await t.fill('textarea[data-rin="0"]', '오답하기가 남았어요. 이번 주 안에 마쳐 볼까요?'); await t.click('[data-send="0"]');
+  await t.waitForFunction(() => document.querySelector('#rvq0 .rvthr'));
+  const cmtP = DB.calls.filter(c => c.fn === 'qa-post').pop();
+  ok(cmtP && cmtP.r.q === '0' && cmtP.r.who === '선생님' && cmtP.r.body.includes('이번 주') && (await t.textContent('#rvq0 .rvthr')).includes('이번 주'), '과제 댓글 — q 0 선생님 글로 저장·보임');
   await t.waitForTimeout(300);
   ok(DB.patches.some(x => x.includes('id=in.(1)')), '열면 학생 글 읽음 처리');
   await t.fill('textarea[data-rin="2"]', '보기 ㄴ의 둘째 문장을 다시 보세요'); await t.click('[data-send="2"]');
   await t.waitForFunction(() => document.getElementById('toast').textContent.includes('답장을 보냈어요'));
   ok((DB.files || []).some(f => f.path === 'r/70/abc.png' && f.sub_id === 55 && f.q === '2'), '지난 첨부를 같은 파일로 다시 이음(올리지 않음) ');
-  const r = DB.calls.find(c => c.fn === 'qa-post');
+  const r = DB.calls.find(c => c.fn === 'qa-post' && c.r.q === '2');
   ok(r && r.r.who === '선생님' && r.r.name === '이현지' && r.r.sub_id === 55 && r.r.q === '2', '답장 POST — 선생님·이름·제출·문항');
   await t.waitForSelector('#rvq2 .msg.tc');
   // 답장 수정·지우기 (2026-11-20)

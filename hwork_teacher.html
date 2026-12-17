@@ -176,6 +176,20 @@
   tr.r.needr:hover td{ background:#FDE8DF; }
   /* 질문 답장 · 답변 생성(2026-11-26 원장님 "답변생성 버튼이 어디요?") — 답장 기다리는 질문 목록(hwork_result.html 주소 없이)으로 */
   .qalink{ display:inline-block; border-radius:999px; background:#EDE4F4; color:#5A4A6A; font-size:13px; font-weight:700; padding:7px 13px; text-decoration:none; }
+  .cmtbulk{ border:0; border-radius:999px; background:#EAF1EC; color:#3E5A4D; font-family:inherit; font-size:13px; font-weight:700; padding:7px 13px; cursor:pointer; }
+  #cmtBg{ position:fixed; inset:0; background:rgba(30,40,35,.35); display:none; align-items:center; justify-content:center; z-index:60; padding:16px; }
+  #cmtBg.on{ display:flex; }
+  #cmtBg .p{ background:#fff; border-radius:18px; width:min(560px,100%); max-height:90vh; overflow:auto; padding:20px; display:flex; flex-direction:column; gap:10px; }
+  #cmtBg h3{ margin:0; font-family:'Gowun Batang',serif; font-size:19px; }
+  #cmtBg .m{ font-size:13px; color:#5C6A64; }
+  #cmtBg .ls{ display:flex; flex-direction:column; gap:4px; max-height:240px; overflow:auto; background:#F6F8F6; border-radius:12px; padding:8px 10px; }
+  #cmtBg .ls label{ display:flex; gap:8px; align-items:flex-start; font-size:13.5px; line-height:1.4; cursor:pointer; }
+  #cmtBg .ls small{ color:#5C6A64; }
+  #cmtBg textarea{ min-height:110px; border:1px solid #DCE4DF; border-radius:12px; padding:10px; font:inherit; font-size:14px; resize:vertical; }
+  #cmtBg .bb{ display:flex; gap:8px; justify-content:flex-end; }
+  #cmtBg .bb button{ border:0; border-radius:999px; padding:9px 16px; font:inherit; font-size:14px; cursor:pointer; background:#F2F5F3; color:#4F5C56; }
+  #cmtBg .bb .go{ background:#4A4266; color:#fff; font-weight:700; }
+  #cmtBg .bb .go:disabled{ opacity:.5; cursor:default; }
   .bulkchk{ border:0; background:#FCE4EC; color:#A33A5E; border-radius:999px; padding:6px 14px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
   .sortsw{ display:inline-flex; margin-left:auto; background:#F2F5F3; border-radius:999px; padding:3px; gap:2px; }
   .sortsw button{ border:0; background:none; border-radius:999px; padding:5px 12px; font:inherit; font-size:13px; color:#65726B; cursor:pointer; }
@@ -220,6 +234,13 @@
   </div>
   <div class="summary" id="summary"></div>
   <div class="stchips" id="stchips"></div>
+  <div id="cmtBg" onclick="if(event.target===this)cmtClose()"><div class="p" role="dialog" aria-label="과제 댓글">
+    <h3>오답 중 학생에게 과제 댓글</h3>
+    <div class="m">고른 학생마다 그 과제에 댓글이 달립니다. 학생이 결과 화면을 열면 채점 결과 바로 아래에 보이고, 학생도 답글을 달 수 있어요.</div>
+    <div class="ls" id="cmtLs"></div>
+    <textarea id="cmtTx" maxlength="5000" placeholder="예) 오답하기가 아직 남았어요. 이번 주 안에 마쳐 볼까요?"></textarea>
+    <div class="bb"><button type="button" onclick="cmtClose()">닫기</button><button type="button" class="go" id="cmtGo" onclick="cmtSend()">댓글 달기</button></div>
+  </div></div>
   <div class="qbtn" id="qbtn"><button onclick="analyzeQuestions()">이 시험 문항별 오답률 분석</button></div>
   <div class="qpanel" id="qpanel">
     <div class="qhead"><span id="qhTitle">문항별 오답률</span><span class="x" onclick="closeQ()">닫기</span></div>
@@ -470,6 +491,7 @@
     document.getElementById('stchips').innerHTML=[['all','전체'],['need','답장 필요'],['mark','서술형 채점'],['ing','오답하기 중'],['wait','검사 대기'],['done','검사 완료']].concat(ASG_OK?[['none','미제출']]:[])
       .map(([k,l])=>`<button class="stchip${k==='need'?' need':''}${ST_F===k?' on':''}" onclick="setStF('${k}')">${l}<b>${cnt[k]}</b></button>`).join('')
       +(ASG_OK&&replyRows().length?`<button class="alimbulk" onclick="alimReply()" title="질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제 — ‘H WORK 질문 답장 안내’ 알림톡">답장 알림톡 ${replyRows().length}건</button>`:'')
+      +(cmtRows().length?`<button class="cmtbulk" onclick="cmtOpen()" title="지금 거르기 안에서 오답하기를 아직 끝내지 않은 학생에게 과제 댓글 — 학생 결과 화면 채점 결과 아래에 보입니다">오답 중 ${cmtRows().length}명에게 과제 댓글</button>`:'')
       +((cnt.ing||cnt.none)&&ASG_OK?`<button class="alimbulk" onclick="alimBulk()" title="지금 거르기 안의 오답하기 중·미제출 학생에게 ‘H WORK 과제 미완료 안내’ 알림톡">오답 중·미제출 알림톡</button>`:'')
       +`<a class="qalink" href="${(window.HWT?HWT.url:String)('hwork_result.html')}" target="_blank" title="답장을 기다리는 질문 목록 — 클로슈 초안 보기·[전체 답변 생성하기]·[초안 모두 보내기]">질문 답장 · 답변 생성 ↗</a>`
       +(cnt.wait?`<button class="bulkchk" onclick="bulkCheck()" title="오답하기를 끝낸 제출을 모두 과제 검사 완료로 — 학생에게 하트가 갑니다">검사 대기 ${cnt.wait}건 한 번에 검사 완료 ♥</button>`:'')
@@ -563,6 +585,35 @@
   const INCLASS_TXT='수업 시간에 직접 설명했어요.';
   /* 검사 대기 한꺼번에 (2026-11-20 원장님 "검사대기 리스트에 한번에 검사 버튼 필요") — 결과 화면 [과제 검사 완료]와 같은 값:
    * 확인 안 한 문항을 모두 checked 로 + check_done {at,by,note:''}. 지금 거르기(강사·과제·학교·학년·이름) 안의 검사 대기 줄만. */
+  /* 과제 댓글 한꺼번에 (2026-12-16 원장님 "오답중인 학생에게 DM보내기" → "과제 댓글 달기 방식으로 소통") — 문항 대화(hwork_qa)의 q '0' = 과제 전체.
+   * 지금 거르기 안의 오답하기 중 제출마다 선생님 댓글 한 줄. 학생 결과 화면(result_view.js cmtHtml)에 보이고 학생은 답글을 단다(리포트 116). */
+  let CMT=[];
+  // 오답하기를 아직 끝내지 않은 제출 — '오답하기 중'과, 답장 기다리는 질문이 있어 '답장 필요'로 묶인 줄도 넣는다
+  function cmtRows(){ return (LAST_BASE||[]).filter(r=>r._id && RETRY_COL && !r.done && !r.reviewed && (Number(r.total)||0)-(Number(r.got)||0)>0 && (r.st==='ing'||r.st==='need')); }
+  function cmtOpen(){
+    CMT=cmtRows(); if(!CMT.length) return;
+    document.getElementById('cmtLs').innerHTML=CMT.map((r,i)=>{ const f=r.fix||{}, w=(Number(r.total)||0)-(Number(r.got)||0);
+      return `<label><input type="checkbox" data-ci="${i}" checked><span><b>${escapeHtml(r.name||'')}</b> <small>${escapeHtml([r.school,r.grade].filter(Boolean).join(' '))}</small><br><small>${escapeHtml(String(r.code||'').replace(/^SHUEGUK REAL 내신 기출 /,''))} · 오답하기 ${f.clr||0}/${w}</small></span></label>`; }).join('');
+    document.getElementById('cmtGo').disabled=false; document.getElementById('cmtGo').textContent='댓글 달기';
+    document.getElementById('cmtBg').classList.add('on'); setTimeout(()=>document.getElementById('cmtTx').focus(), 30);
+  }
+  function cmtClose(){ document.getElementById('cmtBg').classList.remove('on'); }
+  async function cmtSend(){
+    const body=document.getElementById('cmtTx').value.trim(); if(!body){ toast('댓글을 적어 주세요'); return; }
+    const pick=[...document.querySelectorAll('#cmtLs input[data-ci]:checked')].map(x=>CMT[Number(x.dataset.ci)]).filter(Boolean);
+    if(!pick.length){ toast('댓글을 달 학생을 골라 주세요'); return; }
+    let name=''; try{ name=window.shuegukTeacherName?((await shuegukTeacherName())||''):''; }catch(e){}
+    if(!name){ toast('허브에 로그인한 선생님 이름을 찾지 못했어요. 다시 로그인해 주세요.'); return; }
+    const b=document.getElementById('cmtGo'); b.disabled=true; b.textContent='다는 중…';
+    try{
+      const t=await sbAuth(), H={ apikey:SB_KEY, Authorization:'Bearer '+t, 'Content-Type':'application/json', Prefer:'return=minimal' };
+      const res=await fetch(SB_URL+'/rest/v1/hwork_qa',{ method:'POST', headers:H, body:JSON.stringify(pick.map(r=>({ sub_id:r._id, q:'0', who:'선생님', name, body }))) });
+      if(!res.ok) throw new Error('sb '+res.status);
+      if(window.shuegukActivity) shuegukActivity('H WORK', '과제 댓글 한꺼번에', pick.length+'명', '', false);
+      document.getElementById('cmtTx').value=''; cmtClose();
+      toast('오답 중 학생 '+pick.length+'명에게 과제 댓글을 달았어요. 학생이 결과 화면을 열면 보여요.');
+    }catch(e){ toast('댓글을 달지 못했어요. 다시 눌러 주세요.'); b.disabled=false; b.textContent='댓글 달기'; }
+  }
   async function bulkCheck(){
     const rows=(LAST_BASE||[]).filter(r=>r.st==='wait'&&r._id); if(!rows.length) return;
     let by=''; try{ by=window.shuegukTeacherName?((await shuegukTeacherName())||''):''; }catch(e){}

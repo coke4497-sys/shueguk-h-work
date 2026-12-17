@@ -184,6 +184,12 @@ function rpc(fn, p) {
   ok(DB.calls.some(c => c.fn === 'hwork_qa_post' && c.p.q === '3' && c.p.text === '왜 틀렸는지 모르겠어요'), '질문 본문');
   ok(DB.calls.some(c => c.fn === 'hwork_flag' && c.p.kind === 'help' && c.p.q === '3'), '도움 요청 본문');
   ok(REP.length === 1, '도움 요청은 수정 요청함으로 안 보냄');
+  // 과제 댓글 (2026-12-16) — 선생님 댓글이 있으면 채점 결과 아래에 보이고 답글 칸이 열린다
+  ok(await p.locator('#rvq0').count() === 0, '선생님 댓글이 없으면 과제 댓글 칸 없음');
+  await p.evaluate(() => { RS.qa = (RS.qa || []).concat([{ id: 77, q: '0', who: '선생님', name: '이수경', body: '오답하기를 마쳐 볼까요?', at: '2026-12-16 18:00', read: false }]); drawReport(); });
+  ok((await p.textContent('#rvq0')).includes('오답하기를 마쳐 볼까요?') && await p.locator('#qaIn0').count() === 1, '학생 화면 — 과제 댓글과 답글 칸');
+  await p.fill('#qaIn0', '네, 오늘 마칠게요'); await p.click('#qaGo0'); await p.waitForTimeout(400);
+  ok(DB.calls.some(c => c.fn === 'hwork_qa_post' && c.p.q === '0' && c.p.text === '네, 오늘 마칠게요') && !DB.calls.some(c => c.fn === 'hwork_flag' && c.p.q === '0'), '답글 = hwork_qa_post q 0 (도움 표시 없음)');
   ok(!(await p.textContent('#rvq3')).includes('선생님 도와주세요') && (await p.textContent('#rvq3')).includes('질문함') && (await p.textContent('#rvq3 .rvthr')).includes('왜 틀렸는지 모르겠어요'), '도와주세요 표시 없음 · 질문함 · 대화가 카드 안에');
   // 이어 하기 — 저장 기록 강제로 넣고 다시 열기
   await p.evaluate(() => localStorage.setItem('hw_retry_v1', JSON.stringify([{ id: 41, key: 'abcdef0123456789abcdef0123456789', code: 'T세트', name: '박보검' }])));
@@ -290,6 +296,12 @@ function rpc(fn, p) {
   await tp.click('#stchips .stchip:has-text("미제출")'); await tp.waitForTimeout(100);
   ok(await tp.locator('#listBody tr.nonr').count() === 2 && await tp.locator('#listBody tr.r').count() === 0, '미제출 알약을 누르면 미제출 줄만');
   await tp.click('#stchips .stchip:has-text("전체")'); await tp.waitForTimeout(100);
+  // 오답 중 학생에게 과제 댓글 (2026-12-16) — q '0' 선생님 글을 고른 제출마다
+  await tp.evaluate(() => { window.shuegukTeacherName = () => Promise.resolve('이수경'); });
+  await tp.click('.cmtbulk'); await tp.waitForSelector('#cmtBg.on');
+  ok((await tp.textContent('#cmtLs')).includes('정해인') && !(await tp.textContent('#cmtLs')).includes('김수현'), '과제 댓글 창 — 오답 중 학생만(미제출은 없음)');
+  const qa0 = QAPOST.length; await tp.fill('#cmtTx', '오답하기를 마쳐 볼까요?'); await tp.click('#cmtGo'); await tp.waitForTimeout(400);
+  const cmtB = QAPOST[qa0]; ok(Array.isArray(cmtB) && cmtB.length >= 1 && cmtB.every(x => x.q === '0' && x.who === '선생님' && x.body === '오답하기를 마쳐 볼까요?'), '과제 댓글 — 고른 제출마다 q 0 선생님 글');
   await tp.click('.alimbulk:has-text("오답 중")'); await tp.waitForSelector('#hwa .go'); await tp.waitForTimeout(150);
   const hwaTxt = await tp.textContent('#hwa');
   ok(hwaTxt.includes('미제출 2명') && hwaTxt.includes('오답하기 중 1명') && hwaTxt.includes('정해인') && hwaTxt.includes('김수현') && !hwaTxt.includes('박보검'), '알림톡 창 — 미제출 2명 · 오답하기 중 1명(정해인) · 끝낸 박보검은 없음');
@@ -337,8 +349,9 @@ function rpc(fn, p) {
   // 수업에서 처리 — 남은 질문마다 짧은 답장
   await tp.evaluate(() => { window.shuegukTeacherName = async () => '이수경'; });
   tp.once('dialog', d => d.accept());
-  await tp.click('#listBody tr:has-text("정해인") .inclass'); await tp.waitForTimeout(400);
-  ok(QAPOST.length === 1 && QAPOST[0][0].sub_id === 42 && QAPOST[0][0].q === '2' && QAPOST[0][0].who === '선생님' && QAPOST[0][0].name === '이수경' && QAPOST[0][0].body.includes('수업 시간에'), '수업에서 처리: 답장 한 줄 POST');
+  const icN = QAPOST.length; await tp.click('#listBody tr:has-text("정해인") .inclass'); await tp.waitForTimeout(400);
+  const icP = QAPOST[icN] || [{}];
+  ok(QAPOST.length === icN + 1 && icP[0].sub_id === 42 && icP[0].q === '2' && icP[0].who === '선생님' && icP[0].name === '이수경' && icP[0].body.includes('수업 시간에'), '수업에서 처리: 답장 한 줄 POST');
   ok(await tp.locator('#listBody tr.needr').count() === 0 && (await tp.textContent('#listBody tr:has-text("정해인")')).includes('모두 답함'), '수업에서 처리 뒤 답장 필요에서 빠짐');
   const pc = PATCHES.find(x => x.id === 'eq.42');
   ok(pc && !pc.body.review['2'] && pc.body.checked['2'].by === '이수경' && !pc.body.review_at, '수업에서 처리: 서술형 2번은 클리어 없이 선생님 확인만 · 남은 오답이 있어 review_at 은 그대로 (2026-11-21)');

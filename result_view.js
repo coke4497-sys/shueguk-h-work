@@ -118,6 +118,8 @@
   .rv2 .qbox .qbd{margin-top:8px}
   .rv2 .qbox .pas{background:#f4f9f7;border-radius:10px;padding:8px 10px;margin-bottom:8px;max-height:40vh;overflow:auto}
   .rv2 .rvthr{display:flex;flex-direction:column;gap:6px}
+  .rv2 .cmt{gap:10px}
+  .rv2 .cmt .cm{font-size:13.5px;color:#5c6a64}
   .rv2 .msg{max-width:88%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
   .rv2 .msg.st{align-self:flex-start;background:#f1f4f1;color:#2b3a33}
   .rv2 .msg.tc{align-self:flex-end;background:#f3eff8;color:#2b3a33}
@@ -312,7 +314,7 @@
       // 학생이 답장을 보고 '이해했어요'를 누른 때 — 그 뒤에 다시 질문이 없으면 대화 끝에 한 줄
       const und=(c.review||{})[q]&&c.review[q].understood_at;
       const undHtml=und && (!last || String(last.at||'').slice(0,16)<=String(und)) ? `<div class="und">✓ ${c.mode==='student'?'답장을 보고':'학생이 답장을 보고'} '이해했어요'를 눌렀습니다 · ${esc(String(und).slice(5,16))}</div>` : '';
-      if(msgs.length) parts.push(`<div class="rvthr">${msgs.map(m=>`<div class="msg ${m.who==='선생님'?'tc':'st'}"><span class="w">${m.who==='선생님'?esc(m.name||'선생님')+' 선생님':(c.mode==='student'?'내 질문':'학생 질문')} · ${esc(String(m.at||'').slice(5,16))}${m.who==='학생'&&m.mine?' · 그때 답 '+esc(m.mine):''}${(c.mode==='student'?m.who==='선생님':m.who==='학생')&&!m.read?'<span class="nw">새</span>':''}</span>${h.msgEdit&&h.msgEdit(m)!=null?h.msgEdit(m):(m.body==='(첨부 파일)'&&(m.files||[]).length?'':bodyHtml(m.body))}${h.files?h.files(m.files||[], m):''}${h.msgTools?h.msgTools(m):''}</div>`).join('')}</div>`);
+      if(msgs.length) parts.push(thrHtml(c, msgs, h));
       if(undHtml) parts.push(undHtml);
       if(d.type==='essay') parts.push(`<div class="ess exm"><div class="lab">예시 답</div><div class="box">${esc(d.ans||'')}</div></div>`);
       if(h.composer) { const x=h.composer(q); if(x) parts.push(x); }
@@ -346,6 +348,14 @@
   function ringFix(el){
     el.querySelectorAll('.cn.ok').forEach(n=>{ const t=(n.textContent||'').trim(); const k='①②③④⑤⑥⑦⑧⑨'.indexOf(t); const d=n.getAttribute('data-d')||(k>=0?String(k+1):t.replace(/[^0-9]/g,'')); if(!d) return; n.innerHTML='<b>'+d+'</b>'; n.classList.add('okn'); n.setAttribute('aria-label','정답 '+d+'번'); });
   }
+  function thrHtml(c, msgs, h){ return `<div class="rvthr">${msgs.map(m=>`<div class="msg ${m.who==='선생님'?'tc':'st'}"><span class="w">${m.who==='선생님'?esc(m.name||'선생님')+' 선생님':(c.mode==='student'?'내 질문':'학생 질문')} · ${esc(String(m.at||'').slice(5,16))}${m.who==='학생'&&m.mine?' · 그때 답 '+esc(m.mine):''}${(c.mode==='student'?m.who==='선생님':m.who==='학생')&&!m.read?'<span class="nw">새</span>':''}</span>${h.msgEdit&&h.msgEdit(m)!=null?h.msgEdit(m):(m.body==='(첨부 파일)'&&(m.files||[]).length?'':bodyHtml(m.body))}${h.files?h.files(m.files||[], m):''}${h.msgTools?h.msgTools(m):''}</div>`).join('')}</div>`; }
+  /* 과제 댓글 (2026-12-16 원장님 "과제 댓글 달기 방식으로 소통") — 문항 대화의 q '0' = 과제 전체. 채점 결과 바로 아래.
+   * hooks.comment()→html(쓰기 칸). 글도 칸도 없으면 그리지 않는다. */
+  function cmtHtml(c){
+    const h=c.hooks||{}, msgs=msgsOf(c,'0'), box=h.comment?h.comment():'';
+    if(!msgs.length && !box) return '';
+    return `<section class="rvcard cmt" id="rvq0"><h2>과제 댓글</h2><div class="cm">${c.mode==='student'?'선생님이 이 과제에 남긴 말이에요. 답글도 달 수 있어요.':'이 과제 전체에 대해 학생에게 말을 남깁니다. 학생 결과 화면 채점 결과 바로 아래에 보여요.'}</div>${msgs.length?thrHtml(c, msgs, h):'<div class="cm">아직 댓글이 없어요.</div>'}${box}</section>`;
+  }
   function draw(el, c){
     css(); el._rv=c;
     c.ui=c.ui||{ filter:'전체', open:new Set() };
@@ -375,6 +385,7 @@
         ${timeHtml(c)}
         ${c.note?`<div class="lock">${c.note}</div>`:''}
       </section>
+      ${cmtHtml(c)}
       ${c.extra||''}
       <section class="rvcard" style="gap:14px"><div class="h2row"><h2><span class="no">2</span>문항별 채점</h2>
         <div class="flt">${['전체','틀린 문항','질문함'].concat(c.mode==='teacher'?['답장 필요']:[]).map(f=>`<button type="button" data-rv-flt="${f}" class="${c.ui.filter===f?'on':''}${f==='답장 필요'?' wt':''}">${f}${f==='답장 필요'?`<b>${qWait.length}</b>`:''}</button>`).join('')}</div></div>
