@@ -1453,11 +1453,16 @@ body.cardmode #qwrap{padding-bottom:90px}
   function btnItem(q){ const it=meta&&meta.items&&meta.items[q]; return it&&it.type==='text'&&((it.btns&&it.btns.length)||it.grid)?it:null; }
   function gridSlots(g){ const out=[]; (g.lines||[]).forEach(L=>L.forEach(e=>{ (e.w||[]).forEach(()=>out.push('P')); if(e.e) out.push('S'); })); return out; }
   function gridStr(g, vals){ let k=0; return (g.lines||[]).map(L=>L.map(e=>{ const ps=(e.w||[]).map(()=>vals[k++]||'_'); return '['+ps.join(' ')+']'+(e.e?(vals[k++]||'_'):''); }).join(' ')).join(' | '); }
+  // 칸 옮겨 가는 순서 — 줄마다 품사(민트) 칸을 왼쪽부터 모두, 그다음 성분(보라) 칸을 왼쪽부터(2026-12-17 원장님 "순서대로 넘어가게")
+  function gridOrder(g){ const sl=gridSlots(g), out=[]; let k=0;
+    (g.lines||[]).forEach(L=>{ const ps=[], ss=[]; L.forEach(e=>{ (e.w||[]).forEach(()=>ps.push(k++)); if(e.e) ss.push(k++); }); out.push(...ps, ...ss); });
+    return out; }
+  function gridFirst(g, vals){ const o=gridOrder(g); const f=o.find(i=>!vals[i]); return f==null?(o[0]||0):f; }
   function gridVals(g, str){ const n=gridSlots(g).length, m=String(str||'').match(/[^\s\[\]|]/g)||[]; return m.length===n? m.map(x=>x==='_'?'':x) : Array(n).fill(''); }
   function gridHole(q){ const it=btnItem(q); return !!(it&&it.grid&&picks[q]!=null&&/_/.test(picks[q])); }
   function btnUI(ns, q, it, v){
     if(!it.grid) return `<div class="lbtns" id="${ns}b${q}">${it.btns.map((b,i)=>`<button type="button" class="${btnHas(it, v, b)?'sel':''}" onclick="btnTap('${ns}',${q},${i},this)">${escapeHtml(b)}</button>`).join('')}</div>`;
-    const g=it.grid, vals=gridVals(g, v); GS[ns+q]={vals, cur:vals.indexOf('')<0?0:vals.indexOf('')};
+    const g=it.grid, vals=gridVals(g, v); GS[ns+q]={vals, cur:gridFirst(g, vals)};
     let k=0;
     const cells=(g.lines||[]).map(L=>'<div class="gl">'+L.map(e=>{
       const ws=(e.w||[]).map(w=>{ const i=k++; return `<div class="wd"><span class="wt">${escapeHtml(w)}</span><button type="button" class="gc${vals[i]?' f':''}" id="${ns}c${q}_${i}" onclick="gridCur('${ns}',${q},${i})">${escapeHtml(vals[i])}</button></div>`; }).join('');
@@ -1469,14 +1474,14 @@ body.cardmode #qwrap{padding-bottom:90px}
     const it=btnItem(q), st=GS[ns+q], el=document.getElementById(ns+'p'+q); if(!it||!st||!el) return;
     const kind=gridSlots(it.grid)[st.cur], L=kind==='S'?(it.grid.S||[]):(it.grid.P||[]);
     document.querySelectorAll('[id^="'+ns+'c'+q+'_"]').forEach(b=>b.classList.toggle('cur', b.id===ns+'c'+q+'_'+st.cur));
-    el.innerHTML=`<div class="gpl">${kind==='S'?'문장 성분 (보라 칸)':'품사 (민트 칸)'} · ${st.cur+1}번째 칸</div><div class="lbtns">${L.map(x=>`<button type="button" class="${st.vals[st.cur]===x[0]?'sel':''}" onclick="gridSet('${ns}',${q},'${x[0]}')">${escapeHtml(x[0])}<small>${escapeHtml(x[1]||'')}</small></button>`).join('')}</div>`;
+    el.innerHTML=`<div class="gpl">${kind==='S'?'문장 성분 (보라 칸)':'품사 (민트 칸)'} · ${gridSlots(it.grid).slice(0, st.cur+1).filter(x=>x===kind).length}번째 칸</div><div class="lbtns">${L.map(x=>`<button type="button" class="${st.vals[st.cur]===x[0]?'sel':''}" onclick="gridSet('${ns}',${q},'${x[0]}')">${escapeHtml(x[0])}<small>${escapeHtml(x[1]||'')}</small></button>`).join('')}</div>`;
   }
   function gridCur(ns, q, i){ const st=GS[ns+q]; if(!st) return; st.cur=i; gridPal(ns, q); }
   function gridSet(ns, q, v){
     const it=btnItem(q), st=GS[ns+q]; if(!it||!st) return;
     st.vals[st.cur] = st.vals[st.cur]===v ? '' : v;   // 같은 버튼을 다시 누르면 지운다
     const c=document.getElementById(ns+'c'+q+'_'+st.cur); if(c){ c.textContent=st.vals[st.cur]; c.classList.toggle('f', !!st.vals[st.cur]); }
-    if(st.vals[st.cur]){ const n=st.vals.length; for(let j=1;j<=n;j++){ const t=(st.cur+j)%n; if(!st.vals[t]){ st.cur=t; break; } } }
+    if(st.vals[st.cur]){ const o=gridOrder(it.grid), n=o.length, at=o.indexOf(st.cur); for(let j=1;j<=n;j++){ const t=o[(at+j)%n]; if(!st.vals[t]){ st.cur=t; break; } } }
     const str=st.vals.some(x=>x)?gridStr(it.grid, st.vals):'';
     if(ns==='p') btnPickMain(q, str); else setDraft(q,'pick',str);
     gridPal(ns, q);
