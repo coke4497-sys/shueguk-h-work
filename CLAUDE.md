@@ -407,3 +407,7 @@
 - 모든 문항이 OX·단답(말 버튼·칸 채우기·모두 고르기 포함)인 과제는 서버가 card·auto 를 붙여 한 문항씩(card 모드) — 말 버튼·OX 는 누르면 바로, 입력·칸 채우기는 [제출](Enter)로 정답·해설, 오답하기 없음. 5지선다·서술형이 섞인 과제는 종전대로.
 - auto 문항(`cardAutoIt`)은 원래 card(빈칸·어휘)와 달리 낱말 버튼 넷(`cardOpts`)·초성 힌트·빈칸 안내(`cardStem`)를 붙이지 않고 문제 그대로, 결과 팝업은 '끝까지 풀었어요!'(`cardAllBlank`가 auto 를 뺌).
 - 검증: `LC_ALL=C.UTF-8 NODE_PATH=$(npm root -g) node tools/hwork-card-auto-e2e.js`(13건) + card-voca(14)·card(27)·ox-card(9).
+
+
+## 학생 화면에 클로슈를 드러내지 않는다 (2026-12-17 원장님 "학생은 답변을 클로슈가 생성하는 것을 모릅니다. 몰라야 해요")
+- 학생이 여는 화면(hwork.html·result_view.js·학생 안내)에는 '클로슈'·'AI'·'초안' 같은 말을 글자로도 소스 주석으로도 쓰지 않는다(같은 날 hwork.html 주석 두 곳을 지웠다). 클로슈 초안 표시·[전체 답변 생성하기]는 선생님 화면(hwork_result.html)에만. 답장은 보낸 선생님 이름으로 간다. 초안 글의 거절 규칙은 리포트 tools/hwork_qa_draft.py put.
