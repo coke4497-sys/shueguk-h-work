@@ -1373,7 +1373,7 @@ body.cardmode #qwrap{padding-bottom:90px}
   function blOf(q){ const it=meta&&meta.items&&meta.items[q]; return it&&Array.isArray(it.bl)&&it.bl.length?it.bl:null; }
   /* 낱말 버튼(2026-12-11 원장님 "1일차 과제 빈칸 채우기는 챕터별로 버튼 누르기 형태로") — 절마다 bl[i].w(그 절 정답 낱말, 가나다)가
    * 있으면 칸은 글자를 치지 않고 눌러서 고르기만 한다: 칸을 누르면 그 칸이 골라지고, 절 아래 낱말을 누르면 채워지고 다음 빈 칸으로.
-   * 같은 낱말을 다시 누르면 지운다. 답 글 꼴(예시 답과 같은 '[절]\n1) 답')은 그대로 — 선생님 검사·클로슈 첨삭 그대로. */
+   * 같은 낱말을 다시 누르면 지운다. 답 글 꼴(예시 답과 같은 '[절]\n1) 답')은 그대로 — 선생님 검사 그대로. */
   const BLC={};
   function blBank(q, si){ const B=blOf(q), z=B&&B[si]; return z&&Array.isArray(z.w)&&z.w.length?z.w:null; }
   function blInp(q, si, i){ const bk=blBank(q, si);
@@ -2168,7 +2168,7 @@ body.cardmode #qwrap{padding-bottom:90px}
       const j=await sbRpc('hwork_qa_post', { p:{ id:RS.id, key:RS.key, q:String(q), text } });
       if(!j.ok){ toast(j.error||'보내지 못했어요'); btn.disabled=false; btn.textContent='선생님께 보내기'; return; }
       RS.qa=j.msgs||RS.qa; if(RS.reask) delete RS.reask[q];
-      (j.push||[]).forEach(id=>{   // 담당 선생님 슈톡 알림(리포트 072) — 못 보내면 클로슈 순찰이 보낸다
+      (j.push||[]).forEach(id=>{   // 담당 선생님 슈톡 알림(리포트 072) — 못 보내면 순찰이 다시 보낸다
         fetch('https://bangdbhqpphqqdwcledg.supabase.co/functions/v1/hwork-ask',{ method:'POST', headers:{ 'Content-Type':'text/plain' }, body:JSON.stringify({ task_id:id }), keepalive:true }).catch(()=>{}); });
       const d=RS.detail[q]||{}, r=rvOf(q);
       if(d.ok===false && d.type!=='essay' && !r.cleared_at && !r.help){   // 오답하기를 '선생님께 넘김'으로
