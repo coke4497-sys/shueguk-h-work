@@ -276,7 +276,7 @@ function rpc(fn, p) {
     if (u.includes('script.google.com') && rt.request().method() === 'POST') { const bd = JSON.parse(rt.request().postData() || '{}'); if (bd.action === 'alimSend') { ALIMPOST.push(bd); return rt.fulfill({ json: { result: 'success', sent: bd.items.map(x => ({ ok: true, student: x.student, who: x.who })) } }); } }
     if (u.includes('/rest/v1/hwork_answer_photos')) return rt.fulfill({ json: (new URL(u).searchParams.get('offset') || '0') !== '0' ? [] : PH });
     if (u.includes('/rest/v1/hwork_qa_drafts') && u.includes('after_id=lt.0')) return rt.fulfill({ json: (new URL(u).searchParams.get('offset') || '0') !== '0' ? [] : PHD });
-    if (/\/rest\/v1\/(hwork_qa|hwork_homeworks|hwork_retests|hwork_src_items|hwork_src_passages|students)/.test(u)) return rt.fulfill({ json: [] });
+    if (/\/rest\/v1\/(hwork_qa|hwork_homeworks|hwork_retests|hwork_src_items|hwork_src_passages|students|tt_classes)/.test(u)) return rt.fulfill({ json: [] });
     if (u.endsWith('.js')) return rt.fulfill({ body: '', contentType: 'text/javascript' });
     return rt.fulfill({ json: { ok: true, list: [] } });
   });

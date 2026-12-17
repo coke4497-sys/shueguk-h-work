@@ -88,7 +88,7 @@
     .upd{width:100%;margin-left:0;}
   }
 </style>
-<script src="hw-teacher.js?v=20261217b"></script><!-- 선생님별 H WORK (?t=) -->
+<script src="hw-teacher.js?v=20261217c"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="https://coke4497-sys.github.io/shueguk-report/teacher-name.js"></script>
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
 <script src="hw-alim.js?v=20261208a"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
@@ -347,7 +347,8 @@ function load(){
       return sbAll('/hwork_submissions?select=' + subCols + '&order=id');
     }),
     sbAll('/students?select=name,school,grade,enrolled,code,phone_student,phone_parent1,phone_parent2&order=name'),
-    sbAll('/hwork_qa?select=id,sub_id,q,who,at&order=id').catch(function(){ return []; })   // 답장 기다리는 질문 — 그것만 남은 학생은 알림톡에서 뺀다
+    sbAll('/hwork_qa?select=id,sub_id,q,who,at&order=id').catch(function(){ return []; }),   // 답장 기다리는 질문 — 그것만 남은 학생은 알림톡에서 뺀다
+    window.HWT && HWT.loadCenters ? HWT.loadCenters(sbAll) : null   // 센터 학생 명단(수업 장소) — 맨 끝 자리, build 전에 (2026-12-17)
   ]).then(function(rs){
     HWA.qaNeed(rs[1], rs[3]);
     build(rs[0], rs[1], rs[2]);
@@ -380,9 +381,9 @@ function build(asg, subs, stus){
     if (i >= 0) { teacher = tr(item.slice(0, i)); code = tr(item.slice(i + 3)); }
     var rows = byItem[item];
     var assigned = roster.filter(function(s){ return rows.some(function(a){ return noticeMatches(a.type, a.target, s); }); });
-    if (window.HWT && HWT.t && HWT.stuOk) assigned = assigned.filter(function(s){ return HWT.stuOk(teacher, s.grade, null, s.school); });   // 도래울센터 학생은 남주혜 선생님만 (2026-12-17)
+    if (window.HWT && HWT.t && HWT.stuOk) assigned = assigned.filter(function(s){ return HWT.stuOk(teacher, s.name, s.school); });   // 도래울센터 학생은 남주혜 선생님만 (2026-12-17)
     if (rows.every(function(a){ return a._grade; })){   // 내 과제가 아니면 내 담당 학년 학생만, 없으면 그 과제를 뺀다 (2026-12-16 원장님)
-      assigned = assigned.filter(function(s){ return HWT.gradeShared(s.grade, null, null, s.school); });
+      assigned = assigned.filter(function(s){ return HWT.gradeShared(s.grade, null, null, s.school, s.name); });
       if (!assigned.length) return null;
     }
     assigned.forEach(function(s){ stuMap[stuKey(s)] = s; });

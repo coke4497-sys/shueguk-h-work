@@ -206,7 +206,7 @@
   @media print{ .tomenu{ display:none; } }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="hw-teacher.js?v=20261217b"></script><!-- 선생님별 H WORK (?t=) -->
+<script src="hw-teacher.js?v=20261217c"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="class-done.js?v=20261121a"></script><!-- 수업에서 처리 · 완료 -->
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
 <script src="hw-alim.js?v=20261208a"></script><!-- 배정 미제출 · 한꺼번에 알림톡 (2026-11-25) -->
@@ -408,6 +408,7 @@
       ALL=list;
       // 배정 · 재원 명단 — 배정된 과제 중 아직 안 낸 학생 (2026-11-25 원장님)
       try{
+        if(window.HWT&&HWT.loadCenters) await HWT.loadCenters(sbAllRows);   // 센터 학생 명단(수업 장소) — 거르기 전에 (2026-12-17)
         const [asg, stus]=await Promise.all([
           sbAllRows('/assignments?tool=eq.'+encodeURIComponent('H WORK')+'&select=seq,date,item,type,target,due&order=seq'),
           sbAllRows('/students?select=name,school,grade,enrolled,code,phone_student,phone_parent1,phone_parent2&order=id') ]);
@@ -453,9 +454,10 @@
   var SET_INIT=false;
   function tOk(r, t){ if(r.teacher===t) return true;
     const g=r.none?(r.stu&&r.stu.grade||r.grade):r.grade, ts=r.none?null:r.submittedAt, sc=r.none?(r.stu&&r.stu.school||r.school):r.school;
-    if(window.HWT && HWT.stuOk && g!==undefined && !HWT.stuOk(r.teacher, g, ts, sc, t)) return false;   // 도래울센터 학생은 남주혜 선생님만 (2026-12-17 원장님)
+    const nm=r.none?(r.stu&&r.stu.name||r.name):r.name;
+    if(window.HWT && HWT.stuOk && !HWT.stuOk(r.teacher, nm, sc, t)) return false;   // 센터 학생(도래울센터)은 그 센터 담당만 (2026-12-17 원장님)
     return !!(window.HWT && HWT.wklyShared && HWT.wklyShared(r.code, t))
-    || !!(window.HWT && HWT.gradeShared && HWT.wklyGrade(r.code) && HWT.gradeShared(g, ts, t, sc)); }
+    || !!(window.HWT && HWT.gradeShared && HWT.wklyGrade(r.code) && HWT.gradeShared(g, ts, t, sc, nm)); }
   function curWeek(){ const y=new Date(Date.now()+9*3600e3).toISOString().slice(0,10); return window.HWA&&HWA.weekOf?HWA.weekOf(y):0; }
   function applyFilter(){
     const t=document.getElementById('fTeacher').value;
@@ -544,8 +546,8 @@
     const list=LAST_NONE.map(r=>({ stu:r.stu, code:r.code, kind:'none' }));
     const ingKey={}; LAST_BASE.forEach(r=>{ ingKey[r.code+'|'+r.name]=1; });   // 화면 거르기 안의 제출만 — 남은 오답이 답장 기다리는 질문뿐이면(state 'reply') 뺀다
     WORKS.forEach(w=>{ if(c&&w.code!==c) return; const own=tOk(w, t);
-      w.assigned.forEach(st=>{ if(!own && !(window.HWT&&HWT.gradeShared&&HWT.wklyGrade(w.code)&&HWT.gradeShared(st.grade, null, t, st.school))) return;
-        if(window.HWT&&HWT.stuOk&&!HWT.stuOk(w.teacher, st.grade, null, st.school, t)) return;   // 센터 학생은 그 센터 담당만   // 학년 담당 선생님은 그 학년 학생만 (2026-12-16)
+      w.assigned.forEach(st=>{ if(!own && !(window.HWT&&HWT.gradeShared&&HWT.wklyGrade(w.code)&&HWT.gradeShared(st.grade, null, t, st.school, st.name))) return;
+        if(window.HWT&&HWT.stuOk&&!HWT.stuOk(w.teacher, st.name, st.school, t)) return;   // 센터 학생은 그 센터 담당만   // 학년 담당 선생님은 그 학년 학생만 (2026-12-16)
         const x=w.done[HWA.stuKey(st)]; if(!x || HWA.state(x)!=='ing') return;
         if(!ingKey[w.code+'|'+x.name]) return;   // 화면 거르기(학교·학년·이름)와 같은 줄만
         list.push({ stu:st, code:w.code, kind:'ing' }); }); });
