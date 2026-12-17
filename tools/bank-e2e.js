@@ -266,7 +266,7 @@ function rpc(fn, p) {
   ok(DB.subPatch && DB.subPatch[0].checked['2'] && DB.subPatch[0].checked['2'].by === '이현지', '문항 [확인했어요] — checked[2] 이현지');
   // 과제 미완료 알림톡 — 오답하기 안 한 문항이 있을 때
   ok(await t.locator('#todoBtn').count() === 0, '남은 오답하기가 없으면(클리어·도움 요청) 미완료 알림톡 버튼 없음');
-  ok((await t.textContent('#rvq2 .qh2')).includes('♥ 선생님 확인'), '카드 머리에 ♥ 선생님 확인');
+  ok((await t.textContent('#rvq2 .qh2')).includes('♥ 이현지 확인'), '선생님 카드 머리에 ♥ 확인한 선생님 이름 (2026-12-17)');
   await t.fill('#chkNote', '오답 이유를 잘 적었어요'); await t.click('.chc button'); await t.waitForSelector('.chc .done');
   const last = DB.subPatch[DB.subPatch.length - 1];
   ok(last.check_done && last.check_done.note === '오답 이유를 잘 적었어요' && last.check_done.by === '이현지' && Object.keys(last.checked).length === 3, '과제 검사 완료 — 한마디·모든 문항 확인');
