@@ -42,7 +42,9 @@ function rpc(fn, p) {
   await p.click('#pc2_0'); ok((await p.textContent('#pp2')).includes('품사') && await p.locator('#pp2 button').count() === 5, '품사 칸을 누르면 품사 버튼');
   await p.click('#pp2 button:has(small:text-is("명사"))');
   ok((await p.textContent('#pc2_0')) === '명' && (await p.textContent('#pp2')).includes('2번째'), '고르면 칸에 채우고 다음 칸으로');
-  for (const v of ['조', '주', '동']) await p.click(`#pp2 button:has(small:text-is("${({조:'조사',주:'주어',동:'동사'})[v]}"))`);
+  await p.click('#pp2 button:has(small:text-is("조사"))');
+  ok(await p.evaluate(() => GS.p2.cur) === 3, '품사 줄을 먼저 — 「가」 다음은 「웃는다」 품사 칸(성분 칸 아님)');
+  for (const v of ['동', '주']) await p.click(`#pp2 button:has(small:text-is("${({조:'조사',주:'주어',동:'동사'})[v]}"))`);
   ok((await p.textContent('#ph2')).includes('남은 칸 1'), '남은 칸 안내');
   await p.click('#pc2_2'); await p.click('#pp2 button:has(small:text-is("목적어"))');   // 성분 일부러 틀리게 바꿈
   await p.click('#pc2_4'); await p.click('#pp2 button:has(small:text-is("서술어"))');
