@@ -108,7 +108,7 @@
   /* 잠금 */
   @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
 </style>
-<script src="hw-teacher.js?v=20261216f"></script><!-- 선생님별 H WORK (?t=) -->
+<script src="hw-teacher.js?v=20261217a"></script><!-- 선생님별 H WORK (?t=) -->
 </head>
 <body>
 
@@ -397,7 +397,7 @@
     /* wkly shueguk 주간지는 그 학년 선생님도 고르고 미리 볼 수 있다 — 과제 주인(OWNER)은 출제한 선생님 그대로 (2026-12-05) */
     OWNER = {};
     CODES = t ? uniq(HW.filter(function(h){
-      var ok = h.teacher===t || !!(window.HWT && HWT.wklyShared && HWT.wklyShared(h.code, t));
+      var ok = h.teacher===t || !!(window.HWT && (HWT.wklyView || HWT.wklyShared)(h.code, t));
       if (ok && (h.teacher===t || !OWNER[h.code])) OWNER[h.code] = h.teacher;
       return ok; }).map(function(h){ return h.code; })) : [];
     drawCodes();
@@ -707,7 +707,7 @@
       HW_MANAGE = { list:list, aMap:aMap, sMap:sMap };
       if(!list.length){ body.innerHTML = '<div style="text-align:center;color:#8B928C;font-size:13.5px;padding:14px;">출제된 과제가 없어요.</div>'; return; }
       var byT = {};
-      list.forEach(function(h,i){ if (window.HWT && !HWT.mine(h.teacher, h.code)) return; (byT[h.teacher] = byT[h.teacher] || []).push(i); });
+      list.forEach(function(h,i){ if (window.HWT && !HWT.mine(h.teacher, h.code) && !(HWT.wklyView && HWT.wklyView(h.code))) return; (byT[h.teacher] = byT[h.teacher] || []).push(i); });
       var html = '';
       Object.keys(byT).sort(function(a,b){ return a.localeCompare(b,'ko'); }).forEach(function(t){
         html += '<div class="grp-title">'+esc(t)+'</div>';
