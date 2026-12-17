@@ -422,3 +422,9 @@
 ## 누가 처리했는지 보이기 (2026-12-17 원장님 "질문 답변, 검사완료를 어느 선생님이 했는지 구분하고 기록하고 싶어요")
 - 기록은 원래 있었다 — 답장 `hwork_qa.name`, [잘 고쳤습니다] `checked[q].by`, 과제 검사 완료 `check_done.by`(모두 허브 로그인 이름, 서술형 검사 기록은 `marks[q].by`). DB 단위로는 리포트 090 audit_log 도 남긴다.
 - 채점·질문 확인(hwork_teacher.html): 상태 칸 아래 '답장 ○○ · 확인 ○○'(`handOf`·`handHtml`), 검사 완료 알약 '♥ 검사 완료 · ○○', 거르기 `#fBy` [처리한 선생님](이 기기 localStorage `hw_t_by` — 답장·확인·검사 완료 중 하나라도 그 선생님이면, 미제출 줄은 빠짐). 결과 화면 선생님 모드 카드의 '♥ ○○ 확인'(result_view.js — 학생 화면은 종전 '♥ 선생님 확인').
+
+## 배정할 때 알림톡 (2026-12-17 원장님 "h work 배정 알림톡은 어디서 보내는 것이죠?" → "배정할 때 알림톡을 보낼 수 있게 만들어줘")
+- 그전엔 배정하기가 알림톡을 보내지 않았다(배정 안내는 허브 알림톡 보내기의 'H WORK 과제 안내'로 따로).
+- hwork_assign.html [이 학생들에게 배정] 위 체크 `#alimAfter`('배정한 뒤 학생에게 H WORK 과제 안내 알림톡 보내기', 기본 켜짐, 이 기기 localStorage `hw_asg_alim`). 배정이 하나라도 성공하면 `alimAfterAssign` — 수파베이스 students(재원, `HWA.LEFT_RE` 제외)를 배정 대상 규칙(`HWA.noticeMatches` = 학생 페이지 noticeMatches)으로 골라 방금 배정한 과제마다 `HWA.open(list, title, 'assign')`. **바로 보내지 않고** 확인 창에서 [알림톡 보내기]를 눌러야 간다.
+- hw-alim.js `MODES.assign` — 템플릿 'H WORK 과제 안내'(notice_hwork, 승인됨, 변수 학생명·제목·접근코드 — `M.var` '제목'), 받는 분 기본 학생, 과제가 여럿이면 '첫 과제 외 n개', 중복 열쇠 'HA:학교|오늘|제목'(같은 배정을 두 번 눌러도 한 통, 같은 날 다른 과제는 따로).
+- 검증: `NODE_PATH=$(npm root -g) LC_ALL=C.UTF-8 node tools/assign-alim-e2e.js [캡처 폴더]`(12건).
