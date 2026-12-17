@@ -64,6 +64,7 @@ function fake(rt, u, method, body) {
   if (rest.startsWith('/hwork_submissions') && method === 'GET' && rest.includes('teacher=eq')) return rt.fulfill({ json: DB.sub ? [DB.sub] : [] });
   if (rest.startsWith('/hwork_submissions') && method === 'DELETE') { DB.subDel = (DB.subDel || []).concat([rest]); return rt.fulfill({ json: [DB.sub] }); }
   if (rest.startsWith('/hwork_submissions') && method === 'PATCH') { const b = JSON.parse(body); DB.subPatch = (DB.subPatch || []).concat([b]); Object.assign(DB.sub, b); return rt.fulfill({ status: 204, body: '' }); }
+  if (rest.startsWith('/hwork_submissions?select=id,checked&id=in.(')) { const ids = rest.match(/id=in\.\(([^)]*)\)/)[1].split(','); const o = {}; DB.qa.forEach(m => { if (m.s && ids.includes(String(m.sub_id))) o[m.sub_id] = { id: m.sub_id, checked: m.s.checked || null }; }); return rt.fulfill({ json: Object.values(o) }); }   // 질문 목록 checked 따로(2026-12-17)
   if (rest.startsWith('/hwork_submissions') && /id=in\.\(/.test(rest)) { const ids = (rest.match(/id=in\.\(([^)]*)\)/) || [])[1].split(','); return rt.fulfill({ json: DB.sub && ids.includes(String(DB.sub.id)) ? [DB.sub] : [] }); }
   if (rest.startsWith('/hwork_submissions')) { const m = rest.match(/id=eq\.(\d+)/); return rt.fulfill({ json: m && DB.sub && DB.sub.id == m[1] ? [DB.sub] : [] }); }
   if (rest.startsWith('/hwork_retests')) return rt.fulfill({ json: [] });
@@ -78,6 +79,7 @@ function fake(rt, u, method, body) {
     return rt.fulfill({ json: m ? L.filter(d => d.sub_id == m[1]) : L });
   }
   if (rest.startsWith('/hwork_qa')) {
+    if (method === 'GET' && rest.startsWith('/hwork_qa?select=id,body&id=in.(')) { const ids = rest.match(/id=in\.\(([^)]*)\)/)[1].split(','); return rt.fulfill({ json: DB.qa.filter(x => ids.includes(String(x.id))).map(x => ({ id: x.id, body: x.body })) }); }   // 질문 목록 글 따로(2026-12-17)
     if (method === 'GET') { const m = rest.match(/sub_id=eq\.(\d+)/); return rt.fulfill({ json: m ? DB.qa.filter(x => x.sub_id == m[1]) : DB.qa.slice().sort((a, b) => b.id - a.id) }); }
     if (method === 'POST') { const r = JSON.parse(body); const row = Object.assign({ id: 900 + DB.qa.length, at: new Date().toISOString(), read_at: null, mine: '', s: (DB.qa[0]||{}).s }, r); DB.qa.push(row); DB.calls.push({ fn: 'qa-post', r }); return rt.fulfill({ status: 201, json: [row] }); }
     if (method === 'PATCH') { DB.patches.push(rest); return rt.fulfill({ status: 204, body: '' }); }

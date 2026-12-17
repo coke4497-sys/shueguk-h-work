@@ -351,6 +351,17 @@
     document.getElementById('listTbl').style.display='none';
     document.getElementById('empty').style.display='none';
     hideDiag();
+    // 서로 상관없는 조회는 처음에 한꺼번에 시작한다 — 차례로 기다리면 열 번 왕복 (2026-12-17 원장님 "H work 가 느려졌어요")
+    const pre=fn=>{ const pr=fn(); pr.catch(()=>{}); return pr; };
+    const P={
+      qa: pre(()=>sbAllRows('/hwork_qa?select=id,sub_id,q,who,name,at,read_at&order=id')),
+      clr: pre(()=>sbAllRows('/hwork_qa_drafts?select=sub_id,q,after_id&note=eq.'+encodeURIComponent('목록에서 치움'))),
+      ph: pre(()=>sbAllRows('/hwork_answer_photos?select=sub_id,q')),
+      dr: pre(()=>sbAllRows('/hwork_qa_drafts?select=sub_id,q,after_id,mark&after_id=lt.0&used_at=is.null&dismissed_at=is.null')),
+      cen: pre(async()=>{ if(window.HWT&&HWT.loadCenters) await HWT.loadCenters(sbAllRows); }),
+      asg: pre(()=>sbAllRows('/assignments?tool=eq.'+encodeURIComponent('H WORK')+'&select=seq,date,item,type,target,due&order=seq')),
+      stus: pre(()=>sbAllRows('/students?select=name,school,grade,enrolled,code,phone_student,phone_parent1,phone_parent2&order=id'))
+    };
     try{
       let list = null;
       try{
@@ -376,7 +387,7 @@
       }
       // 질문 대화 — 문항마다 마지막 글이 학생이면 '답장 필요' (2026-11-17)
       try{
-        const qa=await sbAllRows('/hwork_qa?select=id,sub_id,q,who,name,at,read_at&order=id');
+        const qa=await P.qa;
         const by={}, ck={};
         list.forEach(r=>{ if(r._id) ck[r._id]=r.checked||{}; });
         const kst=iso=>{ const d=new Date(new Date(iso).getTime()+9*3600e3); if(isNaN(d)) return ''; const p=n=>String(n).padStart(2,'0'); return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()); };
@@ -387,7 +398,7 @@
         const urby={};   // 안 읽은 답장을 쓴 선생님 — 그 선생님도 답장 알림톡을 보낸다(2026-12-10 원장님 "질문에 답한 선생님이 보낼 수 있어야")
         qa.forEach(m=>{ if(m.who==='선생님' && !m.read_at){ unread[m.sub_id]=(unread[m.sub_id]||0)+1; if(m.name) (urby[m.sub_id]||(urby[m.sub_id]=[])).push(m.name); if(m.id>(urid[m.sub_id]||0)) urid[m.sub_id]=m.id; const a=kst(m.at); if(a>(urat[m.sub_id]||'')) urat[m.sub_id]=a; } });
         // 질문 목록에서 [목록 전체 치우기]로 치운 질문은 '답장 필요'에서 뺀다 (2026-12-04, hwork_result.html wlClearAll)
-        const clr=new Set(); try{ (await sbAllRows('/hwork_qa_drafts?select=sub_id,q,after_id&note=eq.'+encodeURIComponent('목록에서 치움'))).forEach(x=>clr.add(x.sub_id+'|'+x.q+'|'+x.after_id)); }catch(e){}
+        const clr=new Set(); try{ (await P.clr).forEach(x=>clr.add(x.sub_id+'|'+x.q+'|'+x.after_id)); }catch(e){}
         qa.forEach(m=>{ const k=m.sub_id+'|'+m.q; by[k]=m.who; if(m.who==='학생' && clr.has(k+'|'+m.id)){ by[k]='선생님'; return; }
           // [잘 고쳤습니다]를 마지막 학생 글 뒤에 눌렀으면 처리로 친다 (2026-11-19 원장님) — result_view.js qaFlag 와 같은 규칙
           if(m.who==='학생'){ const c=(ck[m.sub_id]||{})[m.q]; if(c && String(c.at||'')>=kst(m.at)) by[k]='선생님'; } });
@@ -398,8 +409,7 @@
       // 서술형 채점 대기 (2026-12-12 원장님 "박보검 친구의 백지테스트가 채점되지 않아요") — 사진 답안·클로슈 첨삭 초안이 있는데
       // 검사 기록(marks)이 아직 없는 문항. 그전엔 채점할 문항(total)이 0이라 '검사 대기'로만 보였다.
       try{
-        const [ph, dr]=await Promise.all([ sbAllRows('/hwork_answer_photos?select=sub_id,q'),
-          sbAllRows('/hwork_qa_drafts?select=sub_id,q,after_id,mark&after_id=lt.0&used_at=is.null&dismissed_at=is.null') ]);
+        const [ph, dr]=await Promise.all([ P.ph, P.dr ]);
         const want={}, drq={};
         ph.forEach(x=>{ (want[x.sub_id]||(want[x.sub_id]={}))[x.q]=1; });
         dr.forEach(x=>{ (want[x.sub_id]||(want[x.sub_id]={}))[x.q]=1; (drq[x.sub_id]||(drq[x.sub_id]={}))[x.q]=x.mark||'초안'; });
@@ -412,10 +422,8 @@
       ALL=list;
       // 배정 · 재원 명단 — 배정된 과제 중 아직 안 낸 학생 (2026-11-25 원장님)
       try{
-        if(window.HWT&&HWT.loadCenters) await HWT.loadCenters(sbAllRows);   // 센터 학생 명단(수업 장소) — 거르기 전에 (2026-12-17)
-        const [asg, stus]=await Promise.all([
-          sbAllRows('/assignments?tool=eq.'+encodeURIComponent('H WORK')+'&select=seq,date,item,type,target,due&order=seq'),
-          sbAllRows('/students?select=name,school,grade,enrolled,code,phone_student,phone_parent1,phone_parent2&order=id') ]);
+        await P.cen;   // 센터 학생 명단(수업 장소) — 거르기 전에 (2026-12-17)
+        const [asg, stus]=await Promise.all([ P.asg, P.stus ]);
         const subs=ALL.map(r=>({ _id:r._id, name:r.name, school:r.school, grade:r.grade, code:r.code, teacher:r.teacher, got:r.got, total:r.total, review_at:r.reviewed?'1':null, qaNeed:r.qaNeed||0, handled:(r.fix&&r.fix.handled)||0 }));
         WORKS=HWA.build(asg, subs, stus);
         // 주차 = 그 과제를 처음 배정한 날 (2026-11-26 원장님 — 4주차 11/24~)

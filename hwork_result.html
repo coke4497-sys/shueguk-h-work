@@ -964,10 +964,25 @@ async function boot(){
 /* 주소 없이 열면 — 답장을 기다리는 질문(마지막 글이 학생) 목록 */
 /* [잘 고쳤습니다]로 확인한 질문은 답장 기다림에서 뺀다 (2026-12-17 원장님 "질문 목록 고치기" — 결과 화면 qaFlag·채점 목록과 같은 규칙:
  * 마지막 학생 글 뒤에 그 문항을 확인했으면 처리된 것, 확인 뒤 학생이 또 물으면 다시 기다림) */
+/* 질문 목록용 대화 — 제출의 checked(확인 기록)는 대화 줄마다 붙이면 1MB 넘게 커져(2026-12-17 원장님 "H work 가 느려졌어요")
+ * 마지막 글이 학생인 제출만 따로 받아 붙인다. wlChecked 는 그 경우에만 checked 를 본다. */
+async function wlQaRows(){
+  // 글(body)도 모든 대화에 붙이면 무거워 — 목록에 보이는 '마지막 학생 글'만 따로 받는다
+  const rows=await sb('/hwork_qa?select=id,sub_id,q,who,name,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts)&order=id.desc&limit=2000')||[];
+  const last={}; rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(!(k in last)) last[k]=r; });
+  const wait=Object.values(last).filter(m=>m.who==='학생'&&m.s);
+  const ids=[...new Set(wait.map(m=>m.sub_id))], mids=wait.map(m=>m.id), ck={}, bd={};
+  const jobs=[];
+  for(let i=0;i<ids.length;i+=150) jobs.push(sb('/hwork_submissions?select=id,checked&id=in.('+ids.slice(i,i+150).join(',')+')').then(xs=>(xs||[]).forEach(x=>{ ck[x.id]=x.checked||null; })));
+  for(let i=0;i<mids.length;i+=150) jobs.push(sb('/hwork_qa?select=id,body&id=in.('+mids.slice(i,i+150).join(',')+')').then(xs=>(xs||[]).forEach(x=>{ bd[x.id]=x.body; })));
+  await Promise.all(jobs);
+  rows.forEach(r=>{ if(r.s) r.s.checked=ck[r.sub_id]||null; r.body=bd[r.id]||''; });
+  return rows;
+}
 function wlChecked(m){ const ck=m&&m.s&&(m.s.checked||{})[String(m.q)]; return !!(ck&&String(ck.at||'')>=kst(m.at)); }
 async function waitList(re){
   if(re){   // 다시 읽기 — 다른 탭(문제·채점 화면)에서 답장을 보냈으면 목록에서 빼기 (2026-12-04 원장님 "보냈는데 리스트가 지워지지 않아요")
-    let rows=[]; try{ rows=await sb('/hwork_qa?select=id,sub_id,q,who,name,body,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts,checked)&order=id.desc&limit=2000'); }catch(e){ return; }
+    let rows=[]; try{ rows=await wlQaRows(); }catch(e){ return; }
     const last={}; rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(!(k in last)) last[k]=r; });
     const clr=await wlCleared();
     let moved=0;   // 같은 문항에 학생이 또 물었으면 줄을 그 최신 글로 바꾼다 — 목록 치우기·초안이 지금 마지막 질문 번호를 쓰게(Codex 검토)
@@ -980,7 +995,7 @@ async function waitList(re){
     return;
   }
   let rows=[];
-  try{ rows=await sb('/hwork_qa?select=id,sub_id,q,who,name,body,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts,checked)&order=id.desc&limit=2000'); }catch(e){}
+  try{ rows=await wlQaRows(); }catch(e){}
   const seen=new Set(), wait=[];
   const clr=await wlCleared();
   rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(seen.has(k)) return; seen.add(k); if(r.who==='학생'&&!wlChecked(r)&&r.s&&(!window.HWT||HWT.mine(r.s.teacher, r.s.code, r.s.grade, r.s.ts, r.s.school, r.s.name))&&!clr.has(k+'|'+r.id)) wait.push(r); });
@@ -1025,7 +1040,7 @@ function wlRplBtn(){
   b.textContent='답장 알림톡 '+WL.rpl.length+'건'; b.disabled=!WL.rpl.length;
 }
 async function wlRplRefresh(){   // 목록에서 답장을 보낸 뒤 — 대상이 바뀌므로 대화를 다시 읽어 센다
-  try{ WL.qa=await sb('/hwork_qa?select=id,sub_id,q,who,name,body,at,read_at,s:hwork_submissions(name,school,grade,code,teacher,ts,checked)&order=id.desc&limit=2000')||WL.qa; }catch(e){}
+  try{ WL.qa=await wlQaRows()||WL.qa; }catch(e){}
   wlReplyLoad();
 }
 function wlRplOpen(){
