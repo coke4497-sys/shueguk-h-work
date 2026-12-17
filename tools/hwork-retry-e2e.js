@@ -282,6 +282,10 @@ function rpc(fn, p) {
   });
   await tp.goto('http://localhost:' + PORT + '/hwork_teacher.html?t=' + encodeURIComponent('이수경')); await tp.waitForTimeout(700);
   ok((await tp.getAttribute('a.tomenu', 'href') || '').includes('shueguk-hub/hwork.html?t=' + encodeURIComponent('이수경')), '상위 메뉴(그 선생님의 H WORK 메뉴)로 가는 링크');
+  await tp.setViewportSize({ width: 390, height: 800 });
+  await tp.evaluate(() => { const o = document.createElement('option'); o.textContent = 'wkly shueguk 고1 1호 · DAY01 · 01 문학 복습 빈칸 채우기 · 아주 긴 과제 이름이 들어가도 화면이 넓어지지 않아야 합니다'; document.getElementById('fCode').appendChild(o); });
+  ok(await tp.evaluate(() => document.documentElement.scrollWidth <= 391), '휴대폰 채점·질문 확인 — 긴 과제 이름에도 가로 넘침 없음 (' + await tp.evaluate(() => document.documentElement.scrollWidth) + ')');
+  await tp.setViewportSize({ width: 1280, height: 800 });
   ok((await tp.inputValue('#fTeacher')) === '이수경', '주소 ?t= 로 열면 그 강사가 골라진 목록 (결과 화면 돌아가기)');
   ok(await tp.locator('#listBody tr.chkd:has-text("박보검")').count() === 1 && await tp.locator('#listBody tr.chkd:has-text("정해인")').count() === 0 && (await tp.textContent('#listBody tr:has-text("박보검")')).includes('♥ 검사 완료'), '과제 검사 완료한 줄만 색 · ♥ 검사 완료');
   ok(await tp.isDisabled('#fTeacher') && (await tp.textContent('.hwt-badge')).includes('이수경 선생님의 H WORK'), '선생님 카드로 열면 강사 칸 고정 (2026-11-21)');
