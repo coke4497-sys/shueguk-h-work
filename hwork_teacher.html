@@ -207,6 +207,8 @@
   .tomenu{ display:inline-flex; gap:6px; margin:14px 16px 10px; color:#4F5C56; text-decoration:none; font-size:14px; background:#fff; border-radius:999px; padding:6px 14px; box-shadow:var(--shadow); }
   .tomenu:hover{ background:#EDE4F4; color:#5A4A6A; }
   @media print{ .tomenu{ display:none; } }
+  tr.nmore td{ text-align:center; padding:12px; color:#5C6A64; font-size:13px; background:#FBF7F8; }
+  tr.nmore button{ margin-left:6px; border:0; border-radius:999px; padding:6px 14px; background:#EDE4F4; color:#5A4A6A; font:inherit; font-weight:700; cursor:pointer; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="hw-teacher.js?v=20261217c"></script><!-- 선생님별 H WORK (?t=) -->
@@ -231,7 +233,7 @@
     <select id="fSchool" onchange="applyFilter()"><option value="">전체 학교</option></select>
     <select id="fGrade" onchange="applyFilter()"><option value="">전체 학년</option></select>
     <select id="fWeek" onchange="applyFilter()"><option value="">전체 주차</option></select>
-    <select id="fSet" onchange="try{localStorage.setItem('hw_t_set',this.value)}catch(e){};applyFilter()" title="과제 묶음으로 거르기 — 주간지 고3 1호처럼"><option value="wkly">주간지 과제만 (이전 과제 숨김)</option></select>
+    <select id="fSet" onchange="try{localStorage.setItem('hw_t_set',this.value)}catch(e){};setChanged()" title="과제 묶음으로 거르기 — 주간지 고3 1호처럼"><option value="wkly">주간지 과제만 (이전 과제 숨김)</option></select>
     <select id="fBy" onchange="try{localStorage.setItem('hw_t_by',this.value)}catch(e){};applyFilter()" title="질문에 답장했거나 [잘 고쳤습니다]·과제 검사 완료를 누른 선생님으로 거르기 (2026-12-17)"><option value="">처리한 선생님 전체</option></select>
     <input type="text" id="q" placeholder="이름 검색" oninput="applyFilter()">
     <button onclick="reload()">새로고침</button>
@@ -369,13 +371,29 @@
       try{
         const BASE = 'id,ts,teacher,code,school,grade,name,got,total,questions';
         let rows;   // 다시 풀기 열(064)이 없는 DB면 옛 열만 다시 읽는다
+        const HEAVY = 'retry_at,review,review_at,away_n,away_sec,check_done,checked,timelog';
+        // 무거운 칸(오답하기 기록·확인 표시·풀이 시간)은 지금 보는 묶음만 받는다 (2026-12-18 원장님 "h work 페이지가 느려지는 원인") —
+        // 처음 화면은 주간지 과제만 보여 주는데 지난 과제 800여 건의 기록까지 1.6MB를 받고 있었다. 다른 묶음을 고르면 그때 다시 읽는다.
+        HEAVY_ALL = !wantWklyOnly();
+        rows = null;
+        if(!HEAVY_ALL){
+          try{
+            const [lite, heavy] = await Promise.all([
+              sbAllRows('/hwork_submissions?select=' + BASE + ',review_at&order=id.desc'),
+              sbAllRows('/hwork_submissions?select=id,' + HEAVY + '&code=ilike.' + encodeURIComponent('*wkly shueguk*') + '&order=id.desc') ]);
+            const hv={}; heavy.forEach(x=>{ hv[x.id]=x; });
+            rows = lite.map(r=>Object.assign(r, hv[r.id]||{})); RETRY_COL = true; AWAY_COL = true;
+          }catch(eL){ rows = null; HEAVY_ALL = true; }   // 열이 없는 옛 DB — 아래에서 통째로
+        }
+        if(!rows){
         // 화면 이탈 열(066)·다시 풀기 열(064)이 없는 DB면 있는 열만 다시 읽는다
-        try{ rows = await sbAllRows('/hwork_submissions?select=' + BASE + ',retry_at,review,review_at,away_n,away_sec,check_done,checked,timelog&order=id.desc'); RETRY_COL = true; AWAY_COL = true; }   // check_done = 과제 검사 완료(리포트 074)
+        try{ rows = await sbAllRows('/hwork_submissions?select=' + BASE + ',' + HEAVY + '&order=id.desc'); RETRY_COL = true; AWAY_COL = true; }   // check_done = 과제 검사 완료(리포트 074)
         catch(eT){ try{ rows = await sbAllRows('/hwork_submissions?select=' + BASE + ',retry_at,review,review_at,away_n,away_sec,check_done,checked&order=id.desc'); RETRY_COL = true; AWAY_COL = true; }   // timelog 열 없음(리포트 078 전)
         catch(eC){ try{ rows = await sbAllRows('/hwork_submissions?select=' + BASE + ',retry_at,review,review_at,away_n,away_sec&order=id.desc'); RETRY_COL = true; AWAY_COL = true; }
         catch(e0){ AWAY_COL = false;
           try{ rows = await sbAllRows('/hwork_submissions?select=' + BASE + ',retry_at,review,review_at&order=id.desc'); RETRY_COL = true; }
           catch(e){ rows = await sbAllRows('/hwork_submissions?select=' + BASE + '&order=id.desc'); RETRY_COL = false; } } } }
+        }
         list = rows.map(r => ({ _id: r.id, submittedAt: r.ts, teacher: r.teacher, code: r.code,
           school: r.school, grade: r.grade, name: r.name, got: String(r.got), total: String(r.total),
           qCount: Object.keys(r.questions || {}).length,
@@ -468,7 +486,14 @@
 
   /* 그 선생님 과제인가 — wkly shueguk 주간지는 그 학년 선생님도 함께 본다 (2026-12-05 원장님, 학년 담당은 hw-teacher.js WKLY_GRADE) */
   /* 학생 학년 담당 선생님도 그 학생 H WORK 를 본다 (2026-12-16 원장님) — 제출 줄은 제출 시각으로 학년을 2027 기준으로 맞추고, 미제출 줄은 명단 학년 */
-  var SET_INIT=false;
+  var SET_INIT=false, HEAVY_ALL=false;
+  /* 지금 고른(또는 처음 열 때 고를) 묶음이 주간지 안인가 — 그러면 무거운 칸은 주간지 제출만 받는다 */
+  function wantWklyOnly(){
+    let v = SET_INIT ? document.getElementById('fSet').value : null;
+    if(v===null){ try{ v=localStorage.getItem('hw_t_set'); }catch(e){} if(v===null) v='wkly'; }
+    return v!=='' && v!=='etc';
+  }
+  function setChanged(){ if(!HEAVY_ALL && !wantWklyOnly()) reload(); else applyFilter(); }
   function tOk(r, t){ if(r.teacher===t) return true;
     const g=r.none?(r.stu&&r.stu.grade||r.grade):r.grade, ts=r.none?null:r.submittedAt, sc=r.none?(r.stu&&r.stu.school||r.school):r.school;
     const nm=r.none?(r.stu&&r.stu.name||r.name):r.name;
@@ -523,7 +548,11 @@
     const ORD={ need:0, mark:1, ing:2, wait:3, done:4, sub:5, none:6 };
     const recent=(a,b)=>(subMs(b)-subMs(a)) || (Number(b._id||0)-Number(a._id||0));
     const subRows=base.filter(r=>ST_F==='all'||r.st===ST_F).sort(SORT==='recent' ? recent : (a,b)=>(ORD[a.st]-ORD[b.st]) || recent(a,b));
-    const rows=subRows.concat(ST_F==='all'||ST_F==='none' ? nones.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code),'ko')||String(a.name).localeCompare(String(b.name),'ko')) : []);
+    // 미제출 줄은 한 번에 다 그리지 않는다 (2026-12-18 원장님 "h work 페이지가 느려지는 원인") — 주간지 배정이 늘어 미제출 줄이 5천 줄이 되자
+    // 표를 그리는 데만 몇 초가 걸렸다. 전체 보기에서는 앞 NONE_ALL 줄 + [미제출만 보기], 미제출 보기에서는 NONE_LIM 줄씩 [더 보기].
+    const nonesAll=(ST_F==='all'||ST_F==='none') ? nones.slice().sort((a,b)=>String(a.code).localeCompare(String(b.code),'ko')||String(a.name).localeCompare(String(b.name),'ko')) : [];
+    const nCap=ST_F==='all' ? NONE_ALL : NONE_LIM, nShow=nonesAll.slice(0, nCap), nRest=nonesAll.length-nShow.length;
+    const rows=subRows.concat(nShow);
     CUR=rows;
 
     // 요약
@@ -550,7 +579,10 @@
       <td class="nm">${escapeHtml(r.name||'')}</td>
       <td class="sc">${escapeHtml(r.got)} / ${escapeHtml(r.total)}${retryTag(r)}</td>
       <td>${escapeHtml(r.school||'')}</td><td>${escapeHtml(r.grade||'')}</td>
-      <td class="date" title="${escapeHtml(shortDate(r.submittedAt))}">${escapeHtml(listDate(r.submittedAt))}</td></tr>`; }).join('');
+      <td class="date" title="${escapeHtml(shortDate(r.submittedAt))}">${escapeHtml(listDate(r.submittedAt))}</td></tr>`; }).join('')
+      +(nRest>0 ? `<tr class="nmore"><td colspan="7">미제출 ${nRest}건이 더 있습니다. ${ST_F==='all'
+          ? `<button onclick="setStF('none')">미제출만 보기</button>`
+          : `<button onclick="NONE_LIM+=${NONE_STEP};applyFilter()">${Math.min(nRest, NONE_STEP)}건 더 보기</button> <button onclick="NONE_LIM=1e9;applyFilter()">모두 보기</button>`}</td></tr>` : '');
     if(c && rows.length) document.getElementById('qbtn').style.display='block';
   }
 
@@ -581,7 +613,8 @@
     const list=replyRows().map(r=>({ stu:STU_OF[r._id], code:r.code, kind:'reply', sub:r._id, rid:r.qaRid||0, rat:r.qaRat||'' }));
     HWA.open(list, t+' 선생님 과제'+(c?' · '+HWA.shortTitle(c):'')+([s,g,q].filter(Boolean).length?' · '+[s,g,q].filter(Boolean).join(' · '):''), 'reply');
   }
-  function setStF(k){ ST_F=k; applyFilter(); }
+  const NONE_ALL=30, NONE_STEP=300; let NONE_LIM=NONE_STEP;
+  function setStF(k){ ST_F=k; NONE_LIM=NONE_STEP; applyFilter(); }
   /* 줄 순서 (2026-11-20 원장님 "제출 시간 최근부터 확인 리스트") — 상태별(답장 필요 먼저) / 최근 제출순(상태 상관없이 제출 시각 내림차순). 이 기기에 기억 */
   let SORT=(function(){ try{ return localStorage.getItem('hw_t_sort')==='recent'?'recent':'st'; }catch(e){ return 'st'; } })();
   function setSort(k){ SORT=k; try{ localStorage.setItem('hw_t_sort',k); }catch(e){} applyFilter(); }
