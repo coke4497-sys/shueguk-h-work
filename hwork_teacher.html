@@ -214,7 +214,7 @@
 <script src="hw-teacher.js?v=20261217c"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="class-done.js?v=20261121a"></script><!-- 수업에서 처리 · 완료 -->
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
-<script src="hw-alim.js?v=20261217a"></script><!-- 배정 미제출 · 한꺼번에 알림톡 (2026-11-25) -->
+<script src="hw-alim.js?v=20261218a"></script><!-- 배정 미제출 · 한꺼번에 알림톡 (2026-11-25) -->
 </head>
 <body>
 
@@ -409,7 +409,7 @@
       try{
         const qa=await P.qa;
         const by={}, ck={};
-        list.forEach(r=>{ if(r._id) ck[r._id]=r.checked||{}; });
+        list.forEach(r=>{ if(r._id){ ck[r._id]=Object.assign({}, r.checked||{}); if(r.done) ck[r._id]['0']=r.done; } });   // 과제 댓글(q '0') = 과제 검사 완료가 그 뒤면 처리 (2026-12-18 원장님)
         const kst=iso=>{ const d=new Date(new Date(iso).getTime()+9*3600e3); if(isNaN(d)) return ''; const p=n=>String(n).padStart(2,'0'); return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()); };
         const unread={};   // 학생이 아직 읽지 않은 선생님 답장 — 답장 알림톡 한꺼번에(2026-12-03)
         const urid={}, urat={};   // 안 읽은 답장 중 가장 늦은 것 — 같은 답장으로 두 번 알리지 않게(2026-12-04 원장님 "두번 발송했어요")
