@@ -416,7 +416,7 @@
         const rpby={};   // 답장을 쓴 선생님 전부 — 누가 처리했는지 목록에 보인다 (2026-12-17 원장님)
         qa.forEach(m=>{ if(m.who==='선생님' && m.name){ const a=rpby[m.sub_id]||(rpby[m.sub_id]=[]); if(!a.includes(m.name)) a.push(m.name); } });
         const urby={};   // 안 읽은 답장을 쓴 선생님 — 그 선생님도 답장 알림톡을 보낸다(2026-12-10 원장님 "질문에 답한 선생님이 보낼 수 있어야")
-        qa.forEach(m=>{ if(m.who==='선생님' && !m.read_at){ unread[m.sub_id]=(unread[m.sub_id]||0)+1; if(m.name) (urby[m.sub_id]||(urby[m.sub_id]=[])).push(m.name); if(m.id>(urid[m.sub_id]||0)) urid[m.sub_id]=m.id; const a=kst(m.at); if(a>(urat[m.sub_id]||'')) urat[m.sub_id]=a; } });
+        qa.forEach(m=>{ if(m.who==='선생님' && !m.read_at && String(m.q)!=='0'){   /* 과제 댓글(q '0')은 질문 답장이 아니다 — 답장 알림톡 대상에서 뺀다 (2026-12-18) */ unread[m.sub_id]=(unread[m.sub_id]||0)+1; if(m.name) (urby[m.sub_id]||(urby[m.sub_id]=[])).push(m.name); if(m.id>(urid[m.sub_id]||0)) urid[m.sub_id]=m.id; const a=kst(m.at); if(a>(urat[m.sub_id]||'')) urat[m.sub_id]=a; } });
         // 질문 목록에서 [목록 전체 치우기]로 치운 질문은 '답장 필요'에서 뺀다 (2026-12-04, hwork_result.html wlClearAll)
         const clr=new Set(); try{ (await P.clr).forEach(x=>clr.add(x.sub_id+'|'+x.q+'|'+x.after_id)); }catch(e){}
         qa.forEach(m=>{ const k=m.sub_id+'|'+m.q; by[k]=m.who; if(m.who==='학생' && clr.has(k+'|'+m.id)){ by[k]='선생님'; return; }
