@@ -64,7 +64,7 @@ function fake(rt, u, method, body) {
   if (rest.startsWith('/hwork_submissions') && method === 'GET' && rest.includes('teacher=eq')) return rt.fulfill({ json: DB.sub ? [DB.sub] : [] });
   if (rest.startsWith('/hwork_submissions') && method === 'DELETE') { DB.subDel = (DB.subDel || []).concat([rest]); return rt.fulfill({ json: [DB.sub] }); }
   if (rest.startsWith('/hwork_submissions') && method === 'PATCH') { const b = JSON.parse(body); DB.subPatch = (DB.subPatch || []).concat([b]); Object.assign(DB.sub, b); return rt.fulfill({ status: 204, body: '' }); }
-  if (rest.startsWith('/hwork_submissions?select=id,checked&id=in.(')) { const ids = rest.match(/id=in\.\(([^)]*)\)/)[1].split(','); const o = {}; DB.qa.forEach(m => { if (m.s && ids.includes(String(m.sub_id))) o[m.sub_id] = { id: m.sub_id, checked: m.s.checked || null }; }); return rt.fulfill({ json: Object.values(o) }); }   // 질문 목록 checked 따로(2026-12-17)
+  if (rest.startsWith('/hwork_submissions?select=id,checked,check_done&id=in.(')) { const ids = rest.match(/id=in\.\(([^)]*)\)/)[1].split(','); const o = {}; DB.qa.forEach(m => { if (m.s && ids.includes(String(m.sub_id))) o[m.sub_id] = { id: m.sub_id, checked: m.s.checked || null, check_done: m.s.check_done || null }; }); return rt.fulfill({ json: Object.values(o) }); }   // 질문 목록 checked 따로(2026-12-17)
   if (rest.startsWith('/hwork_submissions') && /id=in\.\(/.test(rest)) { const ids = (rest.match(/id=in\.\(([^)]*)\)/) || [])[1].split(','); return rt.fulfill({ json: DB.sub && ids.includes(String(DB.sub.id)) ? [DB.sub] : [] }); }
   if (rest.startsWith('/hwork_submissions')) { const m = rest.match(/id=eq\.(\d+)/); return rt.fulfill({ json: m && DB.sub && DB.sub.id == m[1] ? [DB.sub] : [] }); }
   if (rest.startsWith('/hwork_retests')) return rt.fulfill({ json: [] });
@@ -338,11 +338,13 @@ function rpc(fn, p) {
   DB.qa.push({ id: 2, sub_id: 56, q: '1', who: '학생', name: '이영희', body: '대기 질문', mine: '2', at: '2026-11-17T05:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 56, name: '이영희', checked: {} }) });
   // [잘 고쳤습니다]로 확인한 질문은 목록에서 빠진다 (2026-12-17) — 확인이 마지막 학생 글 뒤면 처리됨, 앞이면 그대로 기다림
   DB.qa.push({ id: 90, sub_id: 58, q: '2', who: '학생', name: '확인됨', body: '확인한 질문', mine: '3', at: '2026-11-17T05:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 58, name: '확인됨', checked: { '2': { at: '2026-11-17 14:05', by: '남주혜' } } }) });
+  DB.qa.push({ id: 92, sub_id: 60, q: '0', who: '학생', name: '검사끝', body: '네', mine: '', at: '2026-11-17T05:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 60, name: '검사끝', checked: {}, check_done: { at: '2026-11-17 14:30', by: '이수경' } }) });   // 과제 댓글 뒤 과제 검사 완료 → 빠짐 (2026-12-18)
   DB.qa.push({ id: 91, sub_id: 59, q: '2', who: '학생', name: '또물음', body: '확인 뒤 또 물음', mine: '3', at: '2026-11-17T06:00:00Z', read_at: null, s: Object.assign({}, sub, { id: 59, name: '또물음', checked: { '2': { at: '2026-11-17 14:05', by: '남주혜' } } }) });
   const tl = await ctx.newPage(); await tl.goto(U + 'hwork_result.html'); await tl.waitForSelector('.wl .wtool');
   { const ks = await tl.$$eval('.wl .wrow .row', els => els.map(e => e.getAttribute('data-wopen')));
     ok(!ks.includes('58|2') && ks.includes('59|2') && ks.includes('56|1'), '목록 — [잘 고쳤습니다] 뒤 질문은 빠지고, 확인 뒤 또 물은 질문은 남음'); }
-  DB.qa = DB.qa.filter(m => m.id !== 90 && m.id !== 91);
+  { const ks = await tl.$$eval('.wl .wrow .row', els => els.map(e => e.getAttribute('data-wopen'))); ok(!ks.includes('60|0'), '목록 — 과제 댓글은 [과제 검사 완료]가 마지막 학생 글 뒤면 빠짐'); }
+  DB.qa = DB.qa.filter(m => m.id !== 90 && m.id !== 91 && m.id !== 92);
   await tl.reload(); await tl.waitForSelector('.wl .wtool');
   ok(await tl.locator('.wl .wrow').count() === 1 && (await tl.locator('.wl .wrow .row').getAttribute('data-wopen')) === '56|1', '목록 — 마지막 글이 학생인 질문만');
   // 수업에서 처리 · 완료 (2026-11-21) — 목록에서 바로: 1차 오답이면 클리어(via class)·선생님 확인·답장

@@ -91,7 +91,7 @@
 <script src="hw-teacher.js?v=20261217c"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="https://coke4497-sys.github.io/shueguk-report/teacher-name.js"></script>
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
-<script src="hw-alim.js?v=20261217a"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
+<script src="hw-alim.js?v=20261218a"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
 </head>
 <body>
 <main class="wrap">
@@ -336,7 +336,7 @@ function stuKey(s){ return s.name + '|' + s.school + '|' + s.grade; }
 function load(){
   var box = document.getElementById('list');
   box.innerHTML = '<div class="empty">불러오는 중…</div>';
-  var subCols = 'id,teacher,code,name,school,grade,got,total,ts,review_at,review,checked';
+  var subCols = 'id,teacher,code,name,school,grade,got,total,ts,review_at,review,checked,check_done';
   Promise.all([
     sbAll('/assignments?tool=eq.' + encodeURIComponent(TOOL) + '&select=seq,date,item,type,target,due,memo&order=seq'),
     sbAll('/hwork_submissions?select=' + subCols + '&order=id').catch(function(){

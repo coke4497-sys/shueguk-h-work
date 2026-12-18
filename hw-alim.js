@@ -122,7 +122,7 @@
   function qaNeed(subs, qa){
     var by = {}, ck = {}, kst = function(iso){ var d = new Date(new Date(iso).getTime() + 9 * 3600e3); if (isNaN(d)) return ''; var p = function(n){ return String(n).padStart(2, '0'); };
       return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()); };
-    (subs || []).forEach(function(r){ if (r.id) ck[r.id] = r.checked || {}; });
+    (subs || []).forEach(function(r){ if (r.id){ ck[r.id] = Object.assign({}, r.checked || {}); if (r.check_done) ck[r.id]['0'] = r.check_done; } });   // 과제 댓글(q '0') = 과제 검사 완료 (2026-12-18)
     (qa || []).forEach(function(m){ var k = m.sub_id + '|' + m.q; by[k] = m.who;
       if (m.who === '학생'){ var c = (ck[m.sub_id] || {})[m.q]; if (c && String(c.at || '') >= kst(m.at)) by[k] = '선생님'; } });
     var n = {}; Object.keys(by).forEach(function(k){ if (by[k] === '학생'){ var id = k.split('|')[0]; n[id] = (n[id] || 0) + 1; } });
