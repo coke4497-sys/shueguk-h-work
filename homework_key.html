@@ -159,8 +159,8 @@
       <input type="text" id="code" placeholder="예: 1주차-비문학독해" autocomplete="off">
     </div>
     <div style="max-width:140px;">
-      <label>문항 수 (20~70)</label>
-      <input type="number" id="count" min="20" max="70" value="20" inputmode="numeric">
+      <label>문항 수 (1~70)</label>
+      <input type="number" id="count" min="1" max="70" value="20" inputmode="numeric">
     </div>
   </div>
 
@@ -339,7 +339,7 @@
   /* ── 문항별 정답 ── */
   const items = {};
   function ensure(q){ if(!items[q]) items[q]={type:'choice5', ans:null}; return items[q]; }
-  function curCount(){ let v=Number(document.getElementById('count').value)||20; return Math.max(20, Math.min(70, v)); }
+  function curCount(){ let v=Number(document.getElementById('count').value)||20; return Math.max(1, Math.min(70, v)); }   // 1문항부터 (2026-12-18 원장님)
   function label(t){ return t==='choice5'?'5지선다':(t==='ox'?'OX':(t==='essay'?'서술(예시 답)':'단답')); }
 
   function isFilled(q){ const it=ensure(q);
