@@ -414,6 +414,16 @@ function rpc(fn, p) {
   await ta.reload(); await ta.waitForSelector('.wl');
   ok(!(await ta.locator('.wl [data-wopen="59|3"]').count()), '목록 전체 치우기 — 새로고침해도 다시 안 나옴');
   DB.draftPost = [];
+  // 한 줄만 답장 없이 빼기 (2026-12-18 원장님 "답을 할 필요가 없어 초안 지우기를 눌렀는데 리스트에서 사라지지 않네요")
+  await ta.reload(); await ta.waitForSelector('.wl [data-wopen="59|3"]');
+  await ta.click('.wl [data-wopen="59|3"]'); await ta.waitForSelector('.wl [data-wskip="59|3"]');
+  const qb3 = DB.calls.filter(c => c.fn === 'qa-post').length;
+  await ta.click('.wl [data-wskip="59|3"]'); await ta.waitForFunction(() => !document.querySelector('.wl [data-wopen="59|3"]'));
+  const skp = (DB.draftPost || []).slice(-1)[0];
+  ok(skp && skp.b.length === 1 && skp.b[0].sub_id === 59 && skp.b[0].note === "목록에서 치움" && skp.b[0].dismissed_at && DB.calls.filter(c => c.fn === 'qa-post').length === qb3, '[답장 없이 목록에서 빼기] — 그 줄만 치움 표시, 학생에게 답장 없음');
+  await ta.reload(); await ta.waitForSelector('.wl');
+  ok(!(await ta.locator('.wl [data-wopen="59|3"]').count()), '[답장 없이 목록에서 빼기] — 새로고침해도 다시 안 나옴');
+  DB.draftPost = [];
   await ta.goto(U + 'hwork_result.html'); await ta.waitForSelector('.wl');
   DB.reqFail = 1;   // 구글 서버가 처음엔 오류 화면 → 다시 보내 성공(2026-12-10)
   await ta.click('#genAll'); await ta.waitForFunction(() => (document.getElementById('wmsg') || {}).textContent.includes('요청했어요'), null, { timeout: 15000 });
