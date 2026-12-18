@@ -436,7 +436,7 @@ async function alimReady(){
 }
 function waitQs(){ return CTX?RV.waitQs(CTX):[]; }   // 마지막 글이 학생인 질문 — 다 답해야 답장 알림톡이 열린다 (2026-11-19 원장님)
 function showWait(){ RV.setFilter($('view'), '답장 필요'); const t=document.querySelector('.rv2 .flt'); if(t) t.scrollIntoView({ behavior:'smooth', block:'start' }); }
-function lastReplyId(){ return QA.filter(m=>m.who==='선생님').reduce((a,m)=>Math.max(a,Number(m.id)||0),0); }
+function lastReplyId(){ return QA.filter(m=>m.who==='선생님'&&String(m.q)!=='0').reduce((a,m)=>Math.max(a,Number(m.id)||0),0); }
 /* 과제 미완료 — 1차 오답 중 클리어·선생님께 넘김(도움·신고) 아닌 문항이 남았을 때 */
 function todoQs(){ const rv=SUB.review||{};
   return Object.keys(SUB.detail||{}).filter(q=>{ const d=SUB.detail[q]||{}, r=rv[q]||{}; return d.ok===false && d.type!=='essay' && !(r.cleared_at||r.help||r.error); }).sort((a,b)=>a-b); }
@@ -1020,7 +1020,7 @@ async function wlReplyLoad(){
     const kst2=iso=>{ const d=new Date(new Date(iso).getTime()+9*3600e3); if(isNaN(d)) return ''; const p=n=>String(n).padStart(2,'0'); return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()); };
     const un={}, s={};
     // 보낼 자격(내 과제이거나 내가 쓴 답장)과 마지막 답장 번호·시각(중복 방지 열쇠)은 따로 — 번호는 그 제출의 안 읽은 답장 모두로(Codex 검토)
-    qa.forEach(m=>{ if(m.who!=='선생님'||m.read_at||!m.s) return; const k=String(m.sub_id); if(waitSub.has(k)) return;
+    qa.forEach(m=>{ if(m.who!=='선생님'||m.read_at||!m.s||String(m.q)==='0') return; const k=String(m.sub_id); if(waitSub.has(k)) return;   // 과제 댓글(q '0')은 질문 답장 알림톡 대상이 아니다 (2026-12-18 원장님 "신찬규 학생의 답장 알림톡이 사라지지 않아요")
       const o=un[k]||(un[k]={ rid:0, rat:'', ok:false }); if(m.id>o.rid) o.rid=m.id; const a=kst2(m.at); if(a>o.rat) o.rat=a; s[k]=m.s;
       if(!window.HWT||HWT.mine(m.s.teacher, m.s.code, m.s.grade, m.s.ts, m.s.school, m.s.name)||(me&&m.name===me)) o.ok=true; });
     const ids=Object.keys(un).filter(k=>un[k].ok); if(!ids.length){ WL.rpl=[]; return wlRplBtn(); }
