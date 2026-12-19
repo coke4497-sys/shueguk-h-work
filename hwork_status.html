@@ -33,6 +33,7 @@
   .tile.hl{background:#EAF1EC;}
   button.tile{border:0;font:inherit;cursor:pointer;width:100%;}
   button.tile:hover{background:#EEF1EC;}
+  .tiles.d5{grid-template-columns:repeat(5,1fr);}
   button.tile.on{background:#EDE4F4;box-shadow:inset 0 0 0 1.5px #B9A5CC;}
   button.tile.on b, button.tile.on span{color:#5A4A6A;}
   .dfil{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border-radius:12px;background:#F3EFF8;color:#5A4A6A;font-size:13.5px;}
@@ -115,6 +116,8 @@
   }
   @media (max-width:560px){
     .tiles{grid-template-columns:repeat(2,1fr);}
+    .tiles.d5{grid-template-columns:repeat(2,1fr);}
+    .tiles.d5 .tile:first-child{grid-column:1 / -1;}
     .rhead{flex-wrap:wrap;position:relative;padding-right:38px;}
     .cv{position:absolute;right:12px;top:14px;}
     .rp{width:100%;}
@@ -596,7 +599,7 @@ function renderDays(){
     var ga = groups[a], gb = groups[b];
     return GORD.indexOf(ga.I.grade) - GORD.indexOf(gb.I.grade) || (ga.got || '9').localeCompare(gb.got || '9');
   });
-  var html = (V.dt ? '<div class="dfil">' + esc(DT_NAME[V.dt]) + '만 보는 중 · ' + rows.filter(dtOk).length + '명<button type="button" data-dt="">전체 보기</button></div>' : '') + '<div class="dleg"><span><span class="dd rv">●</span> 오답까지 끝냄</span><span><span class="dd sub">◐</span> 제출함</span><span><span class="dd part">일부</span> 단원 일부만</span><span><span class="dd today">오늘</span> 오늘 밤까지</span><span><span class="dd late">밀림</span> 기한이 지났는데 안 냄</span><span><span class="dd wait">○</span> 아직 기한 전</span></div>';
+  var html = (V.dt ? '<div class="dfil">' + esc(DT_NAME[V.dt]) + '만 보는 중 · ' + rows.filter(dtOk).length + '명' + (V.dt === 'nogot' ? ' · 이 호 주간(' + ymdLabel(issueStart(no)) + '~' + ymdLabel(ymdAdd(issueStart(no), 6)) + ')에 출석·지각 기록이 없는 학생입니다' : '') + '<button type="button" data-dt="">전체 보기</button></div>' : '') + '<div class="dleg"><span><span class="dd rv">●</span> 오답까지 끝냄</span><span><span class="dd sub">◐</span> 제출함</span><span><span class="dd part">일부</span> 단원 일부만</span><span><span class="dd today">오늘</span> 오늘 밤까지</span><span><span class="dd late">밀림</span> 기한이 지났는데 안 냄</span><span><span class="dd wait">○</span> 아직 기한 전</span></div>';
   var shown = 0;
   keys.forEach(function(gk){
     var G = groups[gk], list = G.rows;
@@ -624,10 +627,11 @@ function renderDays(){
   return html;
 }
 /* 요약 칸을 누르면 그 학생들만 (2026-12-20 원장님 "리스트 확인 가능하도록") */
-var DT_NAME = { got:'받은 학생', late:'밀린 학생', ok:'밀리지 않은 학생' };
+var DT_NAME = { got:'받은 학생', nogot:'미수령 학생', late:'밀린 학생', ok:'밀리지 않은 학생' };
 function dtOk(r){
   if ((V.todo || V.dt === 'late') && !r.st.late) return false;
   if (V.dt === 'got') return !!r.st.got;
+  if (V.dt === 'nogot') return !r.st.got;
   if (V.dt === 'ok') return !!r.st.got && !r.st.late;
   return true;
 }
@@ -638,6 +642,7 @@ function dayTiles(){
   function t(k, inner, hl){ return '<button type="button" class="tile' + (hl ? ' hl' : '') + (V.dt === k ? ' on' : '') + '" data-dt="' + k + '" title="누르면 이 학생들만 아래에 보여요">' + inner + '</button>'; }
   return t('', '<b>' + rows.length + '</b><span>배정받은 학생</span>') +
     t('got', '<b>' + got + '<small> / ' + rows.length + '</small></b><span>받은 학생 (출석 기준)</span>') +
+    t('nogot', '<b>' + (rows.length - got) + '</b><span>미수령 학생</span>') +
     t('late', '<b>' + late + '</b><span>밀린 학생</span>', 1) +
     t('ok', '<b>' + ok + '</b><span>밀리지 않은 학생</span>');
 }
@@ -664,6 +669,7 @@ function render(){
   document.getElementById('fTodoL').textContent = DAYV ? '밀린 학생만' : '다 내지 않은 것만';
   document.getElementById('alimAll').style.display = DAYV ? 'none' : '';
   document.getElementById('fFind').placeholder = V.view === 'work' ? '과제 제목 찾기 (예: 단어 형성)' : '학생 이름 찾기';
+  document.getElementById('tiles').classList.toggle('d5', DAYV);
   if (DAYV){ document.getElementById('tiles').innerHTML = dayTiles(); document.getElementById('list').innerHTML = renderDays(); return; }
   var q = qOf();
   // 요약 — 거르기(학년·학교)를 반영한 배정 수
