@@ -304,31 +304,88 @@
         return { seq: a.rowIndex||0, date: sbYmdNorm(a.date), tool: String(a.tool||tool), item: String(a.item||''),
                  type: String(a.type||''), target: String(a.target||''), due: sbYmdNorm(a.due), memo: String(a.memo||'') };
       });
-      fetch(SB_REST+'/assignments?tool=eq.'+encodeURIComponent(tool), { method:'DELETE', headers:H })
+      return fetch(SB_REST+'/assignments?tool=eq.'+encodeURIComponent(tool), { method:'DELETE', headers:H })
         .then(function(){ return body.length ? fetch(SB_REST+'/assignments', { method:'POST', headers:H, body: JSON.stringify(body) }) : null; })
         .catch(function(e){ console.warn('배정 미러 재동기화 실패 — 일일 점검이 복구', e); });
-    } catch (e) {}
+    } catch (e) { return Promise.resolve(); }
+  }
+  /* ── 처음 읽기는 수파베이스 미러에서 (2026-12-19 원장님 "오늘밤 9시에 수파베이스로 옮기자")
+   *  앱스스크립트 넷(과제 목록·명단·배정·제출)이 각 1.5~3초라 배정하기가 늦게 떴다.
+   *  같은 모양으로 돌려주고, 수파베이스를 못 읽으면(로그인 없음·오류) 옛 앱스스크립트로. 쓰기는 그대로 백엔드. */
+  function sbAll(path){
+    var out = [];
+    function page(from){
+      return fetch(SB_REST + path + (path.indexOf('?')>=0?'&':'?') + 'limit=1000&offset=' + from, { cache:'no-store' })
+        .then(function(r){ if(!r.ok) throw new Error('sb '+r.status); return r.json(); })
+        .then(function(rows){ out = out.concat(rows||[]); return (rows && rows.length===1000) ? page(from+1000) : out; });
+    }
+    return page(0);
+  }
+  function kstYmd(){ var d=new Date(Date.now()+9*3600000); return d.toISOString().slice(0,10); }
+  var SB_LEFT_RE = /^(퇴원|n|no|off|x|중단|비재원|졸업)$/i;
+  function getHwList(){
+    return sbAll('/hwork_homeworks?select=teacher,code,due&order=id.asc').then(function(rows){
+      if(!rows.length) throw new Error('empty');
+      var today = kstYmd();
+      return { ok:true, list: rows.filter(function(r){ return r.teacher && r.code; }).map(function(r){
+        var due = sbYmdNorm(r.due||''); return { teacher:String(r.teacher), code:String(r.code), due:due, closed: !!(due && due < today) }; }) };
+    }).catch(function(){ return fetchJSON(HW_API + '?action=list&t=' + Date.now()); });
+  }
+  function getRosterData(){
+    return sbAll('/students?select=name,school,grade,teacher,enrolled&order=seq.asc').then(function(rows){
+      var st = rows.filter(function(r){ return String(r.name||'').trim() && !SB_LEFT_RE.test(String(r.enrolled||'').trim()); })
+        .map(function(r){ return { name:String(r.name).trim(), school:String(r.school||'').trim(), grade:String(r.grade||'').trim(), teacher:String(r.teacher||'').trim() }; });
+      if(!st.length) throw new Error('empty');
+      return { result:'success', students: st };
+    }).catch(function(){ return fetchJSON(REPORT_API + '?action=roster&t=' + Date.now()); });
+  }
+  /* 배정 미러 — seq = 시트 행 번호(rowIndex), 최근 행이 먼저(getAssignList 와 같은 순서) */
+  function getAssigns(item){
+    return sbAll('/assignments?select=seq,date,tool,item,type,target,due,memo&tool=eq.'+encodeURIComponent(TOOL)
+        + (item ? '&item=eq.'+encodeURIComponent(item) : '') + '&order=seq.desc')
+      .then(function(rows){ return { result:'success', fromSb:true, assignments: rows.map(function(a){
+        return { rowIndex:a.seq, date:a.date||'', tool:a.tool||'', item:a.item||'', type:a.type||'', target:a.target||'', due:sbYmdNorm(a.due||''), memo:a.memo||'' }; }) }; })
+      .catch(function(){ return fetchJSON(REPORT_API + '?action=assignList&pw='+encodeURIComponent(SERVER_PW)+'&tool='+encodeURIComponent(TOOL)+(item?'&item='+encodeURIComponent(item):'')+'&t='+Date.now()); });
+  }
+  /* 제출 — 화면이 쓰는 칸만. teacher·code 를 주면 그 과제만 */
+  function getResponses(teacher, code){
+    return sbAll('/hwork_submissions?select=ts,teacher,code,school,grade,name,got,total'
+        + (code ? '&'+sbHwQ(teacher, code) : '') + '&order=id.desc')
+      .then(function(rows){ return { ok:true, list: rows.map(function(r){
+        return { submittedAt:r.ts||'', teacher:r.teacher||'', code:r.code||'', school:r.school||'', grade:r.grade||'', name:r.name||'',
+                 got: r.got==null?'':String(r.got), total: r.total==null?'':String(r.total) }; }) }; })
+      .catch(function(){ return fetchJSON(HW_API + '?action=responses&t=' + Date.now()); });
   }
   /* 배정 변경 직후 전체 재동기화 — assignList(tool 전체)를 새로 받아 미러 교체 */
   function sbResyncAssignAll(tool){
     try {
-      fetchJSON(REPORT_API + '?action=assignList&pw='+encodeURIComponent(SERVER_PW)+'&tool='+encodeURIComponent(tool)+'&t='+Date.now())
-        .then(function(d){ if(d && d.result==='success') sbResyncAssign(tool, d.assignments||[]); })
+      return fetchJSON(REPORT_API + '?action=assignList&pw='+encodeURIComponent(SERVER_PW)+'&tool='+encodeURIComponent(tool)+'&t='+Date.now())
+        .then(function(d){ if(d && d.result==='success') return sbResyncAssign(tool, d.assignments||[]); })
         .catch(function(){});
-    } catch (e) {}
+    } catch (e) { return Promise.resolve(); }
+  }
+  /* 지울 때는 시트의 지금 행 번호를 다시 받는다 — 미러 seq 가 그 사이 밀렸을 수 있어서 */
+  function freshAssigns(item){
+    return fetchJSON(REPORT_API + '?action=assignList&pw='+encodeURIComponent(SERVER_PW)+'&tool='+encodeURIComponent(TOOL)+'&item='+encodeURIComponent(item)+'&t='+Date.now())
+      .then(function(d){ if(!d || d.result!=='success') throw new Error('assignList'); return d.assignments||[]; });
+  }
+  function sameAssign(a, b){
+    return String(a.item||'')===String(b.item||'') && String(a.type||'')===String(b.type||'') && String(a.target||'')===String(b.target||'')
+      && sbYmdNorm(a.date)===sbYmdNorm(b.date) && sbYmdNorm(a.due)===sbYmdNorm(b.due) && String(a.memo||'')===String(b.memo||'');
   }
   function sbHwDue(teacher, code, due){
     try{
-      fetch(SB_REST+'/hwork_homeworks?'+sbHwQ(teacher, code), { method:'PATCH', headers: sbHwHeaders(),
+      return fetch(SB_REST+'/hwork_homeworks?'+sbHwQ(teacher, code), { method:'PATCH', headers: sbHwHeaders(),
         body: JSON.stringify({ due: due || '' }) })
         .catch(function(e){ console.warn('H WORK 마감 미러 실패 — 일일 점검이 복구', e); });
-    }catch(e){}
+    }catch(e){ return Promise.resolve(); }
   }
   function sbHwDelete(teacher, code){
     try{
-      fetch(SB_REST+'/hwork_homeworks?'+sbHwQ(teacher, code), { method:'DELETE', headers: sbHwHeaders() }).catch(function(){});
-      fetch(SB_REST+'/hwork_submissions?'+sbHwQ(teacher, code), { method:'DELETE', headers: sbHwHeaders() }).catch(function(){});
-    }catch(e){}
+      return Promise.all([
+        fetch(SB_REST+'/hwork_homeworks?'+sbHwQ(teacher, code), { method:'DELETE', headers: sbHwHeaders() }).catch(function(){}),
+        fetch(SB_REST+'/hwork_submissions?'+sbHwQ(teacher, code), { method:'DELETE', headers: sbHwHeaders() }).catch(function(){}) ]);
+    }catch(e){ return Promise.resolve(); }
   }
   var REPORT_API = "https://script.google.com/macros/s/AKfycbzhCncBwn-JlqXARC3wfrWUCuNHzlNK2df0bdhx-w78Xr8mzYUcIYZOJdRi9N4bHtsb/exec";        // 리포트 백엔드 (명단·배정)
   var SERVER_PW  = "sh";
@@ -379,7 +436,7 @@
   function fetchJSON(url){ return fetch(url, {cache:'no-store'}).then(function(r){ return r.json(); }); }
 
   function loadHomeworks(){
-    fetchJSON(HW_API + '?action=list&t=' + Date.now()).then(function(d){
+    getHwList().then(function(d){
       if(!d || !d.ok){ document.getElementById('teacherSel').innerHTML='<option value="">목록 오류</option>'; return; }
       HW = d.list || [];
       var teachers = uniq(HW.map(function(h){ return h.teacher; }));
@@ -389,7 +446,7 @@
     }).catch(function(){ document.getElementById('teacherSel').innerHTML='<option value="">연결 실패</option>'; });
   }
   function loadRoster(){
-    fetchJSON(REPORT_API + '?action=roster&t=' + Date.now()).then(function(d){
+    getRosterData().then(function(d){
       if(d && d.result==='success') ROSTER = d.students || [];
     }).catch(function(){});
   }
@@ -522,13 +579,13 @@
     }
     function finish(){
       btn.disabled=false; btn.textContent=lb;
-      if(done.length) sbResyncAssignAll(TOOL);
+      var synced = done.length ? sbResyncAssignAll(TOOL) : Promise.resolve();
       if(done.length) alimAfterAssign(done, sel);
       if(!failed.length){
         setAssignStatus('✓ 배정됨 — '+(items.length>1?('과제 '+items.length+'개 · '):'')+sel.summary, 'ok');
         if(picker) picker.reset();
         document.getElementById('memo').value='';
-        loadAssignList();
+        synced.then(loadAssignList);   // 미러를 맞춘 뒤 다시 읽어야 방금 배정이 보인다
         return;
       }
       // 실패한 과제만 선택에 남겨 다시 누르면 그것만 배정되게 한다(학생 선택도 그대로 둔다)
@@ -566,7 +623,7 @@
     box.innerHTML='<p class="muted">배정 내역 불러오는 중…</p>';
     ASSIGN_ROW = {};
     Promise.all(items.map(function(it){
-      return fetchJSON(REPORT_API + '?action=assignList&pw='+encodeURIComponent(SERVER_PW)+'&tool='+encodeURIComponent(TOOL)+'&item='+encodeURIComponent(it.key)+'&t='+Date.now())
+      return getAssigns(it.key)
         .catch(function(){ return null; });
     })).then(function(all){
       var multi = items.length > 1;
@@ -576,7 +633,7 @@
         if(!d || d.result!=='success') return title+'<p class="muted">배정 내역을 불러오지 못했어요.</p>';
         if(!d.assignments.length) return title+'<p class="muted">아직 이 과제에 배정된 대상이 없어요.</p>';
         return title + d.assignments.map(function(a){
-          ASSIGN_ROW[a.rowIndex] = { tool:a.tool||'', item:a.item||'' };
+          ASSIGN_ROW[a.rowIndex] = a;
           var tgt = (a.type==='전체') ? '전 학년' : prettyTarget(a.target||'—');
           return '<div class="a-item">' +
             '<span class="a-tag">'+esc(a.type||'전체')+'</span>' +
@@ -591,11 +648,15 @@
   function delAssign(rowIndex){
     if(!confirm('이 배정을 삭제할까요?')) return;
     var k = ASSIGN_ROW[rowIndex] || {};
-    fetch(REPORT_API, {
-      method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({ action:'deleteAssignment', pw:SERVER_PW, rowIndex:rowIndex, tool:k.tool||'', item:k.item||'' })
-    }).then(function(r){ return r.json(); }).then(function(res){
-      if(res.result==='success'){ sbResyncAssignAll(TOOL); loadAssignList(); } else { alert('삭제 실패: '+(res.message||'오류')); }
+    freshAssigns(k.item||'').then(function(list){
+      var hit = list.filter(function(a){ return sameAssign(a, k); })[0];
+      if(!hit){ alert('이 배정을 시트에서 찾지 못했어요. 이미 지워졌을 수 있어요. 새로고침해 주세요.'); loadAssignList(); return null; }
+      return fetch(REPORT_API, {
+        method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({ action:'deleteAssignment', pw:SERVER_PW, rowIndex:hit.rowIndex, tool:hit.tool||'', item:hit.item||'' })
+      }).then(function(r){ return r.json(); }).then(function(res){
+        if(res.result==='success'){ sbResyncAssignAll(TOOL).then(loadAssignList); } else { alert('삭제 실패: '+(res.message||'오류')); }
+      });
     }).catch(function(){ alert('삭제 실패 — 인터넷 확인'); });
   }
 
@@ -640,9 +701,9 @@
     var it = curItem(); if(!it) return;
     var body = document.getElementById('statusBody');
     body.innerHTML='<p class="muted">현황 불러오는 중…</p>';
-    var pAssign = fetchJSON(REPORT_API + '?action=assignList&pw='+encodeURIComponent(SERVER_PW)+'&tool='+encodeURIComponent(TOOL)+'&item='+encodeURIComponent(it.key)+'&t='+Date.now());
-    var pSub    = fetchJSON(HW_API + '?action=responses&t=' + Date.now());
-    var pRoster = ROSTER.length ? Promise.resolve({result:'success',students:ROSTER}) : fetchJSON(REPORT_API + '?action=roster&t='+Date.now());
+    var pAssign = getAssigns(it.key);
+    var pSub    = getResponses(it.teacher, it.code);
+    var pRoster = ROSTER.length ? Promise.resolve({result:'success',students:ROSTER}) : getRosterData();
     Promise.all([pAssign, pSub, pRoster]).then(function(res){
       var aRes=res[0], sRes=res[1], rRes=res[2];
       if(rRes && rRes.result==='success') ROSTER = rRes.students || ROSTER;
@@ -715,14 +776,14 @@
     var body = document.getElementById('hwManageBody');
     body.innerHTML = '<div style="text-align:center;color:#8B928C;font-size:13.5px;padding:14px;">불러오는 중…</div>';
     Promise.all([
-      fetchJSON(HW_API + '?action=list&t=' + Date.now()),
-      fetchJSON(REPORT_API + '?action=assignList&pw='+encodeURIComponent(SERVER_PW)+'&tool='+encodeURIComponent(TOOL)+'&t='+Date.now()),
-      fetchJSON(HW_API + '?action=responses&t=' + Date.now())
+      getHwList(),
+      getAssigns(''),
+      getResponses()
     ]).then(function(rs){
       var list = (rs[0] && rs[0].ok && rs[0].list) || [];
       var asg  = (rs[1] && rs[1].result==='success' && rs[1].assignments) || [];
       var subs = (rs[2] && rs[2].ok && rs[2].list) || [];
-      if (rs[1] && rs[1].result==='success') sbResyncAssign(TOOL, asg);
+      if (rs[1] && rs[1].result==='success' && !rs[1].fromSb) sbResyncAssign(TOOL, asg);   // 앱스스크립트에서 받았을 때만 미러를 맞춤
       var aMap = {}, sMap = {};
       asg.forEach(function(a){ (aMap[a.item] = aMap[a.item] || []).push(a); });
       subs.forEach(function(r){ var k = r.teacher + ' / ' + r.code; sMap[k] = (sMap[k]||0) + 1; });
@@ -764,7 +825,7 @@
     fetch(HW_API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
       body: JSON.stringify({ action:'setHomeworkDue', pw:SERVER_PW, teacher:h.teacher, code:h.code, due:v }) })
       .then(function(r){ return r.json(); }).then(function(res){
-        if(res && res.ok){ sbHwDue(h.teacher, h.code, v); loadHwManage(); }
+        if(res && res.ok){ sbHwDue(h.teacher, h.code, v).then(loadHwManage); }
         else alert('저장 실패: ' + ((res&&res.error)||'오류') + '\n(H WORK 백엔드 재배포 전이면 아직 사용할 수 없어요)');
       }).catch(function(){ alert('연결 실패 — 다시 시도해 주세요.'); });
   }
@@ -781,13 +842,17 @@
     if(!confirm(msg)) return;
     if(sn && !confirm('정말 삭제할까요?\n학생 '+sn+'명의 제출 기록이 영구히 지워집니다.')) return;
     // 1) 배정 먼저 삭제 (큰 행부터 — 행 밀림 안전). 도구·항목을 함께 보내 엉뚱한 행이 지워지지 않게 한다.
-    var rows = asg.slice().sort(function(a,b){ return b.rowIndex - a.rowIndex; });
-    var chain = Promise.resolve();
-    rows.forEach(function(a){
-      chain = chain.then(function(){
-        return fetch(REPORT_API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-          body: JSON.stringify({ action:'deleteAssignment', pw:SERVER_PW, rowIndex:a.rowIndex, tool:a.tool||'', item:a.item||'' }) }).then(function(x){ return x.json(); });
+    //    행 번호는 시트에서 다시 받는다(화면 목록은 수파베이스 미러라 그 사이 밀렸을 수 있음).
+    var chain = (asg.length ? freshAssigns(key) : Promise.resolve([])).then(function(list){
+      var rows = list.slice().sort(function(a,b){ return b.rowIndex - a.rowIndex; });
+      var c = Promise.resolve();
+      rows.forEach(function(a){
+        c = c.then(function(){
+          return fetch(REPORT_API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+            body: JSON.stringify({ action:'deleteAssignment', pw:SERVER_PW, rowIndex:a.rowIndex, tool:a.tool||'', item:a.item||'' }) }).then(function(x){ return x.json(); });
+        });
       });
+      return c;
     });
     // 2) 과제 삭제
     chain.then(function(){
@@ -795,9 +860,10 @@
         body: JSON.stringify({ action:'deleteHomework', pw:SERVER_PW, teacher:h.teacher, code:h.code, deleteSubs: sn ? '1' : '' }) }).then(function(x){ return x.json(); });
     }).then(function(res){
       if(!res || !res.ok){ alert('삭제 실패: '+((res&&res.error)||'오류')+'\n(H WORK 백엔드 재배포 전이면 아직 사용할 수 없어요)'); loadHwManage(); return; }
-      sbHwDelete(h.teacher, h.code);
-      loadHomeworks();   // 과제 선택 드롭다운 갱신
-      loadHwManage();
+      Promise.all([sbHwDelete(h.teacher, h.code), asg.length ? sbResyncAssignAll(TOOL) : null]).then(function(){
+        loadHomeworks();   // 과제 선택 드롭다운 갱신
+        loadHwManage();
+      });
     }).catch(function(){ alert('연결 실패 — 다시 시도해 주세요.'); loadHwManage(); });
   }
   /* 시작 — 예전 비밀번호 잠금은 없앴다(2026-11-18 원장님 — 허브 로그인 게이트가 이미 막는다). 시작 호출은 스크립트 맨 끝(위 var 선언이 값을 덮지 않게) */
