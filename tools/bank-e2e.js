@@ -51,7 +51,7 @@ function fake(rt, u, method, body) {
     if (method === 'PATCH') { DB.hwPatch = (DB.hwPatch || []).concat([JSON.parse(body)]); return rt.fulfill({ status: 204, body: '' }); }
     if (globalThis.MARK_MODE && rest.includes('teacher=eq')) return rt.fulfill({ json: [{ id: 7, data: { teacher: '이현지', code: DB.sub.code, count: 2, items: { '1': { ans: '1) 가', type: 'essay', photo: true, mark: 'count', of: 16 }, '2': { ans: '예시', type: 'essay', photo: true, mark: 'abcf' } } } }] });
     if (rest.includes('select=id,data')) return rt.fulfill({ json: [{ id: 7, data: { teacher: '이현지', code: DB.sub ? DB.sub.code : '', count: 3, items: { '1': { ans: '2', type: 'choice5' }, '2': { ans: '3', type: 'choice5' }, '3': { ans: '4', type: 'choice5' } }, bank: { '1': 101, '2': 102, '3': 103 } } }] });
-    if (rest.includes('select=code,data')) return rt.fulfill({ json: [{ code: '[모의고사 문법] 음운 1회', data: { bank: { '1': 101, '2': 102, '3': 103 } } }, { code: '다른 과제', data: { bank: { '5': 102 } } }] });
+    if (rest.includes('select=code,bank:data-%3Ebank') || rest.includes('select=code,bank:data->bank')) { DB.prevQ = rest; return rt.fulfill({ json: [{ code: '[모의고사 문법] 음운 1회', bank: { '1': 101, '2': 102, '3': 103 } }, { code: '다른 과제', bank: { '5': 102 } }] }); }   // 지난 답장 — bank 칸만 받는다 (2026-12-19)
     if (rest.includes('teacher=eq') && RS_MODE) return rt.fulfill({ json: [{ data: { count: 3 } }] });
     if (rest.includes('teacher=eq')) return rt.fulfill({ json: [{ data: { bank: { '1': 101, '2': 102, '3': 103 } } }] });
     return rt.fulfill({ json: rest.includes('offset=0') ? DB.hws : [] });
