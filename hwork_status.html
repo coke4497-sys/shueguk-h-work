@@ -79,6 +79,34 @@
   .wl li.todo{color:#7E2B3D;}
   .empty{text-align:center;color:var(--ink-soft);font-size:14px;padding:22px 10px;}
   .empty.err{color:var(--bad);}
+  /* 받은 요일별 — 주간지 DAY 진행 (2026-12-19 원장님) */
+  .dgrp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 2px 8px;}
+  .dgrp:first-child{margin-top:2px;}
+  .dgrp b{font-family:"Gowun Batang",serif;font-size:15px;color:var(--accent);}
+  .dgrp small{color:var(--ink-soft);font-size:12.5px;}
+  .dgrp .late{color:#B0525D;font-weight:700;}
+  .dgrp .alimw{margin:0 0 0 auto;}
+  .drow{display:flex;align-items:center;gap:10px;padding:8px 11px;border:1px solid var(--line-soft);border-radius:12px;background:#FBFAF6;margin-bottom:6px;}
+  .drow.late{background:#FBF1F2;border-color:#F0D6DA;}
+  .drow .nm{flex:1;min-width:0;font-size:14.5px;}
+  .drow .nm small{display:block;color:var(--ink-soft);font-size:12px;}
+  .dds{display:flex;gap:4px;flex:none;}
+  .dd{width:44px;text-align:center;border-radius:8px;padding:3px 0;font-size:11.5px;line-height:1.25;background:#EEF1EE;color:#8A938D;}
+  .dd i{display:block;font-style:normal;font-family:"Do Hyeon",sans-serif;font-size:14px;}
+  .dd.rv{background:#DCEFE4;color:#2F5F49;}
+  .dd.sub{background:#E9F4EE;color:#3E7A5E;}
+  .dd.part{background:#FFF5D6;color:#7A6320;}
+  .dd.today{background:#fff;color:#7A6320;box-shadow:inset 0 0 0 1.5px #E3C877;}
+  .dd.late{background:#F6D9DE;color:#8E2F42;}
+  .dd.wait{background:#F6F7F4;color:#B5BBB6;}
+  .dsum{flex:none;min-width:86px;text-align:right;font-size:12px;color:var(--ink-soft);}
+  .dsum b{display:block;font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:16px;color:var(--ink);}
+  .drow.late .dsum b{color:#B0525D;}
+  .dleg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--ink-soft);margin:0 2px 6px;}
+  .dleg .dd{width:auto;padding:0 7px;display:inline-block;vertical-align:1px;}
+  @media (max-width:560px){
+    .drow{flex-wrap:wrap;} .drow .nm{flex-basis:60%;} .dds{order:3;width:100%;} .dd{flex:1;width:auto;}
+  }
   @media (max-width:560px){
     .tiles{grid-template-columns:repeat(2,1fr);}
     .rhead{flex-wrap:wrap;position:relative;padding-right:38px;}
@@ -101,21 +129,22 @@
   </a>
   <header>
     <p class="tagline">H WORK 제출 현황</p>
-    <p class="intro">배정한 과제와 제출 상황을 과제별·학생별로 봅니다. 줄을 누르면 아직 안 낸 학생(과제)이 보여요.</p>
+    <p class="intro">배정한 과제와 제출 상황을 과제별·학생별로 봅니다. 줄을 누르면 아직 안 낸 학생(과제)이 보여요. [받은 요일별]은 주간지를 받은 날부터 하루에 DAY 하나씩 냈는지 봅니다.</p>
   </header>
 
   <section class="card">
     <div class="tiles" id="tiles"></div>
     <div class="tools">
-      <span class="seg" id="views"><button type="button" data-v="work" class="on">과제별</button><button type="button" data-v="stu">학생별</button></span>
+      <span class="seg" id="views"><button type="button" data-v="work" class="on">과제별</button><button type="button" data-v="stu">학생별</button><button type="button" data-v="day">받은 요일별</button></span>
       <select id="fGrade"><option value="">모든 학년</option></select>
       <select id="fSchool"><option value="">모든 학교</option></select>
       <select id="fWeek"><option value="">모든 주차</option></select>
+      <select id="fIss" title="주간지 호"></select>
       <select id="fSort" title="학생별 보기의 줄 순서"><option value="">학교·학년별</option><option value="rate">수행률 낮은 순</option></select>
     </div>
     <div class="tools">
       <input type="text" id="fFind" placeholder="과제 제목 찾기 (예: 단어 형성)" autocomplete="off">
-      <label class="chk"><input type="checkbox" id="fTodo"> 다 내지 않은 것만</label>
+      <label class="chk"><input type="checkbox" id="fTodo"> <span id="fTodoL">다 내지 않은 것만</span></label>
       <button type="button" class="ibtn alimb" id="alimAll" title="지금 보이는 과제의 미제출·오답하기 중 학생에게 ‘H WORK 과제 미완료 안내’ 알림톡">미제출·오답 중 알림톡</button>
       <button type="button" class="ibtn" id="reload">새로고침</button>
       <span class="upd" id="upd"></span>
@@ -328,9 +357,9 @@ function sbAll(path){
 }
 
 var D = null;   // {works:[{key,teacher,code,rows,assigned:[stu],subs:{stuKey:sub}}], stus:{key:stu}}
-var V = { view: 'work', grade: '', school: '', week: 0, q: '', todo: false, sort: '', open: {} };
-try { var sv = JSON.parse(sessionStorage.getItem('hs_view') || 'null'); if (sv) { V.view = sv.view || 'work'; V.grade = sv.grade || ''; V.school = sv.school || ''; V.week = sv.week === 'x' ? 'x' : (Number(sv.week) || 0); V.todo = !!sv.todo; V.sort = sv.sort === 'rate' ? 'rate' : ''; } } catch(e){}
-function saveV(){ try { sessionStorage.setItem('hs_view', JSON.stringify({ view:V.view, grade:V.grade, school:V.school, week:V.week, todo:V.todo, sort:V.sort })); } catch(e){} }
+var V = { view: 'work', grade: '', school: '', week: 0, q: '', todo: false, sort: '', iss: 0, open: {} };
+try { var sv = JSON.parse(sessionStorage.getItem('hs_view') || 'null'); if (sv) { V.view = sv.view || 'work'; V.grade = sv.grade || ''; V.school = sv.school || ''; V.week = sv.week === 'x' ? 'x' : (Number(sv.week) || 0); V.todo = !!sv.todo; V.sort = sv.sort === 'rate' ? 'rate' : ''; V.iss = Number(sv.iss) || 0; } } catch(e){}
+function saveV(){ try { sessionStorage.setItem('hs_view', JSON.stringify({ view:V.view, grade:V.grade, school:V.school, week:V.week, todo:V.todo, sort:V.sort, iss:V.iss })); } catch(e){} }
 function stuKey(s){ return s.name + '|' + s.school + '|' + s.grade; }
 
 function load(){
@@ -348,8 +377,12 @@ function load(){
     }),
     sbAll('/students?select=name,school,grade,enrolled,code,phone_student,phone_parent1,phone_parent2&order=name'),
     sbAll('/hwork_qa?select=id,sub_id,q,who,at&order=id').catch(function(){ return []; }),   // 답장 기다리는 질문 — 그것만 남은 학생은 알림톡에서 뺀다
-    window.HWT && HWT.loadCenters ? HWT.loadCenters(sbAll) : null   // 센터 학생 명단(수업 장소) — 맨 끝 자리, build 전에 (2026-12-17)
+    window.HWT && HWT.loadCenters ? HWT.loadCenters(sbAll) : null,   // 센터 학생 명단(수업 장소) — build 전에 (2026-12-17)
+    // 받은 요일별 (2026-12-19) — 최근 6주 출석·지각 기록과 특강 반 번호
+    sbAll('/attendance?date=gte.' + ymdAdd(kstToday(), -42) + '&status=in.(' + encodeURIComponent('출석') + ',' + encodeURIComponent('지각') + ')&select=id,date,class_id,student&order=id').catch(function(){ return null; }),
+    sbAll('/tt_classes?select=class_id,kind&kind=eq.' + encodeURIComponent('특강')).catch(function(){ return []; })
   ]).then(function(rs){
+    ATT = rs[5]; SPECIAL = {}; (rs[6] || []).forEach(function(c){ SPECIAL[c.class_id] = 1; });
     HWA.qaNeed(rs[1], rs[3]);
     build(rs[0], rs[1], rs[2]);
     document.getElementById('upd').textContent = '불러온 시각 ' + new Date().toTimeString().slice(0,5);
@@ -408,7 +441,8 @@ function build(asg, subs, stus){
   });
   works = works.filter(Boolean);
   works.sort(bookCmp);
-  D = { works: works, stus: stuMap };
+  D = { works: works, stus: stuMap, roster: roster };
+  buildIssues();
   fillFilters();
 }
 
@@ -454,12 +488,168 @@ function chipStu(s, r){
   return '<span class="chip done">'+esc(s.name)+'<small>'+esc(meta)+(sc?' · '+esc(sc):'')+'</small>'+(reviewed(r)?'<em>오답 ✓</em>':'')+'</span>';
 }
 
+
+/* ══ 받은 요일별 — 주간지(wkly) DAY 진행 (2026-12-19 원장님) ══════════════════
+ * "수요일에 받아간 친구, 목요일에 받아간 친구… 학년별로 요일별 수령자 리스트, 며칠차 과제를 했는지"
+ * 결정: 받은 날 = 그 호의 주(수~화)에 실제 출석·지각한 첫 수업일(특강 반 제외, 결석만 있으면 '미수령')
+ *       기한 = 받은 다음 날부터 하루에 DAY 하나씩 — DAYk 는 받은 날 + k일 밤까지
+ * DAY 완료 = 그 DAY 의 단원 과제(그 학생에게 배정된 것)를 모두 냄 · 오답하기까지 끝내면 진한 초록
+ * 출석 이름 잇기는 출석 현황 asKey 규칙(정확히 → 끝 A 떼고 → A 붙여서), 같은 이름이 둘 이상이면 잇지 않는다
+ * (학교가 다른 학생은 잇지 않는다 — 2026-10-24 지침). */
+var ATT = null, SPECIAL = {};
+var ISSUE1 = '2026-12-16';   // wkly 1호 = 정규 1주차 수요일 (hw-alim.js REG_FROM 과 같은 기준)
+var WD = ['일','월','화','수','목','금','토'];
+function kstToday(){ return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+function ymdAdd(y, n){ var m = String(y).match(/(\d{4})-(\d{2})-(\d{2})/); var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n)); return d.toISOString().slice(0, 10); }
+function ymdLabel(y){ var m = String(y).match(/\d{4}-(\d{2})-(\d{2})/); var d = new Date(y + 'T00:00:00Z'); return (+m[1]) + '/' + (+m[2]) + ' (' + WD[d.getUTCDay()] + ')'; }
+function issueStart(n){ return ymdAdd(ISSUE1, 7 * (n - 1)); }
+function buildIssues(){
+  var iss = {};
+  D.works.forEach(function(w){
+    var m = w.code.match(/^wkly shueguk (\S+) (\d+)호 · DAY(\d+)/i); if (!m) return;
+    var n = +m[2], g = m[1], k = g + '|' + n;
+    if (!iss[k]) iss[k] = { key: k, grade: g, no: n, start: issueStart(n), days: {} };
+    var d = +m[3]; (iss[k].days[d] = iss[k].days[d] || []).push(w);
+  });
+  D.issues = iss;
+  // 출석 이름 → 학생 키 (asKey 규칙, 겹치면 잇지 않음)
+  var byName = {};
+  D.roster.forEach(function(s){ (byName[s.name] = byName[s.name] || []).push(s); });
+  function one(n){ var a = byName[n]; return a && a.length === 1 ? a[0] : (a ? false : null); }
+  function resolve(p){
+    p = tr(p).replace(/^\([^)]*\)\s*/, '').replace(/\([^)]*\)\s*$/, '');
+    if (!p) return null;
+    var r = one(p); if (r !== null) return r || null;
+    if (/A$/.test(p)) { r = one(p.slice(0, -1)); if (r !== null) return r || null; }
+    else { r = one(p + 'A'); if (r !== null) return r || null; }
+    return null;
+  }
+  var seen = {}, map = {};
+  (ATT || []).forEach(function(a){
+    if (SPECIAL[a.class_id]) return;
+    var key = a.student, s = seen.hasOwnProperty(key) ? seen[key] : (seen[key] = resolve(key));
+    if (!s) return;
+    var sk = stuKey(s); (map[sk] = map[sk] || []).push(String(a.date).slice(0, 10));
+  });
+  Object.keys(map).forEach(function(k){ map[k].sort(); });
+  D.attBy = map;
+}
+function issueNos(){
+  var ns = {}; Object.keys(D.issues || {}).forEach(function(k){ ns[D.issues[k].no] = 1; });
+  return Object.keys(ns).map(Number).sort(function(a, b){ return b - a; });
+}
+function curIssue(){
+  var ns = issueNos(); if (!ns.length) return 0;
+  if (V.iss && ns.indexOf(V.iss) >= 0) return V.iss;
+  var t = kstToday(), cur = ns.filter(function(n){ return issueStart(n) <= t; });
+  return cur.length ? cur[0] : ns[ns.length - 1];
+}
+/* 한 호 × 학생 한 명의 DAY 진행 */
+function dayState(I, s, today){
+  var k = stuKey(s), att = (D.attBy && D.attBy[k]) || [], end = ymdAdd(I.start, 6);
+  var got = att.filter(function(d){ return d >= I.start && d <= end; })[0] || '';
+  var dn = Object.keys(I.days).map(Number).sort(function(a, b){ return a - b; });
+  var cells = [], late = 0, due = 0, sub = 0, lateWorks = [];
+  dn.forEach(function(d){
+    var ws = I.days[d].filter(function(w){ return w.assigned.some(function(x){ return stuKey(x) === k; }); });
+    if (!ws.length) return;
+    var nSub = ws.filter(function(w){ return w.done[k]; }).length, nRv = ws.filter(function(w){ return reviewed(w.done[k]); }).length;
+    var dl = got ? ymdAdd(got, d) : '', st;
+    if (nSub === ws.length) { st = nRv === ws.length ? 'rv' : 'sub'; sub++; }
+    else if (dl && dl < today) { st = 'late'; late++; ws.forEach(function(w){ if (!w.done[k]) lateWorks.push(w); }); }
+    else if (dl && dl === today) st = nSub ? 'part today' : 'today';
+    else st = nSub ? 'part' : 'wait';
+    if (dl && dl <= today) due++;
+    cells.push({ d: d, st: st, dl: dl, n: ws.length, nSub: nSub, nRv: nRv, ws: ws });
+  });
+  return { got: got, cells: cells, late: late, due: due, sub: sub, lateWorks: lateWorks };
+}
+function dayRows(){
+  var no = curIssue(), today = kstToday(), q = qOf(), out = [];
+  Object.keys(D.issues).forEach(function(key){
+    var I = D.issues[key]; if (I.no !== no) return;
+    if (V.grade && V.grade !== I.grade) return;
+    var seen = {};
+    Object.keys(I.days).forEach(function(d){ I.days[d].forEach(function(w){ w.assigned.forEach(function(s){
+      var k = stuKey(s); if (seen[k] || !stuOn(s)) return; seen[k] = 1;
+      if (q && s.name.replace(/\s+/g, '').toLowerCase().indexOf(q) < 0) return;
+      var st = dayState(I, s, today); if (!st.cells.length) return;
+      out.push({ I: I, s: s, st: st });
+    }); }); });
+  });
+  return out;
+}
+var GORD = ['중1','중2','중3','고1','고2','고3'];
+function renderDays(){
+  var rows = dayRows(), no = curIssue(), today = kstToday();
+  if (!no) return '<div class="empty">아직 배정한 주간지(wkly shueguk) 과제가 없습니다.</div>';
+  if (ATT === null) return '<div class="empty err">출석 기록을 읽지 못해 받은 날을 알 수 없어요. [새로고침]을 눌러 주세요.</div>';
+  var groups = {};
+  rows.forEach(function(r){ var gk = r.I.grade + '|' + (r.st.got || '~'); (groups[gk] = groups[gk] || { I: r.I, got: r.st.got, rows: [] }).rows.push(r); });
+  var keys = Object.keys(groups).sort(function(a, b){
+    var ga = groups[a], gb = groups[b];
+    return GORD.indexOf(ga.I.grade) - GORD.indexOf(gb.I.grade) || (ga.got || '9').localeCompare(gb.got || '9');
+  });
+  var html = '<div class="dleg"><span><span class="dd rv">●</span> 오답까지 끝냄</span><span><span class="dd sub">◐</span> 제출함</span><span><span class="dd part">일부</span> 단원 일부만</span><span><span class="dd today">오늘</span> 오늘 밤까지</span><span><span class="dd late">밀림</span> 기한이 지났는데 안 냄</span><span><span class="dd wait">○</span> 아직 기한 전</span></div>';
+  var shown = 0;
+  keys.forEach(function(gk){
+    var G = groups[gk], list = G.rows;
+    if (V.todo) list = list.filter(function(r){ return r.st.late; });
+    if (!list.length) return;
+    list.sort(function(a, b){ return b.st.late - a.st.late || a.s.name.localeCompare(b.s.name, 'ko'); });
+    var nLate = G.rows.filter(function(r){ return r.st.late; }).length;
+    html += '<div class="dgrp"><b>' + esc(G.I.grade) + ' · ' + (G.got ? ymdLabel(G.got) + ' 수령' : '미수령 (이번 주 출석 기록 없음)') + '</b>' +
+      '<small>' + G.rows.length + '명' + (G.got ? ' · 마지막 DAY 기한 ' + ymdLabel(ymdAdd(G.got, Math.max.apply(null, Object.keys(G.I.days).map(Number)))) : '') + '</small>' +
+      (nLate ? '<small class="late">밀린 학생 ' + nLate + '명</small><button type="button" class="alimw" data-dal="' + esc(gk) + '">밀린 ' + nLate + '명 알림톡</button>' : '') + '</div>';
+    list.forEach(function(r){
+      shown++;
+      var st = r.st, meta = [shortSchool(r.s.school), shortGrade(r.s.grade)].filter(Boolean).join(' ');
+      var cells = st.cells.map(function(c){
+        var cls = c.st, txt = c.st === 'rv' ? '●' : c.st === 'sub' ? '◐' : c.st === 'late' ? (c.nSub ? c.nSub + '/' + c.n : '밀림') : /today/.test(c.st) ? (c.nSub ? c.nSub + '/' + c.n : '오늘') : c.nSub ? c.nSub + '/' + c.n : '○';
+        var tip = 'DAY' + (c.d < 10 ? '0' : '') + c.d + ' · 단원 ' + c.n + '개 중 제출 ' + c.nSub + ' · 오답 끝냄 ' + c.nRv + (c.dl ? ' · 기한 ' + ymdLabel(c.dl) + '까지' : ' · 받은 날을 몰라 기한 없음');
+        return '<span class="dd ' + cls + '" title="' + esc(tip) + '"><i>' + (c.d < 10 ? '0' : '') + c.d + '</i>' + txt + '</span>';
+      }).join('');
+      var sum = st.got ? (st.late ? '<b>DAY ' + st.late + '개 밀림</b>' : '<b>' + st.sub + ' / ' + st.cells.length + '</b>') + '오늘까지 ' + Math.min(st.due, st.cells.length) + '개 · 제출 ' + st.sub
+                       : '<b>' + st.sub + ' / ' + st.cells.length + '</b>받은 날 모름';
+      html += '<div class="drow' + (st.late ? ' late' : '') + '"><span class="nm">' + esc(r.s.name) + '<small>' + esc(meta) + '</small></span><span class="dds">' + cells + '</span><span class="dsum">' + sum + '</span></div>';
+    });
+  });
+  if (!shown) html += '<div class="empty">' + (V.todo ? '밀린 학생이 없어요.' : '조건에 맞는 학생이 없어요.') + '</div>';
+  return html;
+}
+function dayTiles(){
+  var rows = dayRows(), got = rows.filter(function(r){ return r.st.got; }).length;
+  var late = rows.filter(function(r){ return r.st.late; }).length;
+  var all = rows.filter(function(r){ return r.st.sub === r.st.cells.length; }).length;
+  return '<div class="tile"><b>' + rows.length + '</b><span>배정받은 학생</span></div>' +
+    '<div class="tile"><b>' + got + '<small> / ' + rows.length + '</small></b><span>받은 학생 (출석 기준)</span></div>' +
+    '<div class="tile hl"><b>' + late + '</b><span>밀린 학생</span></div>' +
+    '<div class="tile"><b>' + all + '</b><span>DAY 모두 제출</span></div>';
+}
+function dayAlim(gk){
+  var parts = gk.split('|'), today = kstToday(), list = [], title = '';
+  dayRows().forEach(function(r){
+    if (r.I.grade !== parts[0] || (r.st.got || '~') !== parts[1] || !r.st.late) return;
+    title = r.I.grade + ' ' + r.I.no + '호 · ' + (r.st.got ? ymdLabel(r.st.got) + ' 수령' : '미수령');
+    r.st.lateWorks.forEach(function(w){ list.push({ stu: r.s, code: w.code, kind: 'none' }); });
+  });
+  HWA.open(list, title + ' · 기한이 지난 DAY 를 내지 않은 학생');
+}
+
 function render(){
   if (!D) return;
   saveV();
   document.querySelectorAll('#views button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === V.view); });
   var fs = document.getElementById('fSort'); fs.style.display = V.view === 'stu' ? '' : 'none'; fs.value = V.sort;
+  var DAYV = V.view === 'day';
+  var fi = document.getElementById('fIss'), ns = issueNos(), cn = curIssue();
+  fi.innerHTML = ns.map(function(n){ return '<option value="'+n+'"'+(n===cn?' selected':'')+'>'+HWA.weekName(6 + n)+' ('+n+'호)</option>'; }).join('');
+  fi.style.display = DAYV && ns.length ? '' : 'none';
+  document.getElementById('fWeek').style.display = DAYV ? 'none' : (document.getElementById('fWeek').options.length > 1 ? '' : 'none');
+  document.getElementById('fTodoL').textContent = DAYV ? '밀린 학생만' : '다 내지 않은 것만';
+  document.getElementById('alimAll').style.display = DAYV ? 'none' : '';
   document.getElementById('fFind').placeholder = V.view === 'work' ? '과제 제목 찾기 (예: 단어 형성)' : '학생 이름 찾기';
+  if (DAYV){ document.getElementById('tiles').innerHTML = dayTiles(); document.getElementById('list').innerHTML = renderDays(); return; }
   var q = qOf();
   // 요약 — 거르기(학년·학교)를 반영한 배정 수
   var tot = 0, sub = 0, rev = 0, wn = 0, sset = {};
@@ -572,6 +762,7 @@ document.getElementById('fGrade').addEventListener('change', function(e){ V.grad
 document.getElementById('fSchool').addEventListener('change', function(e){ V.school = e.target.value; render(); });
 document.getElementById('fWeek').addEventListener('change', function(e){ V.week = e.target.value === 'x' ? 'x' : (Number(e.target.value) || 0); render(); });
 document.getElementById('fSort').addEventListener('change', function(e){ V.sort = e.target.value; render(); });
+document.getElementById('fIss').addEventListener('change', function(e){ V.iss = Number(e.target.value) || 0; render(); });
 document.getElementById('fTodo').addEventListener('change', function(e){ V.todo = e.target.checked; render(); });
 document.getElementById('fFind').addEventListener('input', function(e){ V.q = e.target.value; render(); });
 /* 미제출·오답하기 중 알림톡 (2026-11-25) — 지금 거르기(학년·학교·찾기·다 내지 않은 것만)로 보이는 과제, 또는 한 과제 */
@@ -603,6 +794,8 @@ document.getElementById('alimAll').addEventListener('click', function(){
   HWA.open(list, '과제 ' + ws.length + '개' + (scope ? ' · ' + scope : '') + '에서 미제출·오답하기 중인 학생');
 });
 document.getElementById('list').addEventListener('click', function(e){
+  var dal = e.target.closest('[data-dal]');
+  if (dal) { dayAlim(dal.dataset.dal); return; }
   var aw = e.target.closest('[data-aw]');
   if (aw) { var w = D.works[+aw.dataset.aw]; HWA.open(alimTargets([w]), HWA.shortTitle(w.code)); return; }
   var b = e.target.closest('.rhead'); if (!b) return;
