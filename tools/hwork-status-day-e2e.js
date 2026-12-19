@@ -64,6 +64,8 @@ const ATT = [
   ok((await names()) === '나나', '[밀리지 않은 학생] 칸 — 받았고 밀린 DAY 없는 학생');
   await p.click('#tiles [data-dt="got"]'); await p.waitForTimeout(80);
   ok((await names()) === '가가,나나,마마A', '[받은 학생] 칸 — 미수령 빼고');
+  await p.click('#tiles [data-dt="nogot"]'); await p.waitForTimeout(80);
+  ok((await names()) === '다다,라라' && (await p.textContent('.dfil')).includes('출석·지각 기록이 없는') && (await p.textContent('#tiles')).replace(/\s+/g, '').includes('2미수령학생'), '[미수령 학생] 칸 — 이번 주 출석 기록 없는 학생');
   await p.click('.dfil [data-dt=""]'); await p.waitForTimeout(80);
   ok((await p.$$('.drow')).length === 5 && !(await p.isVisible('.dfil')), '[전체 보기]로 되돌림');
   await p.check('#fTodo'); await p.waitForTimeout(80);
