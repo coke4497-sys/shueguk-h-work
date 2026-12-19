@@ -424,6 +424,21 @@ function rpc(fn, p) {
   await ta.reload(); await ta.waitForSelector('.wl');
   ok(!(await ta.locator('.wl [data-wopen="59|3"]').count()), '[답장 없이 목록에서 빼기] — 새로고침해도 다시 안 나옴');
   DB.draftPost = [];
+  // 다시 입력하기 요청 — 목록에서 바로 제출 초기화 (2026-12-20 원장님)
+  { const sv = DB.sub; DB.sub = Object.assign({}, sv, { id: 61, name: '다시요청', code: sv.code, ts: '2026-12-20 02:25', got: 1, total: 3 });
+    DB.qa.push({ id: 95, sub_id: 61, q: '1', who: '학생', name: '다시요청', body: '[다시 입력하기 요청] 2번을 잘못 눌렀어요', mine: '', at: '2026-12-20T02:25:00Z', read_at: null, s: Object.assign({}, sv, { id: 61, name: '다시요청', checked: {} }) });
+    await ta.reload(); await ta.waitForSelector('.wl [data-wopen="61|1"]');
+    ok(await ta.locator('.wl .wrow:has([data-wopen="61|1"]) .cls.rdo').count() === 1 && !(await ta.locator('.wl .wrow:has([data-wopen="61|1"]) .cls:not(.rdo)').count()), '질문 목록 — 다시 입력하기 요청 줄에 [요청대로 제출 초기화](수업에서 처리 대신)');
+    const d0 = (DB.subDel || []).length, q0 = DB.calls.filter(c => c.fn === 'qa-post').length;
+    await ta.click('.wl .wrow:has([data-wopen="61|1"]) .cls.rdo'); await ta.waitForFunction(() => !document.querySelector('.wl [data-wopen="61|1"]'));
+    const pst = DB.calls.filter(c => c.fn === 'qa-post').slice(q0);
+    ok((DB.subDel || []).length === d0 + 1 && DB.subDel.slice(-1)[0].includes('id=eq.61') && pst.length === 1 && pst[0].r.sub_id === 61 && pst[0].r.who === '선생님', '[요청대로 제출 초기화] — 답장 한 줄 남긴 뒤 그 제출 삭제, 목록에서 빠짐');
+    DB.qa = DB.qa.filter(m => m.sub_id !== 61); DB.sub = sv; }
+  // 목록에서 연 채점 화면 — 같은 탭 · 뒤로 가기는 질문 목록 (2026-12-20 원장님 "뒤로 가기 버튼이 없어")
+  { await ta.reload(); await ta.waitForSelector('.wl [data-wopen]'); const k = await ta.getAttribute('.wl [data-wopen]', 'data-wopen'); await ta.click('.wl [data-wopen="' + k + '"]');
+    const a = ta.locator('.wl .wact a').first(); ok(!(await a.getAttribute('target')) && (await a.getAttribute('href')).includes('from=wl'), '질문 목록 — 채점 화면 링크는 같은 탭(from=wl)');
+    await ta.goto(U + 'hwork_result.html?sid=' + DB.sub.id + '&q=1&from=wl'); await ta.waitForSelector('#backList');
+    ok((await ta.textContent('#backList')).includes('답장을 기다리는 질문') && /hwork_result\.html/.test(await ta.getAttribute('#backList', 'href')), '목록에서 연 채점 화면 — 맨 위 [← 답장을 기다리는 질문]'); }
   await ta.goto(U + 'hwork_result.html'); await ta.waitForSelector('.wl');
   DB.reqFail = 1;   // 구글 서버가 처음엔 오류 화면 → 다시 보내 성공(2026-12-10)
   await ta.click('#genAll'); await ta.waitForFunction(() => (document.getElementById('wmsg') || {}).textContent.includes('요청했어요'), null, { timeout: 15000 });
