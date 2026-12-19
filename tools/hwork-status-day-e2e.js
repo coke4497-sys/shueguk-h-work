@@ -56,6 +56,16 @@ const ATT = [
   ok(by['라라'] && by['다다'] && by['라라'].cells.join() === 'wait,wait,wait', '특강 반만·지난주 출석은 미수령 · 기한 없음');
   ok((await p.textContent('#tiles')).replace(/\s+/g, '').includes('5배정받은학생') && (await p.textContent('#tiles')).replace(/\s+/g, '').includes('3/5받은학생'), '요약 타일 — 5명 중 3명 수령');
   if (SHOT) await p.screenshot({ path: path.join(SHOT, 'status-day.png'), fullPage: true });
+  const names = () => p.$$eval('.drow .nm', e => e.map(x => x.firstChild.textContent).sort().join());
+  ok((await p.textContent('#tiles')).replace(/\s+/g, '').includes('1밀리지않은학생') && !(await p.textContent('#tiles')).includes('DAY 모두'), '요약 타일 — 밀리지 않은 학생 1명 (DAY 모두 제출 없앰)');
+  await p.click('#tiles [data-dt="late"]'); await p.waitForTimeout(80);
+  ok((await names()) === '가가,마마A' && await p.isVisible('.dfil') && (await p.getAttribute('#tiles [data-dt="late"]', 'class')).includes('on'), '[밀린 학생] 칸 누르면 그 학생만 · 안내 줄');
+  await p.click('#tiles [data-dt="ok"]'); await p.waitForTimeout(80);
+  ok((await names()) === '나나', '[밀리지 않은 학생] 칸 — 받았고 밀린 DAY 없는 학생');
+  await p.click('#tiles [data-dt="got"]'); await p.waitForTimeout(80);
+  ok((await names()) === '가가,나나,마마A', '[받은 학생] 칸 — 미수령 빼고');
+  await p.click('.dfil [data-dt=""]'); await p.waitForTimeout(80);
+  ok((await p.$$('.drow')).length === 5 && !(await p.isVisible('.dfil')), '[전체 보기]로 되돌림');
   await p.check('#fTodo'); await p.waitForTimeout(80);
   ok((await p.$$eval('.drow .nm', e => e.map(x => x.firstChild.textContent))).join() === '가가,마마A', '밀린 학생만');
   await p.click('.dgrp [data-dal]'); await p.waitForSelector('#hwa'); await p.waitForTimeout(80);
