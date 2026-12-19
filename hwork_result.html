@@ -321,8 +321,8 @@ async function loadPrev(){
     const pairs={};   // 'code|q' -> 이 제출의 문항 번호
     if(Object.keys(BANK).length){
       const idToQ={}; Object.keys(BANK).forEach(n=>{ (idToQ[BANK[n]]=idToQ[BANK[n]]||[]).push(n); });
-      const hws=await sb('/hwork_homeworks?select=code,data&limit=2000');
-      (hws||[]).forEach(h=>{ const b=h.data&&h.data.bank; if(!b||typeof b!=='object') return;
+      const hws=await sb('/hwork_homeworks?select=code,bank:data->bank&data->bank=not.is.null&limit=2000');   // 문항 은행 과제의 bank 칸만 (2026-12-19 — 과제 전체 data 를 받지 않게)
+      (hws||[]).forEach(h=>{ const b=h.bank; if(!b||typeof b!=='object') return;
         Object.keys(b).forEach(n=>{ (idToQ[b[n]]||[]).forEach(myq=>{ pairs[h.code+'|'+n]=myq; }); }); });
     }else Object.keys(SUB.detail||{}).forEach(n=>{ pairs[SUB.code+'|'+n]=n; });
     const codes=[...new Set(Object.keys(pairs).map(k=>k.slice(0,k.lastIndexOf('|'))))];
@@ -946,20 +946,20 @@ function draw(){
   fillDrafts();
 }
 async function boot(){
-  if(window.HWT&&HWT.loadCenters&&HWT.t) await HWT.loadCenters(sb);   // 센터 학생 명단(수업 장소) — 질문 목록 거르기 전에 (2026-12-17)
+  // 센터 학생 명단(수업 장소) — 학생을 거르기 전에 기다리되, 다른 읽기와 함께 보낸다 (2026-12-19 원장님 "h work 느려졌어요" — 차례로 기다리던 것을 동시에)
+  const cen=(window.HWT&&HWT.loadCenters&&HWT.t)?HWT.loadCenters(sb):Promise.resolve();
   if(!(window.HWT && HWT.t)) myName().then(n=>{ if(n) document.getElementById('backList').href='https://coke4497-sys.github.io/shueguk-h-work/hwork_teacher.html?t='+enc(n); });
-  if(!SID || !/^\d{1,18}$/.test(SID)) return waitList();
-  try{ SUB=(await sb('/hwork_submissions?select=*&id=eq.'+SID))[0]; }catch(e){}
+  if(!SID || !/^\d{1,18}$/.test(SID)) return waitList(false, cen);
+  try{ SUB=(await Promise.all([sb('/hwork_submissions?select=*&id=eq.'+SID), cen]))[0][0]; }catch(e){}
   if(!SUB){ $('view').innerHTML='<div class="wl"><p>제출 기록을 찾지 못했습니다.</p></div>'; return; }
   await Promise.all([loadQs(SUB), loadQa(), loadRt(), loadPh()]);
-  await loadDrafts();
-  await loadPrev();
+  await Promise.all([loadDrafts(), loadPrev()]);   // 초안은 대화·사진 번호가 있어야 맞춘다
   alimReady();
   draw();
   if(OPENQ){ const t=document.getElementById('rvq'+OPENQ); if(t) t.scrollIntoView({ block:'start' }); }
   CTX.ui.open.forEach(q=>markRead(q));   // 열어 둔 카드의 학생 글은 읽음 — '새' 표시는 이번 화면에서는 남겨 두고 다음부터 사라짐
   setInterval(async()=>{ if(document.hidden || document.querySelector('textarea[data-rin]:focus') || Object.values(PEND).some(l=>l.length)) return;
-    const before=QA.length, nd=Object.keys(DRAFT).length; await loadQa(); await loadPh(); await loadDrafts(); if(QA.length!==before || Object.keys(DRAFT).length!==nd) draw(); }, 30000);
+    const before=QA.length, nd=Object.keys(DRAFT).length; await Promise.all([loadQa(), loadPh()]); await loadDrafts(); if(QA.length!==before || Object.keys(DRAFT).length!==nd) draw(); }, 30000);
 }
 /* 주소 없이 열면 — 답장을 기다리는 질문(마지막 글이 학생) 목록 */
 /* [잘 고쳤습니다]로 확인한 질문은 답장 기다림에서 뺀다 (2026-12-17 원장님 "질문 목록 고치기" — 결과 화면 qaFlag·채점 목록과 같은 규칙:
@@ -980,7 +980,7 @@ async function wlQaRows(){
   return rows;
 }
 function wlChecked(m){ const ck=m&&m.s&&(m.s.checked||{})[String(m.q)]; return !!(ck&&String(ck.at||'')>=kst(m.at)); }
-async function waitList(re){
+async function waitList(re, cen){
   if(re){   // 다시 읽기 — 다른 탭(문제·채점 화면)에서 답장을 보냈으면 목록에서 빼기 (2026-12-04 원장님 "보냈는데 리스트가 지워지지 않아요")
     let rows=[]; try{ rows=await wlQaRows(); }catch(e){ return; }
     const last={}; rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(!(k in last)) last[k]=r; });
@@ -994,14 +994,14 @@ async function waitList(re){
     if(keep.length!==WL.rows.length||add.length||moved){ WL.rows=keep.concat(add); wlSortRows(); await wlLoadDrafts(); wlDraw(); wlReplyLoad(); }
     return;
   }
-  let rows=[];
-  try{ rows=await wlQaRows(); }catch(e){}
+  const pRows=wlQaRows().catch(()=>[]), pClr=wlCleared(), pDr=wlDraftsFetch(), pPh=wlPhotoLoad();   // 서로 기다리지 않게 한꺼번에 보낸다 (2026-12-19)
+  const [rows, clr]=await Promise.all([pRows, pClr, cen]);
   const seen=new Set(), wait=[];
-  const clr=await wlCleared();
   rows.forEach(r=>{ const k=r.sub_id+'|'+r.q; if(seen.has(k)) return; seen.add(k); if(r.who==='학생'&&!wlChecked(r)&&r.s&&(!window.HWT||HWT.mine(r.s.teacher, r.s.code, r.s.grade, r.s.ts, r.s.school, r.s.name))&&!clr.has(k+'|'+r.id)) wait.push(r); });
-  WL.rows=wait; WL.qa=rows; wlSortRows(); await wlLoadDrafts(); await wlPhotoLoad(); wlDraw();
+  WL.rows=wait; WL.qa=rows; wlSortRows(); await wlLoadDrafts(pDr); wlDraw();
+  pPh.then(()=>wlDraw());   // 서술형 채점 대기 칸은 받는 대로 채운다
   wlReplyLoad();
-  if(!WL.timer){ const tick=async()=>{ if(document.hidden||WL.busy||document.querySelector('.wl textarea[data-wk]:focus')) return; await waitList(true); const n=Object.keys(WL.drafts).length, pk=(WL.photo||[]).map(w=>w.sub_id+'|'+w.q+'|'+(w.d?w.d.id:'')).join(','); await wlLoadDrafts(); await wlPhotoLoad();   // 첨삭 초안 목록도 다시 읽는다(2026-12-12 — 처음 열 때만 읽어 나중에 생긴 백지 테스트 초안이 안 보였다)
+  if(!WL.timer){ const tick=async()=>{ if(document.hidden||WL.busy||document.querySelector('.wl textarea[data-wk]:focus')) return; await waitList(true); const n=Object.keys(WL.drafts).length, pk=(WL.photo||[]).map(w=>w.sub_id+'|'+w.q+'|'+(w.d?w.d.id:'')).join(','); await Promise.all([wlLoadDrafts(), wlPhotoLoad()]);   // 첨삭 초안 목록도 다시 읽는다(2026-12-12 — 처음 열 때만 읽어 나중에 생긴 백지 테스트 초안이 안 보였다)
     if(Object.keys(WL.drafts).length!==n || (WL.photo||[]).map(w=>w.sub_id+'|'+w.q+'|'+(w.d?w.d.id:'')).join(',')!==pk) wlDraw(); };
     WL.timer=setInterval(tick, 30000);
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden) tick(); }); }   // 화면으로 돌아올 때도 사진 첨삭 초안까지 다시 읽는다(Codex 검토)
@@ -1119,10 +1119,10 @@ async function wlClearAll(){
   if(window.shuegukActivity) shuegukActivity('H WORK', '질문 목록 치우기', rows.length+'개', '', false);
   toast('질문 '+rows.length+'개를 목록에서 치웠어요');
 }
-async function wlLoadDrafts(){
+function wlDraftsFetch(){ return sb('/hwork_qa_drafts?select=id,sub_id,q,after_id,kind,body,note&used_at=is.null&dismissed_at=is.null&order=id.desc&limit=2000').catch(()=>[]); }
+async function wlLoadDrafts(pre){
   const d={};
-  try{ (await sb('/hwork_qa_drafts?select=id,sub_id,q,after_id,kind,body,note&used_at=is.null&dismissed_at=is.null&order=id.desc&limit=2000')||[])
-    .forEach(x=>{ const k=x.sub_id+'|'+x.q; if(!d[k]) d[k]=x; }); }catch(e){}
+  ((await (pre||wlDraftsFetch()))||[]).forEach(x=>{ const k=x.sub_id+'|'+x.q; if(!d[k]) d[k]=x; });
   WL.drafts={}; WL.rows.forEach(r=>{ const x=d[wlKey(r)]; if(x&&Number(x.after_id)===Number(r.id)) WL.drafts[wlKey(r)]=x; });
 }
 function wlText(k){ return k in WL.text ? WL.text[k] : ((WL.drafts[k]||{}).body||''); }
@@ -1130,14 +1130,15 @@ function wlText(k){ return k in WL.text ? WL.text[k] : ((WL.drafts[k]||{}).body|
 async function wlPhotoLoad(){
   /* 서술형 채점을 기다리는 답안 (2026-12-12 원장님 "이 리스트에서 보여야 해요") — 사진을 올렸거나 클로슈 첨삭 초안이 있는데
      검사 기록(marks)이 아직 없는 문항. 초안이 아직 없어도(순찰 전) '초안 만드는 중'으로 보인다. */
-  let dr=[], ph=[];
-  try{ dr=await sb('/hwork_qa_drafts?select=id,sub_id,q,after_id,kind,mark,created_at&after_id=lt.0&used_at=is.null&dismissed_at=is.null&order=id.desc&limit=500')||[]; }catch(e){}
-  try{ ph=await sb('/hwork_answer_photos?select=sub_id,q,id&order=id.desc&limit=1000')||[]; }catch(e){}
+  const [dr, ph]=await Promise.all([
+    sb('/hwork_qa_drafts?select=id,sub_id,q,after_id,kind,mark,created_at&after_id=lt.0&used_at=is.null&dismissed_at=is.null&order=id.desc&limit=500').then(x=>x||[]).catch(()=>[]),
+    sb('/hwork_answer_photos?select=sub_id,q,id&order=id.desc&limit=1000').then(x=>x||[]).catch(()=>[]) ]);
   const want={};
   ph.forEach(x=>{ const k=x.sub_id+'|'+x.q; if(!want[k]) want[k]={ sub_id:x.sub_id, q:String(x.q), d:null }; });
   dr.forEach(x=>{ const k=x.sub_id+'|'+x.q; const w=want[k]||(want[k]={ sub_id:x.sub_id, q:String(x.q), d:null }); if(!w.d) w.d=x; });
   const ids=[...new Set(Object.values(want).map(w=>w.sub_id))], subs={};
-  for(let i=0;i<ids.length;i+=100){ try{ (await sb('/hwork_submissions?select=id,name,school,grade,code,teacher,ts,marks&id=in.('+ids.slice(i,i+100).join(',')+')')||[]).forEach(x=>subs[x.id]=x); }catch(e){} }
+  const jobs=[]; for(let i=0;i<ids.length;i+=100) jobs.push(sb('/hwork_submissions?select=id,name,school,grade,code,teacher,ts,marks&id=in.('+ids.slice(i,i+100).join(',')+')').then(xs=>(xs||[]).forEach(x=>subs[x.id]=x)).catch(()=>{}));
+  await Promise.all(jobs);
   WL.photo=Object.values(want).filter(w=>{ const s=subs[w.sub_id]; if(!s) return false; w.s=s;
       if(((s.marks||{})[w.q]||{}).v) return false;
       return !window.HWT||HWT.mine(s.teacher, s.code, s.grade, s.ts, s.school, s.name); })
