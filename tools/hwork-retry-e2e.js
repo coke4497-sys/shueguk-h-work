@@ -30,6 +30,7 @@ function rpc(fn, p) {
   DB.calls.push({ fn, p });
   if (fn === 'hwork_submit') {
     DB.lastSubmit = p;
+    if (DB.already) return { ok: false, error: 'already', already: true, id: 41, message: '이미 제출한 과제예요. 다시 풀어야 하면 결과 화면의 [다시 입력하기]로 선생님께 요청해 주세요.' };
     const r = grade(p.answers || {});
     DB.row = { id: 41, key: 'abcdef0123456789abcdef0123456789', detail: r.detail, got: r.got, total: r.total, retry: null, review: null,
       teacher: p.teacher, code: p.code, name: p.name };
@@ -215,6 +216,21 @@ function rpc(fn, p) {
   await p2.click('#submit'); await p2.waitForTimeout(600);
   ok(await p2.locator('#retryBox').count() === 0 && /4\s*\/ 4/.test(await p2.textContent('#report')), '다 맞히면 다시 풀기 없음');
   ok(await p2.locator('.hpop').count() === 0, '같은 제출은 클리어 팝업을 다시 띄우지 않음');
+
+  // 같은 과제 두 번 내기 막기(리포트 123) — 서버가 already 로 거절하면 '채점 오류' 대신 이미 제출 안내
+  DB.already = true;
+  const pA = await ctx.newPage(); pA.on('dialog', d => d.accept());
+  await pA.goto('http://localhost:' + PORT + '/hwork.html'); await pA.waitForTimeout(600);
+  await pA.selectOption('#teacherSel', '이수경'); await pA.waitForTimeout(300);
+  await pA.selectOption('#codeSel', 'T세트'); await pA.waitForTimeout(600); await pA.click('.dnd-go');
+  await pA.click('#q1 .choices button:nth-child(3)'); await pA.fill('#q3 input', '나');
+  await pA.click('#q4 .ox button:nth-child(1)'); await pA.click('#q5 .choices button:nth-child(2)');
+  await pA.selectOption('#schoolSel', '무원고등학교'); await pA.selectOption('#gradeSel', '고2'); await pA.fill('#name', '정해인');
+  await pA.click('#submit'); await pA.waitForTimeout(600);
+  const tn = await pA.textContent('#topErr');
+  ok(tn.includes('이미 제출한 과제예요') && await pA.isHidden('#footer'), '이미 낸 과제: 제출 막고 이미 제출 안내');
+  ok(!(await pA.evaluate(() => document.body.innerText)).includes('채점 오류'), '이미 낸 과제: 채점 오류 문구 없음');
+  DB.already = false;
 
   // 학생 페이지에서 연 과제(nx 있음) — 한 번에 다 맞히면 클리어 팝업 · 다음 챕터 · 다른 H WORK 고르기
   const p3 = await ctx.newPage(); p3.on('dialog', d => d.accept());
