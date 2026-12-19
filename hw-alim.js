@@ -225,7 +225,8 @@
       + '<div class="sub">'+esc(CUR.title)+'<br>알림톡 종류는 ‘'+M.name+'’입니다. '+(CUR.mode === 'reply' ? '질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제가 있는 학생입니다. ' : '')
       +   (CUR.mode === 'assign' ? '방금 배정한 학생에게 과제가 나왔다고 알립니다. 보내지 않으려면 [닫기]를 눌러 주세요. 과제가 여럿이면 ‘첫 과제 외 n개’로 묶어 한 통만 보내요.</div>'
       :   '학생 한 명에게 하루 한 통만 가고, 과제가 여럿이면 ‘첫 과제 외 n개’로 묶어 보내요.</div>')
-      + (CUR.mode === 'reply' || CUR.mode === 'assign' ? '<div class="row"><span class="lb">보낼 학생</span><span class="pill on">'+(CUR.mode === 'assign' ? '배정한 학생 ' : '답장 완료 ')+gs.length+'명</span></div>'
+      + (CUR.mode === 'reply' || CUR.mode === 'assign' ? '<div class="row"><span class="lb">보낼 학생</span><span class="pill on">'+(CUR.mode === 'assign' ? '배정한 학생 ' : '답장 완료 ')+gs.length+'명</span>'
+      +   (function(){ var nOld = gs.filter(function(g){ return g.sent; }).length; return nOld ? '<span class="pill">이미 보냄 '+nOld+'명</span><span class="pill on">보낼 수 있는 학생 '+(gs.length - nOld)+'명</span>' : ''; })() + '</div>'
       : '<div class="row"><span class="lb">보낼 학생</span>'
       +   '<button type="button" class="pill'+(CUR.kinds.none?' on':'')+'" data-kind="none">미제출 '+nNone+'명</button>'
       +   '<button type="button" class="pill'+(CUR.kinds.ing?' on':'')+'" data-kind="ing">오답하기 중 '+nIng+'명</button></div>')
