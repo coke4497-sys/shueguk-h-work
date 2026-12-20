@@ -13,13 +13,14 @@ function png(w, h) { const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(w
   const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch('IHDR', ih), ch('IDAT', zlib.deflateSync(raw)), ch('IEND', Buffer.alloc(0))]); }
 const IMG = path.join(os.tmpdir(), 'hw-photo-test.png'); fs.writeFileSync(IMG, png(2400, 1800));
-const DB = { photos: [], put: [], del: [] };
+const DB = { photos: [], put: [], del: [], qa: [], post: [] };
 function rpc(fn, p) {
   if (fn === 'hwork_submit') { DB.sub = p; return { ok: true, id: 9, key: 'k'.repeat(32), result: { got: 1, total: 1, count: 2, detail: { '1': { type: 'ox', mine: 'O', ok: true, ans: 'O' }, '2': { type: 'essay', mine: String(p.answers[2] || ''), ok: null, ans: '예시 답' } } }, student: { teacher: '이수경', code: p.code, school: p.school, grade: p.grade, name: p.name } }; }
-  if (fn === 'hwork_photo_put') { DB.put.push(p); if (DB.photos.filter(x => x.q === p.q).length >= 3) return { ok: false, error: '3장까지' }; DB.photos.push({ id: DB.photos.length + 1, q: p.q, data: p.data }); return { ok: true, id: DB.photos.length }; }
+  if (fn === 'hwork_photo_put') { DB.put.push(p); if (DB.photos.filter(x => x.q === p.q).length >= (p.q === '0' ? 5 : 3)) return { ok: false, error: '3장까지' }; DB.photos.push({ id: DB.photos.length + 1, q: p.q, data: p.data }); return { ok: true, id: DB.photos.length }; }
   if (fn === 'hwork_photo_list') return { ok: true, photos: DB.photos };
   if (fn === 'hwork_photo_del') { DB.del.push(p); DB.photos = DB.photos.filter(x => x.id !== p.pid); return { ok: true }; }
-  if (fn === 'hwork_qa_list') return { ok: true, msgs: [] };
+  if (fn === 'hwork_qa_list') return { ok: true, msgs: DB.qa };
+  if (fn === 'hwork_qa_post') { DB.post.push(p); DB.qa.push({ id: 100 + DB.qa.length, q: p.q, who: '학생', body: p.text, at: '2026-12-20 20:00' }); return { ok: true, msgs: DB.qa, push: [] }; }
   return { ok: false };
 }
 const CODE = 'wkly shueguk 고1 1호 · DAY01 · 02 백지 테스트 · 화자의 세 모습';
@@ -72,6 +73,14 @@ const CODE = 'wkly shueguk 고1 1호 · DAY01 · 02 백지 테스트 · 화자�
   ok(await p.locator('#rvLb img').count() === 1, '누르면 크게 보기');
   if (SHOT) await p.screenshot({ path: SHOT + '/photo-result.png', fullPage: true });
   await p.click('#rvLb'); ok(await p.locator('#rvLb').count() === 0, '다시 누르면 닫힘');
+  ok(await p.locator('#rvq0').count() === 0, '선생님 과제 댓글이 없으면 댓글 칸·사진 칸 없음');
+  DB.qa.push({ id: 90, q: '0', who: '선생님', name: '이수경', body: '여기에 첨부할 수 있어요!', at: '2026-12-20 19:53' });
+  await p.evaluate(() => qaLoad()); await p.waitForTimeout(500);
+  ok(await p.locator('#rvq0 .rvph label.add input[type=file]').count() === 1, '과제 댓글 — 학생 [사진 올리기] (2026-12-20)');
+  await p.setInputFiles('#rvq0 .rvph input[type=file]', IMG); await p.waitForTimeout(1800);
+  ok(DB.put.some(x => x.q === '0') && await p.locator('#rvq0 .rvph img').count() === 1, '과제 댓글 사진 올림 — q 0');
+  ok(DB.post.length === 1 && DB.post[0].q === '0' && DB.post[0].text === '(사진 1장을 올렸어요)', '사진을 올리면 댓글 한 줄도 남김(선생님 알림)');
+  ok(await p.locator('#rvq2 .rvph img').count() === 2, '서술형 2번 사진과 섞이지 않음');
   ok(!errs.length, '페이지 오류 없음 ' + errs.join(' / '));
   console.log(`\n${pass} passed, ${fail} failed`); await b.close(); srv.close(); process.exit(fail ? 1 : 0);
 })();

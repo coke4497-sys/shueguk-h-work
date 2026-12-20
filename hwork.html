@@ -505,7 +505,7 @@ body.cardmode #qwrap{padding-bottom:90px}
 </style>
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261218a"></script>
+<script src="result_view.js?v=20261220a"></script>
 </head>
 <body>
 
@@ -1769,6 +1769,12 @@ body.cardmode #qwrap{padding-bottom:90px}
     const it=meta&&meta.code===RS.st.code&&meta.items&&meta.items[q];
     return !!((it&&it.photo) || /백지/.test(String(RS.st.code||'')) || (RS.photos||[]).some(p=>String(p.q)===String(q))); }
   function rsPhotoHtml(q){
+    if(String(q)==='0'){   // 과제 댓글 사진 (2026-12-20 원장님, 리포트 124) — 선생님 댓글이 있거나 이미 올린 사진이 있을 때, 5장까지
+      if(!RS.id) return '';
+      const l0=(RS.photos||[]).filter(p=>String(p.q)==='0'), c0=(RS.qa||[]).some(m=>String(m.q)==='0');
+      if(!c0 && !l0.length) return '';
+      return RV.photoBox(l0, { add:'rsPhotoAdd', del:'rsPhotoDel', q:'0', max:5, tip:l0.length?'올린 사진은 선생님 화면에 바로 보여요':'교재·공책에 쓴 것을 사진으로 올릴 수 있어요 (5장까지)' });
+    }
     if(!RS.id || !rsPhotoOk(q)) return '';
     const list=(RS.photos||[]).filter(p=>String(p.q)===String(q));
     return RV.photoBox(list, { add:'rsPhotoAdd', del:'rsPhotoDel', q, tip:list.length?'':'종이에 쓴 답을 사진으로 올려 주세요' });
@@ -1785,7 +1791,15 @@ body.cardmode #qwrap{padding-bottom:90px}
         const j=await sbRpc('hwork_photo_put', { p:{ id:RS.id, key:RS.key, q:String(q), data:p.data, w:p.w, h:p.h } });
         if(!j||!j.ok){ toast((j&&j.error)||'사진을 올리지 못했어요'); break; } }catch(e){ bad++; } }
     if(bad) toast('사진 '+bad+'장을 올리지 못했어요');
+    if(String(q)==='0' && files.length-bad>0) rsPhotoNote(files.length-bad);
     rsPhotoLoad();
+  }
+  /* 과제 댓글에 사진을 올리면 댓글 한 줄도 남긴다 — 담당 선생님 슈톡 알림·'답장 필요'로 올라가게 (2026-12-20) */
+  async function rsPhotoNote(n){
+    try{ const j=await sbRpc('hwork_qa_post', { p:{ id:RS.id, key:RS.key, q:'0', text:'(사진 '+n+'장을 올렸어요)' } });
+      if(!j||!j.ok) return; RS.qa=j.msgs||RS.qa;
+      (j.push||[]).forEach(id=>{ fetch('https://bangdbhqpphqqdwcledg.supabase.co/functions/v1/hwork-ask',{ method:'POST', headers:{ 'Content-Type':'text/plain' }, body:JSON.stringify({ task_id:id }), keepalive:true }).catch(()=>{}); });
+    }catch(e){}
   }
   async function rsPhotoDel(pid){
     if(!confirm('이 사진을 지울까요?')) return;

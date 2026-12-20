@@ -355,7 +355,7 @@
   function cmtHtml(c){
     const h=c.hooks||{}, msgs=msgsOf(c,'0'), box=h.comment?h.comment():'';
     if(!msgs.length && !box) return '';
-    return `<section class="rvcard cmt" id="rvq0"><h2>과제 댓글</h2><div class="cm">${c.mode==='student'?'선생님이 이 과제에 남긴 말이에요. 답글도 달 수 있어요.':'이 과제 전체에 대해 학생에게 말을 남깁니다. 학생 결과 화면 채점 결과 바로 아래에 보여요.'}</div>${msgs.length?thrHtml(c, msgs, h):'<div class="cm">아직 댓글이 없어요.</div>'}${box}</section>`;
+    return `<section class="rvcard cmt" id="rvq0"><h2>과제 댓글</h2><div class="cm">${c.mode==='student'?'선생님이 이 과제에 남긴 말이에요. 답글도 달 수 있어요.':'이 과제 전체에 대해 학생에게 말을 남깁니다. 학생 결과 화면 채점 결과 바로 아래에 보여요.'}</div>${msgs.length?thrHtml(c, msgs, h):'<div class="cm">아직 댓글이 없어요.</div>'}${h.photos?h.photos('0'):''}${box}</section>`;
   }
   function draw(el, c){
     css(); el._rv=c;
@@ -420,7 +420,7 @@
   function photoBox(list, opt){
     opt=opt||{}; list=list||[]; css();
     if(!list.length && !opt.add) return '';
-    return `<div class="rvph">${list.map(p=>`<span class="pi"><img src="${p.data}" alt="사진 답안" data-rvlb="1">${opt.del?`<button type="button" class="x" title="사진 지우기" onclick="${opt.del}(${Number(p.id)||0},'${esc(String(opt.q))}')">×</button>`:''}</span>`).join('')}${opt.add&&list.length<3?`<label class="add">사진 ${list.length?'더 ':''}올리기<input type="file" accept="image/*" multiple onchange="${opt.add}('${esc(String(opt.q))}',this)"></label>`:''}${opt.tip?`<span class="tip">${esc(opt.tip)}</span>`:''}</div>`;
+    return `<div class="rvph">${list.map(p=>`<span class="pi"><img src="${p.data}" alt="사진 답안" data-rvlb="1">${opt.del?`<button type="button" class="x" title="사진 지우기" onclick="${opt.del}(${Number(p.id)||0},'${esc(String(opt.q))}')">×</button>`:''}</span>`).join('')}${opt.add&&list.length<(opt.max||3)?`<label class="add">사진 ${list.length?'더 ':''}올리기<input type="file" accept="image/*" multiple onchange="${opt.add}('${esc(String(opt.q))}',this)"></label>`:''}${opt.tip?`<span class="tip">${esc(opt.tip)}</span>`:''}</div>`;
   }
   document.addEventListener('click', e=>{
     const im=e.target.closest&&e.target.closest('img[data-rvlb]');

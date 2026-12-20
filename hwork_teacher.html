@@ -431,7 +431,7 @@
       try{
         const [ph, dr]=await Promise.all([ P.ph, P.dr ]);
         const want={}, drq={};
-        ph.forEach(x=>{ (want[x.sub_id]||(want[x.sub_id]={}))[x.q]=1; });
+        ph.forEach(x=>{ if(String(x.q)==='0') return; (want[x.sub_id]||(want[x.sub_id]={}))[x.q]=1; });   // 과제 댓글 사진(q 0)은 채점 대상이 아니다
         dr.forEach(x=>{ (want[x.sub_id]||(want[x.sub_id]={}))[x.q]=1; (drq[x.sub_id]||(drq[x.sub_id]={}))[x.q]=x.mark||'초안'; });
         const ids=Object.keys(want); const mk={};
         for(let i=0;i<ids.length;i+=150){ (await sbAllRows('/hwork_submissions?select=id,marks&id=in.('+ids.slice(i,i+150).join(',')+')')).forEach(x=>{ mk[x.id]=x.marks||{}; }); }
