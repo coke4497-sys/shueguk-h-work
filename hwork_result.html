@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="gbank.css?v=20261206">
 <link rel="stylesheet" href="real.css?v=20261203">
-<script src="result_view.js?v=20261218a"></script>
+<script src="result_view.js?v=20261220a"></script>
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#e4efea;color:#33443c;font-family:'Gowun Dodum',sans-serif;font-size:15px;line-height:1.55}
@@ -959,7 +959,7 @@ function draw(){
         expl:q=>explHtml(q),
         mark:q=>markHtml(q),
         files:f=>fsHtml(f),
-        photos:q=>{ const l=PH.filter(p=>String(p.q)===String(q)); return l.length?RV.photoBox(l,{ tip:'학생이 올린 사진 '+l.length+'장 · 누르면 크게 보여요' }):''; },
+        photos:q=>{ const l=PH.filter(p=>String(p.q)===String(q)); return l.length?RV.photoBox(l,{ tip:(String(q)==='0'?'학생이 과제 댓글에 올린 사진 ':'학생이 올린 사진 ')+l.length+'장 · 누르면 크게 보여요' }):''; },
         msgEdit:m=>msgEditHtml(m),
         msgTools:m=>msgToolsHtml(m),
         opened:q=>markRead(q),
@@ -1165,7 +1165,7 @@ async function wlPhotoLoad(){
     sb('/hwork_qa_drafts?select=id,sub_id,q,after_id,kind,mark,created_at&after_id=lt.0&used_at=is.null&dismissed_at=is.null&order=id.desc&limit=500').then(x=>x||[]).catch(()=>[]),
     sb('/hwork_answer_photos?select=sub_id,q,id&order=id.desc&limit=1000').then(x=>x||[]).catch(()=>[]) ]);
   const want={};
-  ph.forEach(x=>{ const k=x.sub_id+'|'+x.q; if(!want[k]) want[k]={ sub_id:x.sub_id, q:String(x.q), d:null }; });
+  ph.forEach(x=>{ if(String(x.q)==='0') return; const k=x.sub_id+'|'+x.q; if(!want[k]) want[k]={ sub_id:x.sub_id, q:String(x.q), d:null }; });
   dr.forEach(x=>{ const k=x.sub_id+'|'+x.q; const w=want[k]||(want[k]={ sub_id:x.sub_id, q:String(x.q), d:null }); if(!w.d) w.d=x; });
   const ids=[...new Set(Object.values(want).map(w=>w.sub_id))], subs={};
   const jobs=[]; for(let i=0;i<ids.length;i+=100) jobs.push(sb('/hwork_submissions?select=id,name,school,grade,code,teacher,ts,marks&id=in.('+ids.slice(i,i+100).join(',')+')').then(xs=>(xs||[]).forEach(x=>subs[x.id]=x)).catch(()=>{}));
