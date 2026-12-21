@@ -128,7 +128,7 @@
 <script src="hw-teacher.js?v=20261217c"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="https://coke4497-sys.github.io/shueguk-report/teacher-name.js"></script>
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
-<script src="hw-alim.js?v=20261219r"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
+<script src="hw-alim.js?v=20261221a"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
 </head>
 <body>
 <main class="wrap">
@@ -651,7 +651,10 @@ function dayAlim(gk){
   dayRows().forEach(function(r){
     if (r.I.grade !== parts[0] || (r.st.got || '~') !== parts[1] || !r.st.late) return;
     title = r.I.grade + ' ' + r.I.no + '호 · ' + (r.st.got ? ymdLabel(r.st.got) + ' 수령' : '미수령');
-    r.st.lateWorks.forEach(function(w){ list.push({ stu: r.s, code: w.code, kind: 'none' }); });
+    // 알림톡 ▶ 줄 = 어느 DAY 를 안 냈는지 (2026-12-21 원장님 "밀린학생 알림톡을 구체적으로 *일 미제출이라고")
+    var lc = r.st.cells.filter(function(c){ return c.st === 'late'; });
+    var task = 'wkly shueguk ' + r.I.grade + ' ' + r.I.no + '호 · ' + lc.map(function(c){ return 'DAY' + (c.d < 10 ? '0' : '') + c.d + (c.nSub ? '(일부)' : ''); }).join('·') + ' 미제출';
+    r.st.lateWorks.forEach(function(w){ list.push({ stu: r.s, code: w.code, kind: 'none', task: task }); });
   });
   HWA.open(list, title + ' · 기한이 지난 DAY 를 내지 않은 학생');
 }

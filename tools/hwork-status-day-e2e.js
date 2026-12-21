@@ -72,6 +72,8 @@ const ATT = [
   ok((await p.$$eval('.drow .nm', e => e.map(x => x.firstChild.textContent))).join() === '가가,마마A', '밀린 학생만');
   await p.click('.dgrp [data-dal]'); await p.waitForSelector('#hwa'); await p.waitForTimeout(80);
   ok((await p.textContent('#hwa')).includes('미제출 1명'), '묶음 [밀린 n명 알림톡] — 기한 지난 DAY 미제출');
+  { const t = await p.textContent('#hwa'); console.log('   ', (t.match(/wkly shueguk[^\n]*?미제출/g)||[]).slice(0,3).join(' | '));
+    ok(/wkly shueguk 고\d 1호 · DAY\d\d(\(일부\))?(·DAY\d\d(\(일부\))?)* 미제출/.test(t), '알림톡 과제 줄 = 밀린 DAY 미제출 (목록·미리보기)'); }
   await p.reload(); await p.waitForSelector('.drow');
   ok(await p.isVisible('#fIss'), '새로고침해도 받은 요일별 보기 기억');
   await p.setViewportSize({ width: 390, height: 900 }); await p.waitForTimeout(100);

@@ -182,6 +182,7 @@
       if (!by[k]) { by[k] = { stu: x.stu, works: [], kinds: {}, on: true, rid: 0, rat: '' }; order.push(k); }
       var g = by[k];
       if ((x.rid || 0) > g.rid) g.rid = x.rid; if ((x.rat || '') > g.rat) g.rat = x.rat;
+      if (x.task) g.task = x.task;   // 부르는 쪽이 정한 과제 글(밀린 DAY — 2026-12-21 원장님 "구체적으로 몇 일 미제출")
       if (!g.works.some(function(w){ return w.code === x.code; })) g.works.push({ code: x.code, kind: x.kind });
       g.kinds[x.kind] = (g.kinds[x.kind] || 0) + 1;
     });
@@ -190,6 +191,7 @@
   function worksOf(g){ return g.works.filter(function(w){ return CUR.kinds[w.kind]; }); }
   function taskText(g){
     var ws = worksOf(g); if (!ws.length) return '';
+    if (g.task) return g.task.length > 60 ? g.task.slice(0, 59) + '…' : g.task;
     var t = shortTitle(ws[0].code), more = ws.length > 1 ? ' 외 ' + (ws.length - 1) + '개' : '';
     if ((t + more).length > 60) t = t.slice(0, 60 - more.length - 1) + '…';
     return t + more;
@@ -235,6 +237,7 @@
       + '<div class="list">' + (gs.length ? gs.map(function(g, i){
           var w = why(g), ws = g.works.map(function(x){ return '<span class="k '+x.kind+'">'+(x.kind==='none'?'미제출':x.kind==='reply'?'답장 완료':x.kind==='asg'?'배정':'오답 중')+'</span> '+esc(shortTitle(x.code)); });
           return '<label class="it'+(w?' off':'')+'"><input type="checkbox" data-i="'+i+'"'+(g.on&&!w?' checked':'')+(w?' disabled':'')+'><span><span class="nm">'+esc(g.stu.name)+'</span> <small style="display:inline">'+esc([g.stu.school, normGrade(g.stu.grade)].filter(Boolean).join(' '))+'</small>'
+            + (g.task ? '<small><b>'+esc(g.task)+'</b></small>' : '')
             + '<small>'+ws.slice(0, 3).join('<br>')+(ws.length>3?'<br>그 밖에 '+(ws.length-3)+'개':'')+(w?'<br>· '+esc(w):'')+'</small></span></label>';
         }).join('') : '<div class="it">'+M.empty+'</div>') + '</div>'
       + (pv ? '<div class="lb" style="margin:6px 0 4px">미리보기 · '+esc(first.stu.name)+'</div><div class="pv">'+esc(pv)+'</div>' : '')
