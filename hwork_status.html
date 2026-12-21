@@ -649,6 +649,14 @@ function dayTiles(){
 function dayAlim(gk){
   var parts = gk.split('|'), today = kstToday(), list = [], title = '';
   dayRows().forEach(function(r){
+    if (gk === 'nogot') {   // 미수령 학생 — 이번 호 DAY 중 다 내지 않은 것 모두
+      if (r.st.got) return;
+      var nc = r.st.cells.filter(function(c){ return c.nSub < c.n; }); if (!nc.length) return;
+      title = (V.grade ? V.grade + ' ' : '') + r.I.no + '호 · 미수령 학생 모두';
+      var nt = 'wkly shueguk ' + r.I.grade + ' ' + r.I.no + '호 · ' + nc.map(function(c){ return 'DAY' + (c.d < 10 ? '0' : '') + c.d + (c.nSub ? '(일부)' : ''); }).join('·') + ' 미제출';
+      nc.forEach(function(c){ c.ws.forEach(function(w){ if (!w.done[stuKey(r.s)]) list.push({ stu: r.s, code: w.code, kind: 'none', task: nt }); }); });
+      return;
+    }
     if (!r.st.got || !r.st.late) return;   // 미수령 학생은 기한이 없어 밀린 학생이 아니다 — 알림톡에서 뺀다
     if (gk !== '*' && (r.I.grade !== parts[0] || r.st.got !== parts[1])) return;
     title = gk === '*' ? (V.grade ? V.grade + ' ' : '') + r.I.no + '호 · 밀린 학생 모두 (미수령 제외)' : r.I.grade + ' ' + r.I.no + '호 · ' + ymdLabel(r.st.got) + ' 수령';
@@ -657,7 +665,7 @@ function dayAlim(gk){
     var task = 'wkly shueguk ' + r.I.grade + ' ' + r.I.no + '호 · ' + lc.map(function(c){ return 'DAY' + (c.d < 10 ? '0' : '') + c.d + (c.nSub ? '(일부)' : ''); }).join('·') + ' 미제출';
     r.st.lateWorks.forEach(function(w){ list.push({ stu: r.s, code: w.code, kind: 'none', task: task }); });
   });
-  HWA.open(list, title + ' · 기한이 지난 DAY 를 내지 않은 학생');
+  HWA.open(list, title + (gk === 'nogot' ? ' · 이번 호 주간에 출석 기록이 없고 아직 내지 않은 DAY 가 있는 학생' : ' · 기한이 지난 DAY 를 내지 않은 학생'));
 }
 
 function render(){
@@ -672,7 +680,7 @@ function render(){
   document.getElementById('fWeek').style.display = DAYV ? 'none' : (document.getElementById('fWeek').options.length > 1 ? '' : 'none');
   document.getElementById('fTodoL').textContent = DAYV ? '밀린 학생만' : '다 내지 않은 것만';
   var ab = document.getElementById('alimAll'); ab.style.display = '';
-  ab.textContent = DAYV ? '밀린 학생 모두 알림톡 (미수령 제외)' : '미제출·오답 중 알림톡';
+  ab.textContent = DAYV ? (V.dt === 'nogot' ? '미수령 학생 모두 알림톡' : '밀린 학생 모두 알림톡 (미수령 제외)') : '미제출·오답 중 알림톡';
   document.getElementById('fFind').placeholder = V.view === 'work' ? '과제 제목 찾기 (예: 단어 형성)' : '학생 이름 찾기';
   document.getElementById('tiles').classList.toggle('d5', DAYV);
   if (DAYV){ document.getElementById('tiles').innerHTML = dayTiles(); document.getElementById('list').innerHTML = renderDays(); return; }
@@ -821,7 +829,7 @@ function visibleWorks(){
 }
 document.getElementById('alimAll').addEventListener('click', function(){
   if (!D) return;
-  if (V.view === 'day') { dayAlim('*'); return; }   // 받은 요일별 — 이 호 밀린 학생 모두, 미수령 학생은 빼고 (2026-12-21 원장님)
+  if (V.view === 'day') { dayAlim(V.dt === 'nogot' ? 'nogot' : '*'); return; }   // [미수령 학생] 칸을 눌러 둔 채면 미수령 학생 모두 (2026-12-21 원장님)   // 받은 요일별 — 이 호 밀린 학생 모두, 미수령 학생은 빼고 (2026-12-21 원장님)
   var ws = visibleWorks(), q = V.view === 'stu' ? qOf() : '';
   var list = alimTargets(ws);
   if (q) list = list.filter(function(x){ return x.stu.name.replace(/\s+/g,'').toLowerCase().indexOf(q) >= 0; });
