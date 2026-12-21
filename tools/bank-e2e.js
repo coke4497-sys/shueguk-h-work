@@ -75,6 +75,7 @@ function fake(rt, u, method, body) {
     if (method === 'PATCH') { DB.draftPatch = (DB.draftPatch || []).concat([{ rest, b: JSON.parse(body) }]); return rt.fulfill({ status: 204, body: '' }); }
     if (method === 'POST') { DB.draftPost = (DB.draftPost || []).concat([{ rest, b: JSON.parse(body) }]); return rt.fulfill({ status: 201, body: '' }); }
     if (rest.includes('note=eq.')) return rt.fulfill({ json: (DB.draftPost || []).flatMap(x => x.b) });
+    if (rest.includes('used_at=not.is.null')) return rt.fulfill({ json: (DB.drafts || []).filter(d => d.used_at) });   // 보낸 초안(2026-12-21)
     const m = rest.match(/sub_id=eq\.(\d+)/); const L = (DB.drafts || []).filter(d => !d.used_at && !d.dismissed_at);
     return rt.fulfill({ json: m ? L.filter(d => d.sub_id == m[1]) : L });
   }
@@ -579,6 +580,13 @@ function rpc(fn, p) {
   ok((await mk.getAttribute('.wl .wph a.row', 'href')).includes('sid=88&q=2'), '줄을 누르면 그 답안 채점 화면');
   DB.drafts = []; await mk.goto(U + 'hwork_result.html'); await mk.waitForSelector('.wl .wtool');
   ok((await mk.textContent('.wl .wph')).includes('초안 만드는 중'), '초안이 아직 없는 사진 답안도 보임 — 초안 만드는 중');
+  DB.drafts = [{ id: 505, sub_id: 88, q: '2', after_id: -9, kind: '확인 필요', body: '다시 올려 주세요', note: '', used_at: '2026-12-21T09:32:13Z' }];
+  await mk.goto(U + 'hwork_result.html'); await mk.waitForSelector('.wl .wtool');
+  ok(await mk.locator('.wl .wph').count() === 0, '마지막 사진에 답장을 보낸 답안은 목록에서 빠짐(학생 차례)');
+  DB.drafts = [{ id: 505, sub_id: 88, q: '2', after_id: -8, kind: '확인 필요', body: '다시 올려 주세요', note: '', used_at: '2026-12-21T09:32:13Z' }];
+  await mk.goto(U + 'hwork_result.html'); await mk.waitForSelector('.wl .wtool');
+  ok((await mk.textContent('.wl .wph').catch(() => '')).includes('초안 만드는 중'), '답장 뒤 새 사진이 올라오면 다시 보임');
+  DB.drafts = [];
   DB.sub.marks = { '2': { v: 'A', by: '이현지' } }; await mk.goto(U + 'hwork_result.html'); await mk.waitForSelector('.wl .wtool');
   ok(await mk.locator('.wl .wph').count() === 0, '검사 기록을 남기면 목록에서 빠짐');
   globalThis.MARK_MODE = false;
