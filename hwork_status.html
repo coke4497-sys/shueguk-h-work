@@ -649,8 +649,9 @@ function dayTiles(){
 function dayAlim(gk){
   var parts = gk.split('|'), today = kstToday(), list = [], title = '';
   dayRows().forEach(function(r){
-    if (r.I.grade !== parts[0] || (r.st.got || '~') !== parts[1] || !r.st.late) return;
-    title = r.I.grade + ' ' + r.I.no + '호 · ' + (r.st.got ? ymdLabel(r.st.got) + ' 수령' : '미수령');
+    if (!r.st.got || !r.st.late) return;   // 미수령 학생은 기한이 없어 밀린 학생이 아니다 — 알림톡에서 뺀다
+    if (gk !== '*' && (r.I.grade !== parts[0] || r.st.got !== parts[1])) return;
+    title = gk === '*' ? (V.grade ? V.grade + ' ' : '') + r.I.no + '호 · 밀린 학생 모두 (미수령 제외)' : r.I.grade + ' ' + r.I.no + '호 · ' + ymdLabel(r.st.got) + ' 수령';
     // 알림톡 ▶ 줄 = 어느 DAY 를 안 냈는지 (2026-12-21 원장님 "밀린학생 알림톡을 구체적으로 *일 미제출이라고")
     var lc = r.st.cells.filter(function(c){ return c.st === 'late'; });
     var task = 'wkly shueguk ' + r.I.grade + ' ' + r.I.no + '호 · ' + lc.map(function(c){ return 'DAY' + (c.d < 10 ? '0' : '') + c.d + (c.nSub ? '(일부)' : ''); }).join('·') + ' 미제출';
@@ -670,7 +671,8 @@ function render(){
   fi.style.display = DAYV && ns.length ? '' : 'none';
   document.getElementById('fWeek').style.display = DAYV ? 'none' : (document.getElementById('fWeek').options.length > 1 ? '' : 'none');
   document.getElementById('fTodoL').textContent = DAYV ? '밀린 학생만' : '다 내지 않은 것만';
-  document.getElementById('alimAll').style.display = DAYV ? 'none' : '';
+  var ab = document.getElementById('alimAll'); ab.style.display = '';
+  ab.textContent = DAYV ? '밀린 학생 모두 알림톡 (미수령 제외)' : '미제출·오답 중 알림톡';
   document.getElementById('fFind').placeholder = V.view === 'work' ? '과제 제목 찾기 (예: 단어 형성)' : '학생 이름 찾기';
   document.getElementById('tiles').classList.toggle('d5', DAYV);
   if (DAYV){ document.getElementById('tiles').innerHTML = dayTiles(); document.getElementById('list').innerHTML = renderDays(); return; }
@@ -819,6 +821,7 @@ function visibleWorks(){
 }
 document.getElementById('alimAll').addEventListener('click', function(){
   if (!D) return;
+  if (V.view === 'day') { dayAlim('*'); return; }   // 받은 요일별 — 이 호 밀린 학생 모두, 미수령 학생은 빼고 (2026-12-21 원장님)
   var ws = visibleWorks(), q = V.view === 'stu' ? qOf() : '';
   var list = alimTargets(ws);
   if (q) list = list.filter(function(x){ return x.stu.name.replace(/\s+/g,'').toLowerCase().indexOf(q) >= 0; });

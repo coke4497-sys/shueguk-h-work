@@ -42,7 +42,7 @@ const ATT = [
   await p.goto('http://localhost:' + PORT + '/hwork_status.html'); await p.waitForSelector('#list .row');
   ok(attQ.includes('date=gte.2026-11-07') && attQ.includes('status=in.(출석,지각)'), '출석·지각만 최근 6주 읽음');
   await p.click('#views button[data-v="day"]'); await p.waitForSelector('.drow');
-  ok(await p.isVisible('#fIss') && (await p.textContent('#fIss')).includes('정규 1주차 (1호)') && !(await p.isVisible('#fWeek')) && !(await p.isVisible('#alimAll')), '호 고르기 보임 · 주차·전체 알림톡 숨김');
+  ok(await p.isVisible('#fIss') && (await p.textContent('#fIss')).includes('정규 1주차 (1호)') && !(await p.isVisible('#fWeek')), '호 고르기 보임 · 주차 숨김');
   ok((await p.textContent('#fTodoL')) === '밀린 학생만', '체크 이름 = 밀린 학생만');
   const grps = await p.$$eval('.dgrp b', e => e.map(x => x.textContent));
   ok(grps.join('|') === '고1 · 12/16 (수) 수령|고1 · 12/17 (목) 수령|고1 · 12/18 (금) 수령|고1 · 미수령 (이번 주 출석 기록 없음)', '요일 묶음 순서 · 미수령은 끝 ' + grps.join('|'));
@@ -74,6 +74,11 @@ const ATT = [
   ok((await p.textContent('#hwa')).includes('미제출 1명'), '묶음 [밀린 n명 알림톡] — 기한 지난 DAY 미제출');
   { const t = await p.textContent('#hwa'); console.log('   ', (t.match(/wkly shueguk[^\n]*?미제출/g)||[]).slice(0,3).join(' | '));
     ok(/wkly shueguk 고\d 1호 · DAY\d\d(\(일부\))?(·DAY\d\d(\(일부\))?)* 미제출/.test(t), '알림톡 과제 줄 = 밀린 DAY 미제출 (목록·미리보기)'); }
+  await p.click('#hwa [data-x]'); await p.waitForTimeout(80);
+  ok((await p.textContent('#alimAll')).includes('미수령 제외'), '받은 요일별에서 [밀린 학생 모두 알림톡 (미수령 제외)] 보임');
+  await p.click('#alimAll'); await p.waitForSelector('#hwa'); await p.waitForTimeout(80);
+  { const t = await p.textContent('#hwa'); ok(t.includes('미수령 제외') && /DAY\d\d.* 미제출/.test(t), '모두 보내기 — 밀린 학생만 · DAY 미제출 줄'); }
+  await p.click('#hwa [data-x]'); await p.waitForTimeout(80);
   await p.reload(); await p.waitForSelector('.drow');
   ok(await p.isVisible('#fIss'), '새로고침해도 받은 요일별 보기 기억');
   await p.setViewportSize({ width: 390, height: 900 }); await p.waitForTimeout(100);
