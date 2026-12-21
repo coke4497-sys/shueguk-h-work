@@ -79,6 +79,11 @@ const ATT = [
   await p.click('#alimAll'); await p.waitForSelector('#hwa'); await p.waitForTimeout(80);
   { const t = await p.textContent('#hwa'); ok(t.includes('미수령 제외') && /DAY\d\d.* 미제출/.test(t), '모두 보내기 — 밀린 학생만 · DAY 미제출 줄'); }
   await p.click('#hwa [data-x]'); await p.waitForTimeout(80);
+  await p.uncheck('#fTodo').catch(()=>{}); await p.click('[data-dt="nogot"]'); await p.waitForTimeout(80);
+  ok((await p.textContent('#alimAll')).includes('미수령 학생 모두'), '[미수령 학생] 칸을 누르면 버튼이 미수령 학생 모두 알림톡');
+  await p.click('#alimAll'); await p.waitForSelector('#hwa'); await p.waitForTimeout(80);
+  { const t = await p.textContent('#hwa'); console.log('   ', (t.match(/wkly shueguk[^\n]*?미제출/g)||[]).slice(0,2).join(' | ')); ok(t.includes('미수령 학생 모두') && / 미제출/.test(t), '미수령 학생 알림톡 — 안 낸 DAY 미제출 줄'); }
+  await p.click('#hwa [data-x]'); await p.click('[data-dt="nogot"]'); await p.waitForTimeout(80);
   await p.reload(); await p.waitForSelector('.drow');
   ok(await p.isVisible('#fIss'), '새로고침해도 받은 요일별 보기 기억');
   await p.setViewportSize({ width: 390, height: 900 }); await p.waitForTimeout(100);
