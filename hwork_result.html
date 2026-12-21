@@ -1177,8 +1177,10 @@ async function wlClearAll(){
 function wlDraftsFetch(){ return sb('/hwork_qa_drafts?select=id,sub_id,q,after_id,kind,body,note&used_at=is.null&dismissed_at=is.null&order=id.desc&limit=2000').catch(()=>[]); }
 async function wlLoadDrafts(pre){
   const d={};
-  ((await (pre||wlDraftsFetch()))||[]).forEach(x=>{ const k=x.sub_id+'|'+x.q; if(!d[k]) d[k]=x; });
-  WL.drafts={}; WL.rows.forEach(r=>{ const x=d[wlKey(r)]; if(x&&Number(x.after_id)===Number(r.id)) WL.drafts[wlKey(r)]=x; });
+  // 같은 문항에 사진 첨삭 초안(after_id 음수)과 질문 초안이 함께 있어도 그 질문(after_id = 마지막 학생 글)의 초안을 고른다
+  // (2026-12-22 원장님 — 전재현 백지 테스트: 사진 초안이 더 늦게 생겨 질문 줄에 초안이 안 보였다)
+  ((await (pre||wlDraftsFetch()))||[]).forEach(x=>{ const k=x.sub_id+'|'+x.q+'|'+Number(x.after_id); if(!d[k]) d[k]=x; });
+  WL.drafts={}; WL.rows.forEach(r=>{ const x=d[wlKey(r)+'|'+Number(r.id)]; if(x) WL.drafts[wlKey(r)]=x; });
 }
 function wlText(k){ return k in WL.text ? WL.text[k] : ((WL.drafts[k]||{}).body||''); }
 /* 사진 첨삭 초안이 기다리는 과제(2026-12-09) — 줄을 누르면 그 학생 채점 화면(사진·초안)이 열린다 */
