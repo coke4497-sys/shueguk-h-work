@@ -1185,12 +1185,18 @@ function wlText(k){ return k in WL.text ? WL.text[k] : ((WL.drafts[k]||{}).body|
 async function wlPhotoLoad(){
   /* 서술형 채점을 기다리는 답안 (2026-12-12 원장님 "이 리스트에서 보여야 해요") — 사진을 올렸거나 클로슈 첨삭 초안이 있는데
      검사 기록(marks)이 아직 없는 문항. 초안이 아직 없어도(순찰 전) '초안 만드는 중'으로 보인다. */
-  const [dr, ph]=await Promise.all([
+  const [dr, ph, used]=await Promise.all([
     sb('/hwork_qa_drafts?select=id,sub_id,q,after_id,kind,mark,created_at&after_id=lt.0&used_at=is.null&dismissed_at=is.null&order=id.desc&limit=500').then(x=>x||[]).catch(()=>[]),
-    sb('/hwork_answer_photos?select=sub_id,q,id&order=id.desc&limit=1000').then(x=>x||[]).catch(()=>[]) ]);
+    sb('/hwork_answer_photos?select=sub_id,q,id&order=id.desc&limit=1000').then(x=>x||[]).catch(()=>[]),
+    sb('/hwork_qa_drafts?select=sub_id,q,after_id&after_id=lt.0&used_at=not.is.null&order=id.desc&limit=1000').then(x=>x||[]).catch(()=>[]) ]);
+  /* 마지막 사진(또는 직접 입력 답)에 답장을 이미 보낸 문항은 학생 차례라 빼고, 새 사진이 올라오면 다시 보인다
+     (2026-12-21 원장님 — 다른 문항 사진을 올려 '다시 올려 주세요'만 보낸 양시우가 '초안 만드는 중'으로 남았다) */
+  const sent={}; used.forEach(x=>{ (sent[x.sub_id+'|'+x.q]||(sent[x.sub_id+'|'+x.q]={}))[Number(x.after_id)]=1; });
+  const last={}; ph.forEach(x=>{ const k=x.sub_id+'|'+x.q; if(!last[k]) last[k]=Number(x.id); });
+  const replied=k=>{ const u=sent[k]; if(!u) return false; return last[k] ? !!u[-last[k]] : !!u[TYPED]; };
   const want={};
-  ph.forEach(x=>{ if(String(x.q)==='0') return; const k=x.sub_id+'|'+x.q; if(!want[k]) want[k]={ sub_id:x.sub_id, q:String(x.q), d:null }; });
-  dr.forEach(x=>{ const k=x.sub_id+'|'+x.q; const w=want[k]||(want[k]={ sub_id:x.sub_id, q:String(x.q), d:null }); if(!w.d) w.d=x; });
+  ph.forEach(x=>{ if(String(x.q)==='0') return; const k=x.sub_id+'|'+x.q; if(replied(k)) return; if(!want[k]) want[k]={ sub_id:x.sub_id, q:String(x.q), d:null }; });
+  dr.forEach(x=>{ const k=x.sub_id+'|'+x.q; if(replied(k)) return; const w=want[k]||(want[k]={ sub_id:x.sub_id, q:String(x.q), d:null }); if(!w.d) w.d=x; });
   const ids=[...new Set(Object.values(want).map(w=>w.sub_id))], subs={};
   const jobs=[]; for(let i=0;i<ids.length;i+=100) jobs.push(sb('/hwork_submissions?select=id,name,school,grade,code,teacher,ts,marks&id=in.('+ids.slice(i,i+100).join(',')+')').then(xs=>(xs||[]).forEach(x=>subs[x.id]=x)).catch(()=>{}));
   await Promise.all(jobs);

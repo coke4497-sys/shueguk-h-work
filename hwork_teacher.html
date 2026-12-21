@@ -360,7 +360,8 @@
     const P={
       qa: pre(()=>sbAllRows('/hwork_qa?select=id,sub_id,q,who,name,at,read_at&order=id')),
       clr: pre(()=>sbAllRows('/hwork_qa_drafts?select=sub_id,q,after_id&note=eq.'+encodeURIComponent('목록에서 치움'))),
-      ph: pre(()=>sbAllRows('/hwork_answer_photos?select=sub_id,q')),
+      ph: pre(()=>sbAllRows('/hwork_answer_photos?select=sub_id,q,id')),
+      used: pre(()=>sbAllRows('/hwork_qa_drafts?select=sub_id,q,after_id&after_id=lt.0&used_at=not.is.null')),
       dr: pre(()=>sbAllRows('/hwork_qa_drafts?select=sub_id,q,after_id,mark&after_id=lt.0&used_at=is.null&dismissed_at=is.null')),
       cen: pre(async()=>{ if(window.HWT&&HWT.loadCenters) await HWT.loadCenters(sbAllRows); }),
       asg: pre(()=>sbAllRows('/assignments?tool=eq.'+encodeURIComponent('H WORK')+'&select=seq,date,item,type,target,due&order=seq')),
@@ -429,10 +430,14 @@
       // 서술형 채점 대기 (2026-12-12 원장님 "박보검 친구의 백지테스트가 채점되지 않아요") — 사진 답안·클로슈 첨삭 초안이 있는데
       // 검사 기록(marks)이 아직 없는 문항. 그전엔 채점할 문항(total)이 0이라 '검사 대기'로만 보였다.
       try{
-        const [ph, dr]=await Promise.all([ P.ph, P.dr ]);
+        const [ph, dr, used]=await Promise.all([ P.ph, P.dr, P.used.catch(()=>[]) ]);
         const want={}, drq={};
-        ph.forEach(x=>{ if(String(x.q)==='0') return; (want[x.sub_id]||(want[x.sub_id]={}))[x.q]=1; });   // 과제 댓글 사진(q 0)은 채점 대상이 아니다
-        dr.forEach(x=>{ (want[x.sub_id]||(want[x.sub_id]={}))[x.q]=1; (drq[x.sub_id]||(drq[x.sub_id]={}))[x.q]=x.mark||'초안'; });
+        // 마지막 사진(또는 직접 입력 답)에 답장을 이미 보낸 문항은 학생 차례라 뺀다 — 새 사진이 오면 다시 (2026-12-21 원장님, 결과 화면 질문 목록과 같은 규칙)
+        const sent={}, last={}; used.forEach(x=>{ (sent[x.sub_id+'|'+x.q]||(sent[x.sub_id+'|'+x.q]={}))[Number(x.after_id)]=1; });
+        ph.forEach(x=>{ const k=x.sub_id+'|'+x.q; last[k]=Math.max(last[k]||0, Number(x.id)||0); });
+        const replied=k=>{ const u=sent[k]; if(!u) return false; return last[k] ? !!u[-last[k]] : !!u[-2000000000]; };
+        ph.forEach(x=>{ if(String(x.q)==='0' || replied(x.sub_id+'|'+x.q)) return; (want[x.sub_id]||(want[x.sub_id]={}))[x.q]=1; });   // 과제 댓글 사진(q 0)은 채점 대상이 아니다
+        dr.forEach(x=>{ if(replied(x.sub_id+'|'+x.q)) return; (want[x.sub_id]||(want[x.sub_id]={}))[x.q]=1; (drq[x.sub_id]||(drq[x.sub_id]={}))[x.q]=x.mark||'초안'; });
         const ids=Object.keys(want); const mk={};
         for(let i=0;i<ids.length;i+=150){ (await sbAllRows('/hwork_submissions?select=id,marks&id=in.('+ids.slice(i,i+150).join(',')+')')).forEach(x=>{ mk[x.id]=x.marks||{}; }); }
         list.forEach(r=>{ const w=r._id&&want[r._id]; if(!w) return; const m=mk[r._id]||{};
