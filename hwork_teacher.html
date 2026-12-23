@@ -378,10 +378,6 @@
     };
     try{
       let list = null;
-      // 질문·배정·명단은 제출 목록과 함께 받는다 (차례로 받으면 기다림이 쌓인다)
-      const qaP  = sbAllRows('/hwork_qa?select=id,sub_id,q,who,at&order=id'); qaP.catch(()=>{});
-      const asgP = sbAllRows('/assignments?tool=eq.'+encodeURIComponent('H WORK')+'&select=seq,date,item,type,target,due&order=seq'); asgP.catch(()=>{});
-      const stuP = sbAllRows('/students?select=name,school,grade,enrolled,code,phone_student,phone_parent1,phone_parent2&order=id'); stuP.catch(()=>{});
       try{
         const BASE = 'id,ts,teacher,code,school,grade,name,got,total,questions';
         let rows;   // 다시 풀기 열(064)이 없는 DB면 옛 열만 다시 읽는다
@@ -587,7 +583,7 @@
     empty.style.display='none'; tbl.style.display='table';
     const SEP={ need:'답장이 필요한 질문이 있어요', mark:'사진·서술형 답안 — 첨삭 초안을 보고 검사 기록을 남겨 주세요', ing:'학생이 오답하기를 하고 있어요', wait:'오답하기를 끝냈어요 · 선생님 검사를 기다려요', done:'과제 검사 완료', sub:'그 밖의 제출', none:'배정됐지만 아직 내지 않았어요' };
     let prev='';
-    body.innerHTML=rows.map((r,i)=>{
+    function rowHtml(r,i){
       let sep='';
       if(ST_F==='all' && (SORT==='st'||r.none) && r.st!==prev){ prev=r.st; sep=`<tr class="sep"><td colspan="7">${SEP[r.st]}</td></tr>`; }
       if(r.none) return sep+`<tr class="nonr"><td class="stc"><span class="stp none">미제출</span></td><td class="tt">${titleHtml(r.code, r.wk)}</td><td class="nm">${escapeHtml(r.name||'')}</td><td class="sc">—</td><td>${escapeHtml(r.school||'')}</td><td>${escapeHtml(r.grade||'')}</td><td class="date">${r.due?'마감 '+escapeHtml(dueMd(r.due)):''}</td></tr>`;
@@ -597,7 +593,14 @@
       <td class="nm">${escapeHtml(r.name||'')}</td>
       <td class="sc">${escapeHtml(r.got)} / ${escapeHtml(r.total)}${retryTag(r)}</td>
       <td>${escapeHtml(r.school||'')}</td><td>${escapeHtml(r.grade||'')}</td>
-      <td class="date" title="${escapeHtml(shortDate(r.submittedAt))}">${escapeHtml(listDate(r.submittedAt))}</td></tr>`; }).join('')
+      <td class="date" title="${escapeHtml(shortDate(r.submittedAt))}">${escapeHtml(listDate(r.submittedAt))}</td></tr>`; }
+    const sShow=subRows.slice(0, SUB_LIM), sRest=subRows.length-sShow.length;
+    const drawRows=sShow.map((r,i)=>[r,i]).concat(nShow.map((r,j)=>[r, subRows.length+j]));
+    body.innerHTML=drawRows.map(([r,i],k)=>{
+      const more=(k===sShow.length && sRest>0) ? `<tr class="nmore"><td colspan="7">제출 ${sRest}건이 더 있습니다. <button onclick="SUB_LIM+=${SUB_STEP*2};applyFilter()">${Math.min(sRest, SUB_STEP*2)}건 더 보기</button> <button onclick="SUB_LIM=1e9;applyFilter()">모두 보기</button></td></tr>` : '';
+      return more+rowHtml(r,i); }).join('')
+      +(sRest>0 && !nShow.length ? `<tr class="nmore"><td colspan="7">제출 ${sRest}건이 더 있습니다. <button onclick="SUB_LIM+=${SUB_STEP*2};applyFilter()">${Math.min(sRest, SUB_STEP*2)}건 더 보기</button> <button onclick="SUB_LIM=1e9;applyFilter()">모두 보기</button></td></tr>` : '')
+
       +(nRest>0 ? `<tr class="nmore"><td colspan="7">미제출 ${nRest}건이 더 있습니다. ${ST_F==='all'
           ? `<button onclick="setStF('none')">미제출만 보기</button>`
           : `<button onclick="NONE_LIM+=${NONE_STEP};applyFilter()">${Math.min(nRest, NONE_STEP)}건 더 보기</button> <button onclick="NONE_LIM=1e9;applyFilter()">모두 보기</button>`}</td></tr>` : '');
@@ -632,7 +635,9 @@
     HWA.open(list, t+' 선생님 과제'+(c?' · '+HWA.shortTitle(c):'')+([s,g,q].filter(Boolean).length?' · '+[s,g,q].filter(Boolean).join(' · '):''), 'reply');
   }
   const NONE_ALL=30, NONE_STEP=300; let NONE_LIM=NONE_STEP;
-  function setStF(k){ ST_F=k; NONE_LIM=NONE_STEP; applyFilter(); }
+  // 제출 줄도 한 번에 다 그리지 않는다 (2026-12-23 원장님 "h work 화면이 느려요" — 2,900줄을 그리느라 화면이 몇 초 멈췄다)
+  const SUB_STEP=150; let SUB_LIM=SUB_STEP;
+  function setStF(k){ ST_F=k; NONE_LIM=NONE_STEP; SUB_LIM=SUB_STEP; applyFilter(); }
   /* 줄 순서 (2026-11-20 원장님 "제출 시간 최근부터 확인 리스트") — 상태별(답장 필요 먼저) / 최근 제출순(상태 상관없이 제출 시각 내림차순). 이 기기에 기억 */
   let SORT=(function(){ try{ return localStorage.getItem('hw_t_sort')==='recent'?'recent':'st'; }catch(e){ return 'st'; } })();
   function setSort(k){ SORT=k; try{ localStorage.setItem('hw_t_sort',k); }catch(e){} applyFilter(); }
@@ -789,14 +794,12 @@
     const p=n=>String(n).padStart(2,'0');
     return (k.getUTCMonth()+1)+'/'+k.getUTCDate()+' '+p(k.getUTCHours())+':'+p(k.getUTCMinutes());
   }
-  function shortDate(s){
+  function shortDate(s){   // '2026년 12월 23일 15:04' — toLocale 를 줄마다 부르면 느려서 직접 만든다 (2026-12-23)
     if(!s) return '';
     const d=new Date(s);
     if(isNaN(d.getTime())) return String(s).replace(/\s+/g,' ').trim();
-    const opt={ timeZone:'Asia/Seoul' };
-    const datePart=d.toLocaleDateString('ko-KR', Object.assign({ year:'numeric', month:'long', day:'numeric' }, opt));
-    const timePart=d.toLocaleTimeString('ko-KR', Object.assign({ hour:'2-digit', minute:'2-digit', hour12:false }, opt));
-    return datePart+' '+timePart;
+    const k=new Date(d.getTime()+9*3600e3), p=n=>String(n).padStart(2,'0');
+    return k.getUTCFullYear()+'년 '+(k.getUTCMonth()+1)+'월 '+k.getUTCDate()+'일 '+p(k.getUTCHours())+':'+p(k.getUTCMinutes());
   }
 
   /* 한 제출의 상세 — 원본(수파베이스, _id) 우선 · 시트 목록(폴백)이면 옛 행 조회 */
