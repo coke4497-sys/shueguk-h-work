@@ -162,7 +162,12 @@
     for (var i = 0; i < as.length; i++){ var h = as[i].getAttribute('href'); var n = withT(h); if (n !== h) as[i].setAttribute('href', n); }
   }
   /* 과제 묶음 — 주간지는 '고3 1호', 그 밖은 '' (2026-12-16 원장님 "고3 1주차 과제만 보고 싶어요") */
+  var SETC = {};   // 같은 과제 이름을 거를 때마다 다시 읽지 않게 (2026-12-23)
   function setOf(code){
+    var c = String(code || ''); if (c in SETC) return SETC[c];
+    return (SETC[c] = setOf0(c));
+  }
+  function setOf0(code){
     var m = String(code || '').match(/^\s*wkly\s+shueguk\s+(고[1-3]|중[1-3])\s*(\d+)\s*호/i);
     return m ? m[1] + ' ' + Number(m[2]) + '호' : '';
   }

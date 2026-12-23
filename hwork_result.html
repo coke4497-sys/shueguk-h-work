@@ -187,7 +187,7 @@
   .toast.show{opacity:1}
   .dft .dgl{ color:#4A4266; font-size:12.5px; margin-left:4px; }
 </style>
-<script src="hw-teacher.js?v=20261217c"></script><!-- 선생님별 H WORK (?t=) -->
+<script src="hw-teacher.js?v=20261223a"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="class-done.js?v=20261121a"></script><!-- 수업에서 처리 · 완료 -->
 <script src="hw-alim.js?v=20261221a"></script><!-- 답장 알림톡 한꺼번에 (2026-12-04 질문 목록에도) -->
 </head>
@@ -329,6 +329,9 @@ function explHtml(q){ const x=EXPL[q]; if(!x) return '';
   return `<details class="expl"><summary>교재 해설 보기</summary>${x.expl?`<div>${esc(x.expl)}</div>`:''}${wrongLines(x.wrong).map(w=>`<div>${esc(w)}</div>`).join('')}</details>`; }
 async function loadQs(s){
   try{
+    // 교재 문제 원문은 과제 정보와 함께 미리 읽는다(문항 은행 과제면 빈 목록) — 차례로 기다리지 않게 (2026-12-23)
+    const srcP=sb('/hwork_src_items?select=no,html,pid,ans,type,expl,wrong&code=eq.'+enc(s.code)).catch(()=>sb('/hwork_src_items?select=no,html,pid,ans,type&code=eq.'+enc(s.code)));
+    srcP.catch(()=>{});
     const r=await sb('/hwork_homeworks?select=data&teacher=eq.'+enc(s.teacher)+'&code=eq.'+enc(s.code)+'&limit=1');
     const d=(r[0]&&r[0].data)||{};
     ITEMS=d.items||{};
@@ -342,9 +345,7 @@ async function loadQs(s){
       if(pids.length){ (await sb('/gbank_passages?select=pid,html&pid=in.('+encodeURIComponent(pids.map(p=>'"'+p+'"').join(','))+')')).forEach(p=>QP[p.pid]=p.html); }
     }else{
       STYLE='rq';
-      let rows;
-      try{ rows=await sb('/hwork_src_items?select=no,html,pid,ans,type,expl,wrong&code=eq.'+enc(s.code)); }
-      catch(e){ rows=await sb('/hwork_src_items?select=no,html,pid,ans,type&code=eq.'+enc(s.code)); }   // 075 전
+      const rows=await srcP;   // 075 전 DB 면 해설 없이
       rows.forEach(x=>{ if(x.expl||x.wrong) EXPL[x.no]={ expl:x.expl||'', wrong:x.wrong||'' }; const okc=String(x.ans||'').split('(')[0]; if(ANS[x.no]==null&&x.ans) ANS[x.no]=String(x.ans);
         QS[x.no]={ html:x.type==='5지'&&/[①②③④⑤]/.test(okc)?x.html.replace(/<span class="cn">([①②③④⑤])<\/span>/g,(m,c)=>okc.includes(c)?'<span class="cn ok">'+c+'</span>':m):x.html, pid:x.pid }; });
       const pids=[...new Set(rows.map(x=>x.pid).filter(Boolean))];
@@ -400,10 +401,10 @@ document.addEventListener('click', e=>{
 });
 /* 학생이 올린 서술형 사진 답안(2026-12-09 원장님 — 백지 테스트, 리포트 100) — 보기만, 누르면 크게 */
 let PH=[], ITEMS={};
-async function loadPh(){ try{ PH=await sb('/hwork_answer_photos?select=id,q,data&sub_id=eq.'+SUB.id+'&order=id')||[]; }catch(e){ PH=[]; } }
+async function loadPh(){ try{ PH=await sb('/hwork_answer_photos?select=id,q,data&sub_id=eq.'+subId()+'&order=id')||[]; }catch(e){ PH=[]; } }
 async function loadQa(){
-  try{ QA=await sb('/hwork_qa?select=id,q,who,name,body,mine,at,read_at,edited_at,files:hwork_reply_files(id,name,size,mime,path)&sub_id=eq.'+SUB.id+'&order=id'); }
-  catch(e){ QA=await sb('/hwork_qa?select=id,q,who,name,body,mine,at,read_at&sub_id=eq.'+SUB.id+'&order=id').catch(()=>[]); }
+  try{ QA=await sb('/hwork_qa?select=id,q,who,name,body,mine,at,read_at,edited_at,files:hwork_reply_files(id,name,size,mime,path)&sub_id=eq.'+subId()+'&order=id'); }
+  catch(e){ QA=await sb('/hwork_qa?select=id,q,who,name,body,mine,at,read_at&sub_id=eq.'+subId()+'&order=id').catch(()=>[]); }
   QA.forEach(m=>{ m.read=!!m.read_at; m.at=kst(m.at); if(m.edited_at) m.edited=kst(m.edited_at); });
 }
 function nowKst(){ return kst(new Date().toISOString()); }
@@ -762,10 +763,12 @@ async function upFile(sid, f){
 /* 클로슈 답장 초안 (2026-11-24 원장님 — 리포트 092 hwork_qa_drafts). 30분마다 순찰이 써 둔 초안을 답장 칸에 채워 두고,
    선생님이 고쳐서 [답장 보내기]를 눌러야 학생에게 간다. 초안은 그 문항의 마지막 학생 글(after_id)에 맞는 것만. */
 function lastAsk(q){ let id=0; QA.forEach(m=>{ if(String(m.q)===String(q)){ id = m.who==='학생' ? m.id : 0; } }); return id; }
-async function loadDrafts(){
+function subId(){ return SUB&&SUB.id ? SUB.id : SID; }
+function draftsFetch(){ const dq=c=>'/hwork_qa_drafts?select=id,q,after_id,kind,body,note,created_at'+c+'&sub_id=eq.'+subId()+'&used_at=is.null&dismissed_at=is.null&order=id';
+  return sb(dq(',mark')).catch(()=>sb(dq(''))); }   // mark 는 리포트 103 — 전 DB 면 빼고
+async function loadDrafts(pre){   // pre = 먼저 보내 둔 초안 읽기 (2026-12-23 — 화면을 열 때 다른 읽기와 함께)
   DRAFT={};
-  const dq=c=>'/hwork_qa_drafts?select=id,q,after_id,kind,body,note,created_at'+c+'&sub_id=eq.'+SUB.id+'&used_at=is.null&dismissed_at=is.null&order=id';
-  try{ (await sb(dq(',mark')).catch(()=>sb(dq('')))||[])   // mark 는 리포트 103 — 전 DB 면 빼고
+  try{ (await (pre||draftsFetch())||[])   // mark 는 리포트 103 — 전 DB 면 빼고
     .forEach(d=>{ const a=Number(d.after_id);
       if(a>0 && a===Number(lastAsk(d.q))) DRAFT[d.q]=d;
       // 사진 첨삭 초안(2026-12-09 원장님 — 학생이 올린 사진을 클로슈가 첨삭, 선생님 확인 뒤 보냄): after_id = -(그 문항 마지막 사진 id).
@@ -903,7 +906,7 @@ function rtHtml(){
   else h+=`<div class="m">틀린 ${wq.length}문항(${wq.join(', ')}번)만 모아 이 학생에게만 다시 풀게 합니다. 슈퍼스타 페이지 H WORK 목록에 바로 보여요. 별은 주지 않습니다.</div><button type="button" id="rtMake">리테스트 내기</button>`;
   return h+'</section>';
 }
-async function loadRt(){ try{ RT=(await sb('/hwork_retests?select=id,qs,submitted_at,got,total,detail&src_id=eq.'+SUB.id))[0]||null; }catch(e){ RT=false; } }
+async function loadRt(){ try{ RT=(await sb('/hwork_retests?select=id,qs,submitted_at,got,total,detail&src_id=eq.'+subId()))[0]||null; }catch(e){ RT=false; } }
 document.addEventListener('click', async e=>{
   if(e.target.id==='rtMake'){
     const wq=wrongQs(); e.target.disabled=true;
@@ -1041,12 +1044,16 @@ async function boot(){
   if(FROM_WL){ const a=document.getElementById('backList'); a.textContent='← 답장을 기다리는 질문'; a.href='hwork_result.html'+(window.HWT&&HWT.t?'?t='+enc(HWT.t):''); }
   else if(!(window.HWT && HWT.t)) myName().then(n=>{ if(n) document.getElementById('backList').href='https://coke4497-sys.github.io/shueguk-h-work/hwork_teacher.html?t='+enc(n); });
   if(!SID || !/^\d{1,18}$/.test(SID)) return waitList(false, cen);
+  // 제출 번호로 읽는 것(대화·사진·리테스트·초안)은 제출 기록과 함께 보낸다 — 차례로 기다리면 왕복이 쌓인다 (2026-12-23 원장님 "h work 화면이 느려요")
+  const early=Promise.all([loadQa(), loadRt(), loadPh()]); early.catch(()=>{});
+  const drP=draftsFetch(); drP.catch(()=>{});
   try{ SUB=(await Promise.all([sb('/hwork_submissions?select=*&id=eq.'+SID), cen]))[0][0]; }catch(e){}
   if(!SUB){ $('view').innerHTML='<div class="wl"><p>제출 기록을 찾지 못했습니다.</p></div>'; return; }
-  await Promise.all([loadQs(SUB), loadQa(), loadRt(), loadPh()]);
-  await Promise.all([loadDrafts(), loadPrev()]);   // 초안은 대화·사진 번호가 있어야 맞춘다
+  await Promise.all([loadQs(SUB), early]);
+  await loadDrafts(drP);   // 초안은 대화·사진 번호가 있어야 맞춘다
   alimReady();
   draw();
+  loadPrev().then(()=>{ if(!document.querySelector('textarea[data-rin]:focus')) draw(); });   // 같은 문제에 남긴 지난 답장은 화면을 그린 뒤에
   if(OPENQ){ const t=document.getElementById('rvq'+OPENQ); if(t) t.scrollIntoView({ block:'start' }); }
   CTX.ui.open.forEach(q=>markRead(q));   // 열어 둔 카드의 학생 글은 읽음 — '새' 표시는 이번 화면에서는 남겨 두고 다음부터 사라짐
   setInterval(async()=>{ if(document.hidden || document.querySelector('textarea[data-rin]:focus') || Object.values(PEND).some(l=>l.length)) return;
