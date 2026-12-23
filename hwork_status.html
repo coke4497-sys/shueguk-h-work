@@ -354,15 +354,24 @@ function shortGrade(g){ return normGrade(g) || tr(g); }
 function shortSchool(s){ return tr(s).replace(/(고등학교|중학교)$/, function(x){ return x.charAt(0); }); }
 function md(s){ var m = String(s||'').match(/\d{4}-(\d{2})-(\d{2})/); if (m) return (+m[1])+'/'+(+m[2]); var t = Date.parse(String(s||'')); if (!s || isNaN(t)) return ''; var x = new Date(t + 9*3600000); return (x.getUTCMonth()+1)+'/'+x.getUTCDate(); }
 
-/* 1000줄씩 끝까지 */
+/* 1000줄씩 끝까지 — 첫 쪽에서 전체 수를 받아 나머지 쪽은 한꺼번에 (2026-12-23) */
 function sbAll(path){
-  var out = [];
-  function step(off){
-    return fetch(SB_REST + path + (path.indexOf('?')>=0?'&':'?') + 'limit=1000&offset=' + off, { cache:'no-store' })
-      .then(function(r){ if(!r.ok) throw new Error(path.split('?')[0] + ' ' + r.status); return r.json(); })
-      .then(function(rows){ out = out.concat(rows); return rows.length === 1000 ? step(off + 1000) : out; });
-  }
-  return step(0);
+  function url(off){ return SB_REST + path + (path.indexOf('?')>=0?'&':'?') + 'limit=1000&offset=' + off; }
+  function get(off){ return fetch(url(off), { cache:'no-store' }).then(function(r){ if(!r.ok) throw new Error(path.split('?')[0] + ' ' + r.status); return r.json(); }); }
+  return fetch(url(0), { cache:'no-store', headers:{ Prefer:'count=exact' } }).then(function(r){
+    if(!r.ok) throw new Error(path.split('?')[0] + ' ' + r.status);
+    var m = String(r.headers.get('content-range') || '').match(/\/(\d+)$/), total = m ? Number(m[1]) : NaN;
+    return r.json().then(function(first){
+      if (first.length < 1000) return first;
+      if (!(total > 1000)){
+        var out = first;
+        var step = function(off){ return get(off).then(function(rows){ out = out.concat(rows); return rows.length === 1000 ? step(off + 1000) : out; }); };
+        return step(1000);
+      }
+      var offs = []; for (var o = 1000; o < total; o += 1000) offs.push(o);
+      return Promise.all(offs.map(get)).then(function(pages){ return pages.reduce(function(a, p){ return a.concat(p); }, first); });
+    });
+  });
 }
 
 var D = null;   // {works:[{key,teacher,code,rows,assigned:[stu],subs:{stuKey:sub}}], stus:{key:stu}}

@@ -308,14 +308,23 @@
     if (!r.ok) throw new Error('sb ' + r.status);
     return r.json();
   }
-  async function sbAllRows(path){        // 1,000행 한도 자동 페이징
-    let out = [], off = 0;
-    for(;;){
-      const page = await sbGet(path + '&limit=1000&offset=' + off);
-      out = out.concat(page);
-      if (page.length < 1000) return out;
-      off += 1000;
+  async function sbAllRows(path){        // 1,000행 한도 — 첫 쪽에서 전체 수를 받아 나머지 쪽은 한꺼번에 (2026-12-23 원장님 "h work 화면이 느려요")
+    const t = await sbAuth();
+    const H0 = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + t };
+    const r = await fetch(SB_URL + '/rest/v1' + path + '&limit=1000&offset=0',
+      { headers: Object.assign({ Prefer: 'count=exact' }, H0), cache: 'no-store' });
+    if (!r.ok) throw new Error('sb ' + r.status);
+    const first = await r.json();
+    const m = String(r.headers.get('content-range') || '').match(/\/(\d+)$/);
+    const total = m ? Number(m[1]) : NaN;
+    if (first.length < 1000) return first;
+    if (!(total > 1000)){                // 전체 수를 못 받으면 예전처럼 차례로
+      let out = first, off = 1000;
+      for(;;){ const page = await sbGet(path + '&limit=1000&offset=' + off); out = out.concat(page); if (page.length < 1000) return out; off += 1000; }
     }
+    const offs = []; for (let o = 1000; o < total; o += 1000) offs.push(o);
+    const pages = await Promise.all(offs.map(o => sbGet(path + '&limit=1000&offset=' + o)));
+    return pages.reduce((a, p) => a.concat(p), first);
   }
 
   let ALL=[], NONE=[], ASG_OK=false, WEEK={};   // NONE = 배정됐지만 아직 안 낸 학생(학생 × 과제) — hw-alim.js (2026-11-25)
@@ -369,6 +378,10 @@
     };
     try{
       let list = null;
+      // 질문·배정·명단은 제출 목록과 함께 받는다 (차례로 받으면 기다림이 쌓인다)
+      const qaP  = sbAllRows('/hwork_qa?select=id,sub_id,q,who,at&order=id'); qaP.catch(()=>{});
+      const asgP = sbAllRows('/assignments?tool=eq.'+encodeURIComponent('H WORK')+'&select=seq,date,item,type,target,due&order=seq'); asgP.catch(()=>{});
+      const stuP = sbAllRows('/students?select=name,school,grade,enrolled,code,phone_student,phone_parent1,phone_parent2&order=id'); stuP.catch(()=>{});
       try{
         const BASE = 'id,ts,teacher,code,school,grade,name,got,total,questions';
         let rows;   // 다시 풀기 열(064)이 없는 DB면 옛 열만 다시 읽는다
