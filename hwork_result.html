@@ -135,6 +135,42 @@
   .wph .dtag.no{background:#eef1ef;color:#65726b}
   .wqh{margin:6px 0 4px;font-family:'Gowun Batang',serif;font-size:18px;color:#2b3a33}
   .wph .row small{display:block;color:#8a978f;font-size:12px;margin-top:2px}
+  .wph .rvwgo{float:right;border:0;border-radius:999px;background:#4a4266;color:#fff;font:inherit;font-size:14px;padding:8px 16px;cursor:pointer}
+  .rvw{max-width:1200px;margin:0 auto;padding:12px 16px 40px}
+  .rvwtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:#5c6a64}
+  .rvwtop .back{border:0;background:#fff;border-radius:999px;padding:7px 14px;font:inherit;cursor:pointer;color:#2b3a33}
+  .rvwtop b{font-family:'Do Hyeon',sans-serif;font-size:20px;font-weight:400;color:#4a4266}
+  .rvwbar{height:6px;border-radius:99px;background:#e6e2f2;margin:10px 0}
+  .rvwbar i{display:block;height:100%;border-radius:99px;background:#b9a5cc}
+  .rvwwho{margin:6px 0 12px;font-family:'Gowun Batang',serif;font-size:22px;color:#2b3a33}
+  .rvwwho small{font-family:'Gowun Dodum',sans-serif;font-size:13px;color:#65726b;font-weight:400}
+  .rvwcols{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
+  .rvwl,.rvwr{background:#fff;border-radius:18px;padding:14px}
+  .rvwl img{display:block;width:100%;border-radius:10px;margin-bottom:10px;cursor:zoom-in;background:#f3f5f3}
+  .rvwl img.zoom{width:auto;max-width:none;cursor:zoom-out}
+  .rvwl{overflow:auto;max-height:calc(100vh - 150px)}
+  .rvwtyped{background:#f6f7f4;border-radius:12px;padding:12px;margin-bottom:10px;white-space:pre-wrap;line-height:1.7}
+  .rvwtyped b,.rvwex b{display:block;font-size:12.5px;color:#4a4266;margin-bottom:4px}
+  .rvwq{margin-top:6px;font-size:14px}.rvwq summary{cursor:pointer;color:#4a4266}
+  .rvwex{background:#f3eff8;border-radius:12px;padding:10px 12px;margin-top:8px;white-space:pre-wrap;line-height:1.7;font-size:13.5px}
+  .rvwr{position:sticky;top:10px}
+  .rvwr textarea{width:100%;box-sizing:border-box;min-height:260px;border:1px solid #dfe5e1;border-radius:12px;padding:10px;font:inherit;font-size:14.5px;line-height:1.7;margin-top:10px}
+  .rvwmk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .rvwmk .lab{font-size:13px;color:#5c6a64;margin-right:4px}
+  .rvwmk button{border:0;border-radius:10px;background:#f2f5f3;color:#2b3a33;font-family:'Do Hyeon',sans-serif;font-size:18px;min-width:44px;height:40px;cursor:pointer}
+  .rvwmk button.none{font-family:'Gowun Dodum',sans-serif;font-size:12.5px;min-width:0;padding:0 10px}
+  .rvwmk button.on{background:#4a4266;color:#fff}
+  .rvwmk input{width:64px;height:36px;border:1px solid #dfe5e1;border-radius:10px;font:inherit;text-align:center}
+  .rvwmk small{color:#8d83a8;font-size:12.5px}
+  .rvwact{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .rvwact .go{border:0;border-radius:12px;background:#4a4266;color:#fff;font:inherit;font-size:15px;padding:11px 18px;cursor:pointer}
+  .rvwact .go:disabled{opacity:.6}
+  .rvwact .sub{border:0;border-radius:12px;background:#f2f5f3;color:#2b3a33;font:inherit;padding:11px 14px;cursor:pointer}
+  .rvwact a{font-size:13px;color:#65726b}
+  .rvwkb{font-size:12px;color:#8a978f;margin:8px 0 0}
+  .rvwend{background:#fff;border-radius:18px;padding:28px;text-align:center;margin-top:16px}
+  .rvwend .go{border:0;border-radius:12px;background:#4a4266;color:#fff;font:inherit;padding:10px 18px;cursor:pointer}
+  @media (max-width:820px){ .rvwcols{grid-template-columns:1fr} .rvwl{max-height:none} .rvwr{position:static} }
   .wl h1{font-family:'Gowun Batang',serif;font-size:24px;margin:8px 4px 4px;color:#2b3a33}
   .wl p{color:#54655c;font-size:14px;margin:0 4px 12px}
   .wl a.row{display:block;background:#fff;border-radius:16px;padding:12px 16px;margin-bottom:8px;text-decoration:none;color:#2b3a33}
@@ -1212,9 +1248,119 @@ function wlPhotoHtml(){
   const tag=w=>{ const d=w.d; if(!d) return '<span class="dtag no">초안 만드는 중</span>';
     if(d.kind==='확인 필요') return '<span class="dtag chk">클로슈 · 확인 필요</span>';
     return '<span class="dtag">'+(Number(d.after_id)===TYPED?'직접 입력 첨삭 초안':'사진 첨삭 초안')+(d.mark?' · 제안 '+esc(d.mark):'')+'</span>'; };
-  return `<div class="wph"><h2>서술형 채점을 기다리는 답안 ${L.length}개</h2><p>백지 테스트·복습 빈칸처럼 사진이나 직접 입력으로 낸 답입니다. 줄을 누르면 학생 답과 클로슈 첨삭 초안이 있는 채점 화면이 열려요. 초안을 고쳐 [답장 보내기]를 누르면 검사 기록도 함께 남습니다.</p>${L.map(w=>`<a class="row" href="?sid=${w.sub_id}&q=${enc(w.q)}&from=wl${window.HWT&&HWT.t?'&t='+enc(HWT.t):''}"><b>${esc(w.s.name)}</b> · ${esc(w.q)}번${tag(w)}<small>${esc(w.s.code)} · 제출 ${esc(w.s.ts||'')}</small></a>`).join('')}</div>`;
+  return `<div class="wph"><h2>서술형 채점을 기다리는 답안 ${L.length}개</h2><button type="button" class="rvwgo" onclick="rvwStart()">${L.length}개 차례로 검토하기 →</button><p>백지 테스트·복습 빈칸처럼 사진이나 직접 입력으로 낸 답입니다. 줄을 누르면 학생 답과 클로슈 첨삭 초안이 있는 채점 화면이 열려요. 초안을 고쳐 [답장 보내기]를 누르면 검사 기록도 함께 남습니다.</p>${L.map(w=>`<a class="row" href="?sid=${w.sub_id}&q=${enc(w.q)}&from=wl${window.HWT&&HWT.t?'&t='+enc(HWT.t):''}"><b>${esc(w.s.name)}</b> · ${esc(w.q)}번${tag(w)}<small>${esc(w.s.code)} · 제출 ${esc(w.s.ts||'')}</small></a>`).join('')}</div>`;
+}
+/* 서술형 차례 검토 (2026-12-23 원장님 "서술형 검토하고 다음 검토하는 프로세스가 불편해" → 차례 검토 화면)
+ * 답안 하나만 크게: 왼쪽 학생 사진(또는 직접 입력 답) · 오른쪽 첨삭 초안·검사 기록 → [보내고 다음 답안] 이면 목록으로 돌아가지 않고 다음 답안.
+ * 같은 과제끼리 이어서(과제 → 제출 순). 보내는 길은 채점 화면 reply 와 같다(답장 → 검사 기록(저장 직전 서버 marks 다시 읽음) → 초안 used_at).
+ * 초안이 없는 답안에 직접 써 보내면 '보낸 초안' 줄을 하나 남겨(used_at) 목록에서 빠지게 한다 — wlPhotoLoad 의 replied 판정과 같은 열쇠. */
+const RVW={ list:[], i:0, cache:{}, mark:{}, text:{}, hw:{}, busy:false, done:0 };
+function rvwKey(w){ return w.sub_id+'|'+w.q; }
+function rvwStart(){
+  const L=(WL.photo||[]).filter(w=>wlSetOk(w.s&&w.s.code)); if(!L.length){ toast('검토할 답안이 없습니다'); return; }
+  RVW.list=L.slice().sort((a,b)=>String(a.s.code||'').localeCompare(String(b.s.code||''))||String(a.s.ts||'').localeCompare(String(b.s.ts||''))||(a.sub_id-b.sub_id));
+  RVW.i=0; RVW.done=0; RVW.on=true; scrollTo(0,0); rvwShow();
+}
+function rvwExit(){ RVW.on=false; wlDraw(); scrollTo(0,0); }
+async function rvwLoad(w){
+  const k=rvwKey(w); if(RVW.cache[k]) return RVW.cache[k];
+  const p=(async()=>{
+    const s=w.s, o={ sub:null, item:{}, ph:[], d:null, src:'' };
+    const hk=s.teacher+'|'+s.code;
+    if(!RVW.hw[hk]) RVW.hw[hk]=sb('/hwork_homeworks?select=data&teacher=eq.'+enc(s.teacher)+'&code=eq.'+enc(s.code)+'&limit=1').then(r=>((r&&r[0]&&r[0].data)||{}).items||{}).catch(()=>({}));
+    const [sub, items, ph, dr, src]=await Promise.all([
+      sb('/hwork_submissions?select=id,name,school,grade,code,teacher,ts,detail,marks&id=eq.'+w.sub_id).then(x=>(x||[])[0]||null).catch(()=>null),
+      RVW.hw[hk],
+      sb('/hwork_answer_photos?select=id,data&sub_id=eq.'+w.sub_id+'&q=eq.'+enc(w.q)+'&order=id').then(x=>x||[]).catch(()=>[]),
+      w.d ? sb('/hwork_qa_drafts?select=id,sub_id,q,after_id,kind,body,note,mark&id=eq.'+w.d.id).then(x=>(x||[]).find(d=>d.id===w.d.id)||null).catch(()=>null) : Promise.resolve(null),
+      sb('/hwork_src_items?select=no,html&code=eq.'+enc(s.code)+'&no=eq.'+enc(w.q)).then(x=>((x||[]).find(r=>String(r.no)===String(w.q))||{}).html||'').catch(()=>'') ]);
+    o.sub=sub; o.item=items[w.q]||{}; o.ph=ph; o.d=dr; o.src=src; return o; })();
+  RVW.cache[k]=p; return p;
+}
+function rvwMarkHtml(w, o){
+  const it=o.item||{}, kind=it.mark==='count'||it.mark==='abcf'?it.mark:'', k=rvwKey(w);
+  if(!kind) return '';
+  const cur=RVW.mark[k]!=null?RVW.mark[k]:((o.d&&o.d.mark)||'');
+  if(kind==='abcf') return `<div class="rvwmk"><span class="lab">검사 기록</span>${['A','B','C','F'].map((v,i)=>`<button type="button" class="${cur===v?'on':''}" data-rvmk="${v}" title="키보드 ${i+1}">${v}</button>`).join('')}<button type="button" class="none${cur===''?' on':''}" data-rvmk="" title="등급 없이 답장만 보냅니다">기록 안 함</button>${o.d&&o.d.mark?`<small>클로슈 제안 ${esc(o.d.mark)}</small>`:''}</div>`;
+  const of=Number(it.of)||0, n=(String(cur).match(/^(\d+)\//)||[])[1]||'';
+  return `<div class="rvwmk"><span class="lab">검사 기록 · 맞힌 수</span><input type="number" id="rvwN" min="0" max="${of||999}" value="${esc(n)}"> / ${of||'?'}${o.d&&o.d.mark?`<small>클로슈 제안 ${esc(o.d.mark)}</small>`:''}</div>`;
+}
+async function rvwShow(){
+  const w=RVW.list[RVW.i];
+  if(!w){ $('view').innerHTML=`<div class="rvw"><div class="rvwtop"><button type="button" class="back" onclick="rvwExit()">← 목록으로</button></div><div class="rvwend"><h2>검토를 마쳤습니다</h2><p>${RVW.done}개를 보냈습니다. 목록으로 돌아가 남은 질문을 확인해 주세요.</p><button type="button" class="go" onclick="rvwExit()">목록으로</button></div></div>`; return; }
+  $('view').innerHTML=`<div class="rvw"><div class="rvwtop"><button type="button" class="back" onclick="rvwExit()">← 목록으로</button><b>${RVW.i+1} / ${RVW.list.length}</b><span>${esc(w.s.code||'')}</span></div><p class="rvwld">불러오는 중…</p></div>`;
+  const o=await rvwLoad(w); if(RVW.list[RVW.i]!==w || !RVW.on) return;
+  const nx=RVW.list[RVW.i+1]; if(nx) rvwLoad(nx);   // 다음 답안은 미리 받아 둔다
+  const k=rvwKey(w), sub=o.sub||w.s, mine=((sub.detail||{})[w.q]||{}).mine||'';
+  const typed=mine && mine!=='(사진 답안)';
+  const body=k in RVW.text ? RVW.text[k] : ((o.d&&o.d.body)||'');
+  const ex=(o.item||{}).ans||'';
+  const pics=o.ph.filter(x=>x.data);
+  const left=(pics.length?pics.map(x=>`<img src="${x.data}" alt="학생 사진 답안" data-rvz>`).join(''):'')+(typed?`<div class="rvwtyped"><b>학생이 직접 입력한 답</b><div>${esc(mine)}</div></div>`:'')+(!pics.length&&!typed?'<p class="rvwno">사진·입력한 답을 불러오지 못했습니다. [채점 화면 열기]로 확인해 주세요.</p>':'');
+  const dft=o.d?`<div class="dft${o.d.kind==='확인 필요'?' chk':''}"><b>${o.d.kind==='확인 필요'?'클로슈 · 확인 필요':'클로슈 첨삭 초안'}</b> 읽고 고친 뒤 보내 주세요.${o.d.note?`<div class="why">${esc(o.d.note)}</div>`:''}</div>`:'<div class="dft">아직 클로슈 초안이 없습니다. 직접 적어 보내거나 건너뛰어 주세요.</div>';
+  $('view').innerHTML=`<div class="rvw">
+    <div class="rvwtop"><button type="button" class="back" onclick="rvwExit()">← 목록으로</button><b>${RVW.i+1} / ${RVW.list.length}</b><span>${esc(w.s.code||'')}</span></div>
+    <div class="rvwbar"><i style="width:${Math.round(RVW.i/RVW.list.length*100)}%"></i></div>
+    <h2 class="rvwwho">${esc(sub.name||'')} <small>${esc(sub.school||'')} ${esc(sub.grade||'')} · ${esc(w.q)}번 · 제출 ${esc(sub.ts||'')}</small></h2>
+    <div class="rvwcols">
+      <div class="rvwl">${left}
+        ${(o.src||ex)?`<details class="rvwq"><summary>문제 · 예시 답 보기</summary>${o.src?`<div class="${STYLE||'rq'}">${o.src}</div>`:''}${ex?`<div class="rvwex"><b>예시 답</b><div>${esc(ex)}</div></div>`:''}</details>`:''}
+      </div>
+      <div class="rvwr">${dft}${rvwMarkHtml(w,o)}
+        <textarea id="rvwT" maxlength="5000" placeholder="학생에게 보낼 첨삭">${esc(body)}</textarea>
+        <div class="rvwact"><button type="button" class="go" id="rvwSend">보내고 다음 답안 →</button><button type="button" class="sub" id="rvwSkip">건너뛰기</button><a href="?sid=${w.sub_id}&q=${enc(w.q)}&from=wl${window.HWT&&HWT.t?'&t='+enc(HWT.t):''}" target="_blank" rel="noopener">채점 화면 열기 ↗</a></div>
+        <p class="rvwkb">키보드 · 1~4 = A·B·C·F (글 칸 밖에서) · Ctrl+Enter = 보내고 다음</p>
+      </div>
+    </div></div>`;
+  const t=$('rvwT'); t.style.height=Math.min(t.scrollHeight+6, innerHeight*0.62)+'px';
+  t.addEventListener('input', ()=>{ RVW.text[k]=t.value; });
+  const n=$('rvwN'); if(n) n.addEventListener('input', ()=>{ const of=Number((o.item||{}).of)||0; RVW.mark[k]=n.value===''?'':n.value+'/'+of; });
+  $('rvwSend').onclick=()=>rvwSend(); $('rvwSkip').onclick=()=>{ RVW.i++; rvwShow(); scrollTo(0,0); };
+}
+document.addEventListener('click', e=>{
+  if(!RVW.on) return;
+  const m=e.target.closest&&e.target.closest('[data-rvmk]');
+  if(m){ const w=RVW.list[RVW.i]; if(!w) return; RVW.mark[rvwKey(w)]=m.dataset.rvmk; document.querySelectorAll('.rvwmk [data-rvmk]').forEach(b=>b.classList.toggle('on', b===m)); return; }
+  const z=e.target.closest&&e.target.closest('[data-rvz]'); if(z) z.classList.toggle('zoom');
+});
+document.addEventListener('keydown', e=>{
+  if(!RVW.on || !RVW.list[RVW.i]) return;
+  if((e.ctrlKey||e.metaKey) && e.key==='Enter'){ e.preventDefault(); rvwSend(); return; }
+  if(/^(TEXTAREA|INPUT|SELECT)$/.test((e.target||{}).tagName||'')) return;
+  const v={'1':'A','2':'B','3':'C','4':'F'}[e.key]; if(!v) return;
+  const b=document.querySelector('.rvwmk [data-rvmk="'+v+'"]'); if(b){ e.preventDefault(); b.click(); }
+});
+async function rvwSend(){
+  if(RVW.busy) return; const w=RVW.list[RVW.i]; if(!w) return;
+  const o=await rvwLoad(w), k=rvwKey(w), t=$('rvwT'), body=(t?t.value:'').trim();
+  if(!body){ toast('첨삭 글을 적어 주세요'); return; }
+  const it=o.item||{}, kind=it.mark==='count'||it.mark==='abcf'?it.mark:'';
+  let v=RVW.mark[k]!=null?RVW.mark[k]:((o.d&&o.d.mark)||'');
+  if(kind==='count'){ const n=$('rvwN'), of=Number(it.of)||0; v=n&&n.value!==''?Number(n.value)+'/'+of:'';
+    if(n&&n.value!==''&&(!(Number(n.value)>=0)||(of&&Number(n.value)>of))){ toast('맞힌 수를 0~'+(of||'')+' 사이로 적어 주세요'); return; } }
+  const name=await myName(); if(!name){ toast('허브 로그인 이름을 찾지 못했어요. 다시 로그인해 주세요'); return; }
+  RVW.busy=true; const btn=$('rvwSend'); if(btn){ btn.disabled=true; btn.textContent='보내는 중…'; }
+  try{
+    await sb('/hwork_qa',{ method:'POST', headers:{ Prefer:'return=representation' }, body:JSON.stringify({ sub_id:w.sub_id, q:String(w.q), who:'선생님', name, body }) });
+    let mk='';
+    if(kind && v){ try{   // 저장 직전에 서버 기록을 다시 읽어 그 문항만 바꾼다(다른 탭 기록을 덮지 않게)
+        const m=((await sb('/hwork_submissions?select=marks&id=eq.'+w.sub_id))[0]||{}).marks||{};
+        m[String(w.q)]={ v:String(v), by:name, at:nowKst() };
+        await sb('/hwork_submissions?id=eq.'+w.sub_id,{ method:'PATCH', headers:{ Prefer:'return=minimal' }, body:JSON.stringify({ marks:m }) }); mk=' · 검사 기록 '+v;
+      }catch(e){ mk=' · 검사 기록은 저장하지 못했어요'; } }
+    const now=new Date().toISOString();
+    if(o.d){ try{ await sb('/hwork_qa_drafts?id=eq.'+o.d.id,{ method:'PATCH', headers:{ Prefer:'return=minimal' }, body:JSON.stringify({ used_at:now, used_by:name }) }); }catch(e){} }
+    else { const lastPh=o.ph.reduce((a,x)=>Math.max(a, Number(x.id)||0), 0);
+      try{ await sb('/hwork_qa_drafts',{ method:'POST', headers:{ Prefer:'return=minimal' }, body:JSON.stringify({ sub_id:w.sub_id, q:String(w.q), after_id:lastPh?-lastPh:TYPED, kind:'초안', body, note:'선생님이 직접 씀', made_by:name, used_at:now, used_by:name }) }); }catch(e){} }
+    if(window.shuegukActivity) shuegukActivity('H WORK', '서술형 첨삭', w.s.name+' '+w.q+'번', w.s.code, false);
+    WL.photo=(WL.photo||[]).filter(x=>x!==w); RVW.list.splice(RVW.i,1); delete RVW.text[k]; delete RVW.mark[k]; RVW.done++;
+    toast(w.s.name+' 학생에게 보냈어요'+mk);
+    rvwShow(); scrollTo(0,0);
+  }catch(e){ toast('보내지 못했어요. 다시 눌러 주세요'); if(btn){ btn.disabled=false; btn.textContent='보내고 다음 답안 →'; } }
+  finally{ RVW.busy=false; }
 }
 function wlDraw(){
+  if(RVW.on) return;   // 차례 검토 화면을 30초 새로 읽기가 덮지 않게
   document.querySelectorAll('.wl textarea[data-wk]').forEach(t=>{ WL.text[t.dataset.wk]=t.value; });
   const VIS=wlVis(), ALLN=WL.rows.length;
   const ready=VIS.filter(r=>{ const d=WL.drafts[wlKey(r)]; return d&&d.kind==='초안'&&wlText(wlKey(r)).trim(); }).length;

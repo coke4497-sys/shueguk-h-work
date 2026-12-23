@@ -589,6 +589,26 @@ function rpc(fn, p) {
   DB.drafts = [];
   DB.sub.marks = { '2': { v: 'A', by: '이현지' } }; await mk.goto(U + 'hwork_result.html'); await mk.waitForSelector('.wl .wtool');
   ok(await mk.locator('.wl .wph').count() === 0, '검사 기록을 남기면 목록에서 빠짐');
+  // 서술형 차례 검토 (2026-12-23 원장님 "서술형 검토하고 다음 검토하는 프로세스가 불편해")
+  DB.sub.marks = {}; DB.qa = []; DB.subPatch = []; DB.draftPatch = []; DB.draftPost = []; DB.drafts = [{ id: 506, sub_id: 88, q: '2', after_id: -9, kind: '초안', body: '차례 검토 초안', note: '근거 하나 빠짐', mark: 'A' }];
+  await mk.goto(U + 'hwork_result.html'); await mk.waitForSelector('.wl .wph .rvwgo', { timeout: 8000 });
+  await mk.click('.wl .wph .rvwgo'); await mk.waitForSelector('#rvwT', { timeout: 8000 });
+  ok((await mk.inputValue('#rvwT')) === '차례 검토 초안' && (await mk.textContent('.rvwtop')).includes('1 / 1'), '차례 검토 — 초안·진행 1 / 1');
+  ok(await mk.locator('.rvwmk button.on', { hasText: 'A' }).count() === 1 && (await mk.textContent('.rvwr .dft')).includes('근거 하나 빠짐'), '차례 검토 — 제안 A 선택 · 초안 메모');
+  await mk.click('.rvwr .dft'); await mk.keyboard.press('2');
+  ok(await mk.locator('.rvwmk button.on', { hasText: 'B' }).count() === 1, '차례 검토 — 키보드 2 = B');
+  await mk.fill('#rvwT', '고친 차례 첨삭'); await mk.click('#rvwSend'); await mk.waitForSelector('.rvwend', { timeout: 8000 });
+  { const lp = (DB.subPatch || []).filter(x => x.marks).pop(); ok(lp && lp.marks['2'].v === 'B' && lp.marks['2'].by, '보내고 다음 — 검사 기록 B'); }
+  ok(JSON.stringify(DB.qa).includes('고친 차례 첨삭') && (DB.draftPatch || []).some(x => x.rest.includes('id=eq.506') && x.b.used_at), '보내고 다음 — 답장 · 초안 보냄 표시');
+  ok((await mk.textContent('.rvwend')).includes('1개를 보냈습니다'), '마지막 답안 뒤 끝 화면');
+  await mk.click('.rvwend .go'); await mk.waitForSelector('.wl .wtool');
+  DB.drafts = []; DB.sub.marks = {}; DB.qa = [];
+  await mk.goto(U + 'hwork_result.html'); await mk.waitForSelector('.wl .wph .rvwgo', { timeout: 8000 });
+  await mk.click('.wl .wph .rvwgo'); await mk.waitForSelector('#rvwT');
+  ok((await mk.textContent('.rvwr .dft')).includes('아직 클로슈 초안이 없습니다'), '초안 없는 답안 — 안내');
+  await mk.fill('#rvwT', '직접 쓴 첨삭'); await mk.keyboard.press('Control+Enter'); await mk.waitForSelector('.rvwend', { timeout: 8000 });
+  ok((DB.draftPost || []).some(x => x.b.after_id === -9 && x.b.used_at && x.b.made_by === '이현지'), '초안 없이 보내면 보낸 기록 줄(마지막 사진 열쇠)을 남겨 목록에서 빠짐');
+  ok(!mkerr.length, '차례 검토 오류 없음 ' + mkerr.join(' | '));
   globalThis.MARK_MODE = false;
   await b.close(); srv.close();
   console.log(`통과 ${pass} · 실패 ${fail}`); process.exit(fail ? 1 : 0);
