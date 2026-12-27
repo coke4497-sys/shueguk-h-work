@@ -125,7 +125,7 @@
     .upd{width:100%;margin-left:0;}
   }
 </style>
-<script src="hw-teacher.js?v=20261217c"></script><!-- 선생님별 H WORK (?t=) -->
+<script src="hw-teacher.js?v=20261227a"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="https://coke4497-sys.github.io/shueguk-report/teacher-name.js"></script>
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
 <script src="hw-alim.js?v=20261221a"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
@@ -421,7 +421,9 @@ function build(asg, subs, stus){
     var cen = false;
     if (window.HWT && HWT.t){ var ii = item.indexOf(' / '), ic = ii >= 0 ? item.slice(ii + 3) : item; own = HWT.mine(ii >= 0 ? item.slice(0, ii) : '', ic);
       cen = !own && !!(HWT.wklyView && HWT.wklyView(ic)); }   // 센터 담당(남주혜 = 도래울)은 주간지를 그 학교 학생만 (2026-12-17)
-    if (!own && !cen) return;   // 남의 과제는 보이지 않는다 — 학년 담당 공유는 주간지 과제만 (2026-12-16 원장님 "다른 선생님들에게 이전 제출 내역 숨기기")
+    var hd = !own && !cen && !!(window.HWT && HWT.t && HWT.headSees && HWT.headSees('중1'));   // 원장님은 다른 선생님 과제도 중등 학생만큼 본다 (2026-12-27)
+    if (hd) a._head = true;
+    if (!own && !cen && !hd) return;   // 남의 과제는 보이지 않는다 — 학년 담당 공유는 주간지 과제만 (2026-12-16 원장님 "다른 선생님들에게 이전 제출 내역 숨기기")
     if (cen) a._grade = true;   // 학년 담당 선생님 — 아래에서 그 학년 학생만 남긴다 (2026-12-16)   // wkly 주간지는 그 학년 선생님도 (2026-12-05)   // 선생님 카드로 열면 그 선생님 과제만 (2026-11-21)
     if (!byItem[item]) { byItem[item] = []; order.push(item); }
     byItem[item].push(a);
@@ -433,6 +435,10 @@ function build(asg, subs, stus){
     var rows = byItem[item];
     var assigned = roster.filter(function(s){ return rows.some(function(a){ return noticeMatches(a.type, a.target, s); }); });
     if (window.HWT && HWT.t && HWT.stuOk) assigned = assigned.filter(function(s){ return HWT.stuOk(teacher, s.name, s.school); });   // 도래울센터 학생은 남주혜 선생님만 (2026-12-17)
+    if (rows.every(function(a){ return a._head; })){
+      assigned = assigned.filter(function(s){ return HWT.headSees(s.grade); });
+      if (!assigned.length) return null;
+    }
     if (rows.every(function(a){ return a._grade; })){   // 내 과제가 아니면 내 담당 학년 학생만, 없으면 그 과제를 뺀다 (2026-12-16 원장님)
       assigned = assigned.filter(function(s){ return HWT.gradeShared(s.grade, null, null, s.school, s.name); });
       if (!assigned.length) return null;

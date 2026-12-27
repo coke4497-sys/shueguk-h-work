@@ -137,16 +137,22 @@
     var k = stuGrade(grade, ts);
     return !!(k && (WKLY_GRADE[k] || []).indexOf(w) >= 0);
   }
+  /* 원장님은 다른 선생님이 낸 과제라도 중등 학생 것은 모두 본다 (2026-12-27 원장님 "중등 과제가 저에게 안 떠서" · "저에게 뜨도록") —
+   * 학년은 stuGrade 로 맞춘 값(중1~중3)만. 고등은 원래 원장님이 낸 과제라 그대로다. */
+  var HEAD = '이수경';
+  function headSees(grade, ts, who){
+    return String(who || t || '').trim() === HEAD && /^중/.test(stuGrade(grade, ts));
+  }
   /* 과제 주인이 아닌 선생님이 이 학생을 볼 수 있는가 — 센터 학생이면 그 센터 담당만 (2026-12-17) */
   function stuOk(owner, name, school, who){
     var w = String(who || t || '').trim(), x = String(owner || '').trim() || '이수경';
     var cs = centerTeachers(name, school);
-    return !w || x === w || !cs || cs.indexOf(w) >= 0;
+    return !w || w === HEAD || x === w || !cs || cs.indexOf(w) >= 0;
   }
   function mine(teacher, code, grade, ts, school, name){
     if (!t) return true;
     var x = String(teacher || '').trim() || '이수경';
-    if (x === t) return true;
+    if (x === t || (grade !== undefined && headSees(grade, ts))) return true;
     if (name !== undefined && centerStu(name, school)) return !!wklyGrade(code) && gradeShared(grade, ts, null, school, name);   // 센터 학생은 그 센터 담당만
     return wklyShared(code) || (grade !== undefined && !!wklyGrade(code) && gradeShared(grade, ts, null, school));   // 학년 담당 공유는 주간지 과제만 (2026-12-16)
   }
@@ -167,17 +173,22 @@
     return m ? m[1] + ' ' + Number(m[2]) + '호' : '';
   }
   function setLabel(k){ var m = String(k).match(/(\d+)호$/); return k + (m ? ' · 정규 ' + m[1] + '주차' : ''); }
-  /* 고른 묶음에 드는가 — '' 전체 · 'etc' 주간지 아닌 과제 · '고3 1호' */
-  function setOk(sel, code){ if(!sel) return true; var k = setOf(code); return sel === 'etc' ? !k : sel === 'wkly' ? !!k : k === sel; }
+  /* 이전 과제(12/14 개편 전에 낸 것 + 입학 테스트) — 이름으로 가린다. 새로 내는 과제는 이름이 wkly 가 아니어도 지금 과제다
+   * (2026-12-27 — 중등 '4일 어휘 완성'·'겨울방학 중3 …'이 '이전 과제'로 숨겨졌다). OLD_Q 는 같은 규칙의 조회 조건 — 고치면 함께. */
+  var OLD_RE = /shuefit|^\s*SHUEGUK REAL|^\s*\[(지필 워크북|모의 기말)\]|^\s*입학 테스트/i;
+  var OLD_Q = ['*shuefit*', 'SHUEGUK REAL*', '[지필 워크북]*', '[모의 기말]*', '입학 테스트*'].map(function(x){ return '&code=not.ilike.' + encodeURIComponent(x); }).join('');
+  function oldTask(code){ return OLD_RE.test(String(code || '')); }
+  /* 고른 묶음에 드는가 — '' 전체 · 'wkly' 지금 과제(주간지 + 새로 낸 과제) · 'etc' 주간지 아닌 과제 · '고3 1호' */
+  function setOk(sel, code){ if(!sel) return true; var k = setOf(code); return sel === 'etc' ? !k : sel === 'wkly' ? !oldTask(code) : k === sel; }
   /* 묶음 드롭다운 옵션 — codes 에 있는 묶음만, 학년·호 순 */
   function setOpts(codes, cur){
     var ks = {}, etc = false; (codes || []).forEach(function(c){ var k = setOf(c); if(k) ks[k] = 1; else etc = true; });
     var L = Object.keys(ks).sort(function(a, b){ var A = a.match(/(.)(\d) (\d+)/), B = b.match(/(.)(\d) (\d+)/);
       return (A[1] === B[1] ? 0 : (A[1] === '고' ? -1 : 1)) || (B[2] - A[2]) || (B[3] - A[3]); });
-    var o = '<option value="wkly"' + (cur === 'wkly' ? ' selected' : '') + '>주간지 과제만 (이전 과제 숨김)</option><option value=""' + (cur === '' ? ' selected' : '') + '>전체 과제 (이전 과제 포함)</option>' + L.map(function(k){ return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>주간지 ' + setLabel(k) + '</option>'; }).join('');
+    var o = '<option value="wkly"' + (cur === 'wkly' ? ' selected' : '') + '>지금 과제만 (이전 과제 숨김)</option><option value=""' + (cur === '' ? ' selected' : '') + '>전체 과제 (이전 과제 포함)</option>' + L.map(function(k){ return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>주간지 ' + setLabel(k) + '</option>'; }).join('');
     if(etc) o += '<option value="etc"' + (cur === 'etc' ? ' selected' : '') + '>주간지 아닌 과제</option>';
     return o;
   }
-  window.HWT = { t: t, setOf: setOf, setOk: setOk, setOpts: setOpts, lock: lock, mine: mine, wklyShared: wklyShared, wklyView: wklyView, stuOk: stuOk, centerStu: centerStu, centerTeachers: centerTeachers, loadCenters: loadCenters, gradeTeachers: gradeTeachers, gradeShared: gradeShared, stuGrade: stuGrade, wklyGrade: wklyGrade, WKLY_GRADE: WKLY_GRADE, url: withT, menu: function(){ return withT(HUB); }, fixLinks: fixLinks };
+  window.HWT = { t: t, headSees: headSees, oldTask: oldTask, OLD_Q: OLD_Q, setOf: setOf, setOk: setOk, setOpts: setOpts, lock: lock, mine: mine, wklyShared: wklyShared, wklyView: wklyView, stuOk: stuOk, centerStu: centerStu, centerTeachers: centerTeachers, loadCenters: loadCenters, gradeTeachers: gradeTeachers, gradeShared: gradeShared, stuGrade: stuGrade, wklyGrade: wklyGrade, WKLY_GRADE: WKLY_GRADE, url: withT, menu: function(){ return withT(HUB); }, fixLinks: fixLinks };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fixLinks); else fixLinks();
 })();

@@ -211,7 +211,7 @@
   tr.nmore button{ margin-left:6px; border:0; border-radius:999px; padding:6px 14px; background:#EDE4F4; color:#5A4A6A; font:inherit; font-weight:700; cursor:pointer; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="hw-teacher.js?v=20261217c"></script><!-- 선생님별 H WORK (?t=) -->
+<script src="hw-teacher.js?v=20261227a"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="class-done.js?v=20261121a"></script><!-- 수업에서 처리 · 완료 -->
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
 <script src="hw-alim.js?v=20261221a"></script><!-- 배정 미제출 · 한꺼번에 알림톡 (2026-11-25) -->
@@ -233,7 +233,7 @@
     <select id="fSchool" onchange="applyFilter()"><option value="">전체 학교</option></select>
     <select id="fGrade" onchange="applyFilter()"><option value="">전체 학년</option></select>
     <select id="fWeek" onchange="applyFilter()"><option value="">전체 주차</option></select>
-    <select id="fSet" onchange="try{localStorage.setItem('hw_t_set',this.value)}catch(e){};setChanged()" title="과제 묶음으로 거르기 — 주간지 고3 1호처럼"><option value="wkly">주간지 과제만 (이전 과제 숨김)</option></select>
+    <select id="fSet" onchange="try{localStorage.setItem('hw_t_set',this.value)}catch(e){};setChanged()" title="과제 묶음으로 거르기 — 주간지 고3 1호처럼"><option value="wkly">지금 과제만 (이전 과제 숨김)</option></select>
     <select id="fBy" onchange="try{localStorage.setItem('hw_t_by',this.value)}catch(e){};applyFilter()" title="질문에 답장했거나 [잘 고쳤습니다]·과제 검사 완료를 누른 선생님으로 거르기 (2026-12-17)"><option value="">처리한 선생님 전체</option></select>
     <input type="text" id="q" placeholder="이름 검색" oninput="applyFilter()">
     <button onclick="reload()">새로고침</button>
@@ -390,7 +390,7 @@
           try{
             const [lite, heavy] = await Promise.all([
               sbAllRows('/hwork_submissions?select=' + BASE + ',review_at&order=id.desc'),
-              sbAllRows('/hwork_submissions?select=id,' + HEAVY + '&code=ilike.' + encodeURIComponent('*wkly shueguk*') + '&order=id.desc') ]);
+              sbAllRows('/hwork_submissions?select=id,' + HEAVY + (window.HWT&&HWT.OLD_Q!=null ? HWT.OLD_Q : '&code=ilike.' + encodeURIComponent('*wkly shueguk*')) + '&order=id.desc') ]);
             const hv={}; heavy.forEach(x=>{ hv[x.id]=x; });
             rows = lite.map(r=>Object.assign(r, hv[r.id]||{})); RETRY_COL = true; AWAY_COL = true;
           }catch(eL){ rows = null; HEAVY_ALL = true; }   // 열이 없는 옛 DB — 아래에서 통째로
@@ -509,6 +509,7 @@
   }
   function setChanged(){ if(!HEAVY_ALL && !wantWklyOnly()) reload(); else applyFilter(); }
   function tOk(r, t){ if(r.teacher===t) return true;
+    if(window.HWT && HWT.headSees && HWT.headSees(r.none?(r.stu&&r.stu.grade||r.grade):r.grade, r.none?null:r.submittedAt, t)) return true;   // 원장님은 중등 학생 과제를 모두 본다 (2026-12-27)
     const g=r.none?(r.stu&&r.stu.grade||r.grade):r.grade, ts=r.none?null:r.submittedAt, sc=r.none?(r.stu&&r.stu.school||r.school):r.school;
     const nm=r.none?(r.stu&&r.stu.name||r.name):r.name;
     if(window.HWT && HWT.stuOk && !HWT.stuOk(r.teacher, nm, sc, t)) return false;   // 센터 학생(도래울센터)은 그 센터 담당만 (2026-12-17 원장님)
