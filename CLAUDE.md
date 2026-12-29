@@ -528,3 +528,6 @@
 - 거르기 값 'wkly'의 뜻 = **'지금 과제만 (이전 과제 숨김)'** — `OLD_RE`(Shuefit·SHUEGUK REAL·지필 워크북·모의 기말·입학 테스트)만 숨긴다. 채점·질문 확인이 무거운 칸을 받을 때의 조건 `OLD_Q`도 같은 규칙 — 고치면 함께. 저장 값은 그대로 'wkly'.
 - 슈톡 'H WORK 질문' 할 일은 그대로(낸 선생님 + 학년 담당 — 원장님께 따로 가지 않음).
 - 검증: `node tools/hw-teacher-test.js`(실제 조회 조건은 규칙과 대조).
+
+## 채점 문항 없는 과제는 내면 수행 (2026-12-29 원장님 "학생이 내면 바로")
+- 제출 현황 `hwork_status.html reviewed()` — 백지 테스트처럼 total 0 인 제출은 오답하기 없이 끝낸 과제로 센다(수행률). 리포트 `wkly-star.js rvOf`·DB 127 student_bundle 'rv'와 세 벌.
