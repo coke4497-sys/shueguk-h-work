@@ -480,7 +480,7 @@ function stuOn(s){
   return true;
 }
 function qOf(){ return V.q.replace(/\s+/g, '').toLowerCase(); }
-function reviewed(r){ return !!(r && (r.review_at || (Number(r.total) > 0 && Number(r.got) >= Number(r.total)))); }
+function reviewed(r){ return !!(r && (r.review_at || !(Number(r.total) > 0) || Number(r.got) >= Number(r.total))); }   // 채점 문항 없는 과제(백지 테스트, total 0)는 내면 끝 (2026-12-29)
 
 function fillFilters(){
   var gs = {}, ss = {};
