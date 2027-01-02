@@ -710,7 +710,7 @@ function dayAlim(gk){
       if (r.st.got) return;
       var nc = r.st.cells.filter(function(c){ return c.nSub < c.n; }); if (!nc.length) return;
       title = (V.grade ? V.grade + ' ' : '') + r.I.no + '호 · 미수령 학생 모두';
-      var nt = 'wkly shueguk ' + r.I.grade + ' ' + r.I.no + '호 · ' + nc.map(function(c){ return 'DAY' + (c.d < 10 ? '0' : '') + c.d + (c.nSub ? '(일부)' : ''); }).join('·') + ' 미제출';
+      var nt = '[미제출] ' + r.I.grade + ' ' + r.I.no + '호 ' + nc.map(function(c){ return 'DAY' + (c.d < 10 ? '0' : '') + c.d + (c.nSub ? '(일부)' : ''); }).join('·') + ' 미제출';
       nc.forEach(function(c){ c.ws.forEach(function(w){ if (!w.done[stuKey(r.s)]) list.push({ stu: r.s, code: w.code, kind: 'none', task: nt }); }); });
       return;
     }
@@ -719,7 +719,7 @@ function dayAlim(gk){
     title = gk === '*' ? (V.grade ? V.grade + ' ' : '') + r.I.no + '호 · 밀린 학생 모두 (미수령 제외)' : r.I.grade + ' ' + r.I.no + '호 · ' + ymdLabel(r.st.got) + ' 수령';
     // 알림톡 ▶ 줄 = 어느 DAY 를 안 냈는지 (2026-12-21 원장님 "밀린학생 알림톡을 구체적으로 *일 미제출이라고")
     var lc = r.st.cells.filter(function(c){ return c.st === 'late'; });
-    var task = 'wkly shueguk ' + r.I.grade + ' ' + r.I.no + '호 · ' + lc.map(function(c){ return 'DAY' + (c.d < 10 ? '0' : '') + c.d + (c.nSub ? '(일부)' : ''); }).join('·') + ' 미제출';
+    var task = '[미제출] ' + r.I.grade + ' ' + r.I.no + '호 ' + lc.map(function(c){ return 'DAY' + (c.d < 10 ? '0' : '') + c.d + (c.nSub ? '(일부)' : ''); }).join('·') + ' 미제출';
     r.st.lateWorks.forEach(function(w){ list.push({ stu: r.s, code: w.code, kind: 'none', task: task }); });
   });
   HWA.open(list, title + (gk === 'nogot' ? ' · 이번 호 주간에 출석 기록이 없고 아직 내지 않은 DAY 가 있는 학생' : ' · 기한이 지난 DAY 를 내지 않은 학생'));
