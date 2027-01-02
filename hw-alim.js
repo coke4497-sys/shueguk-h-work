@@ -230,7 +230,7 @@
     var keep = { p: P0 ? P0.scrollTop : 0, b: box.scrollTop, l: L0 ? L0.scrollTop : 0 };
     box.querySelector('.p').innerHTML =
       '<h3>H WORK '+(CUR.mode === 'reply' ? '답장 ' : CUR.mode === 'assign' ? '배정 ' : CUR.mode === 'warn' ? '과제 부실 경고 ' : CUR.mode === 'meet' ? '면담 대상 안내 ' : '')+'알림톡 보내기</h3>'
-      + '<div class="sub">'+esc(CUR.title)+'<br>알림톡 종류는 ‘'+M.name+'’입니다. '+(CUR.mode === 'reply' ? '질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제가 있는 학생입니다. ' : '')
+      + '<div class="sub">'+esc(CUR.title)+(CUR.closed ? '<br><b>마감이 지난 과제의 미제출 '+CUR.closed+'건은 더 낼 수 없어 뺐습니다.</b>' : '')+'<br>알림톡 종류는 ‘'+M.name+'’입니다. '+(CUR.mode === 'reply' ? '질문에 모두 답했고 학생이 아직 답장을 읽지 않은 과제가 있는 학생입니다. ' : '')
       +   (M.once ? '▶ 줄에 단계 문구가 들어갑니다. 같은 학생에게 같은 호·같은 단계는 한 번만 가요. 학부모님께도 함께 보내는 것을 권해요.</div>' : CUR.mode === 'assign' ? '방금 배정한 학생에게 과제가 나왔다고 알립니다. 보내지 않으려면 [닫기]를 눌러 주세요. 과제가 여럿이면 ‘첫 과제 외 n개’로 묶어 한 통만 보내요.</div>'
       :   '학생 한 명에게 하루 한 통만 가고, 과제가 여럿이면 ‘첫 과제 외 n개’로 묶어 보내요.</div>')
       + (CUR.mode === 'reply' || CUR.mode === 'assign' || M.once ? '<div class="row"><span class="lb">보낼 학생</span><span class="pill on">'+(CUR.mode === 'assign' ? '배정한 학생 ' : CUR.mode === 'warn' ? '경고 대상 ' : CUR.mode === 'meet' ? '면담 대상 ' : '답장 완료 ')+gs.length+'명</span>'
@@ -309,8 +309,11 @@
   }
   function open(list, title, mode){
     css(); mode = MODES[mode] ? mode : 'todo';
+    // 마감이 지난 과제의 미제출은 더 낼 수 없으니(오답하기는 마감 뒤에도 받으므로 'ing' 는 그대로) 미제출·경고·면담 알림톡에 넣지 않는다 (2027-01-02 원장님 "1주차는 마감해서 더이상 제출할 수가 없어요")
+    var closed = 0, today = todayKst();
+    if (mode !== 'reply' && mode !== 'assign') list = (list || []).filter(function(x){ if (x.kind !== 'ing' && x.due && String(x.due).slice(0, 10) < today) { closed++; return false; } return true; });
     var old = document.getElementById('hwa'); if (old) old.remove();
-    CUR = { mode: mode, groups: group(list), kinds: { none: true, ing: true, reply: true, asg: true, warn: true, meet: true }, who: { '학생': true, '학부모1': !!MODES[mode].parent, '학부모2': false }, title: title || '', msg: '', err: false, busy: false };
+    CUR = { mode: mode, groups: group(list), kinds: { none: true, ing: true, reply: true, asg: true, warn: true, meet: true }, who: { '학생': true, '학부모1': !!MODES[mode].parent, '학부모2': false }, title: title || '', closed: closed, msg: '', err: false, busy: false };
     var box = document.createElement('div'); box.id = 'hwa'; box.innerHTML = '<div class="p"><div class="sub">알림톡 설정을 불러오는 중…</div></div>';
     document.body.appendChild(box);
     box.addEventListener('click', function(e){

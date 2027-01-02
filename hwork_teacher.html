@@ -214,7 +214,7 @@
 <script src="hw-teacher.js?v=20261227a"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="class-done.js?v=20261121a"></script><!-- 수업에서 처리 · 완료 -->
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
-<script src="hw-alim.js?v=20270102a"></script><!-- 배정 미제출 · 한꺼번에 알림톡 (2026-11-25) -->
+<script src="hw-alim.js?v=20270102b"></script><!-- 배정 미제출 · 한꺼번에 알림톡 (2026-11-25) -->
 </head>
 <body>
 
@@ -615,14 +615,14 @@
   function alimBulk(){
     const t=document.getElementById('fTeacher').value, c=document.getElementById('fCode').value, s=document.getElementById('fSchool').value,
           g=document.getElementById('fGrade').value, q=document.getElementById('q').value.trim();
-    const list=LAST_NONE.map(r=>({ stu:r.stu, code:r.code, kind:'none' }));
+    const list=LAST_NONE.map(r=>({ stu:r.stu, code:r.code, due:r.due, kind:'none' }));
     const ingKey={}; LAST_BASE.forEach(r=>{ ingKey[r.code+'|'+r.name]=1; });   // 화면 거르기 안의 제출만 — 남은 오답이 답장 기다리는 질문뿐이면(state 'reply') 뺀다
     WORKS.forEach(w=>{ if(c&&w.code!==c) return; const own=tOk(w, t);
       w.assigned.forEach(st=>{ if(!own && !(window.HWT&&HWT.gradeShared&&HWT.wklyGrade(w.code)&&HWT.gradeShared(st.grade, null, t, st.school, st.name))) return;
         if(window.HWT&&HWT.stuOk&&!HWT.stuOk(w.teacher, st.name, st.school, t)) return;   // 센터 학생은 그 센터 담당만   // 학년 담당 선생님은 그 학년 학생만 (2026-12-16)
         const x=w.done[HWA.stuKey(st)]; if(!x || HWA.state(x)!=='ing') return;
         if(!ingKey[w.code+'|'+x.name]) return;   // 화면 거르기(학교·학년·이름)와 같은 줄만
-        list.push({ stu:st, code:w.code, kind:'ing' }); }); });
+        list.push({ stu:st, code:w.code, due:w.due, kind:'ing' }); }); });
     HWA.open(list, t+' 선생님 과제'+(c?' · '+HWA.shortTitle(c):'')+([s,g,q].filter(Boolean).length?' · '+[s,g,q].filter(Boolean).join(' · '):''));
   }
   /* 답장 알림톡 한꺼번에 (2026-12-03 원장님 "미완료 친구들을 보내는 것처럼 한번에 답변완료 학생들에게도") — 지금 거르기 안의 제출 중

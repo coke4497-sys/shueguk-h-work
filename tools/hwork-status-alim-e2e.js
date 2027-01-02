@@ -6,9 +6,9 @@ const ROOT = path.join(__dirname, '..'), PORT = 8791;
 const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': f.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript' }); r.end(b); }); }).listen(PORT);
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'OK ' : 'FAIL ') + m); };
 const ASG = [
-  { seq: 2, date: '2026-11-19', item: '이수경 / A세트', type: '일부', target: '가나, 다라, 마바', due: '2026-11-27', memo: '' },
-  { seq: 3, date: '2026-11-19', item: '이수경 / B세트', type: '일부', target: '가나, 다라', due: '2026-11-27', memo: '' },
-  { seq: 4, date: '2026-11-19', item: '김현지 / C세트', type: '일부', target: '사아, 자차', due: '2026-11-27', memo: '' }];
+  { seq: 2, date: '2026-11-19', item: '이수경 / A세트', type: '일부', target: '가나, 다라, 마바', due: '2099-11-27', memo: '' },
+  { seq: 3, date: '2026-11-19', item: '이수경 / B세트', type: '일부', target: '가나, 다라', due: '2099-11-27', memo: '' },
+  { seq: 4, date: '2026-11-19', item: '김현지 / C세트', type: '일부', target: '사아, 자차', due: '2099-11-27', memo: '' }];
 const SUBS = [
   { id: 1, teacher: '이수경', code: 'A세트', name: '가나', school: '화정고', grade: '고2', got: 3, total: 5, ts: '2026-11-20', review_at: null },
   { id: 2, teacher: '이수경', code: 'A세트', name: '다라', school: '화정고', grade: '고2', got: 5, total: 5, ts: '2026-11-20', review_at: null },
