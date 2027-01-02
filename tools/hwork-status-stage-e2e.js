@@ -56,7 +56,7 @@ const TPL = '[이수경국어학원] H WORK 과제 미완료 안내\n#{학생명
   await p.click('#hwa [data-x]');
   await p.click('#alimMeet'); await p.waitForSelector('#hwa .go:not([disabled])');
   t = await p.textContent('#hwa');
-  ok(t.includes('[면담 대상 안내] 고2 2호 DAY01·DAY02·DAY03·DAY04 미제출 · 더이상 과제 미제출이 누적되면 선생님과 면담을 진행하여 추가 등원 대상자가 될 수 있습니다.') && t.includes('면담 대상 1명'), '면담 문구');
+  ok(t.includes('[면담 대상 안내] 고2 2호 DAY01·DAY02·DAY03·DAY04 미제출 · 더 이상 과제 미제출이 누적되면 선생님과 면담을 진행하여 추가 등원 대상자가 될 수 있습니다.') && t.includes('면담 대상 1명'), '면담 문구');
   ok(errs.length === 0, '오류 없음');
   console.log('통과 ' + pass + ' · 실패 ' + fail); await b.close(); srv.close(); process.exit(fail ? 1 : 0);
 })();
