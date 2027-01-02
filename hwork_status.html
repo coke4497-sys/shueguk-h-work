@@ -615,9 +615,9 @@ function stageText(r){
   var st = r.st, lc = st.cells.filter(function(c){ return c.st === 'late'; });
   var miss = lc.length ? lc.map(function(c){ return dayTag(c.d) + (c.nSub ? '(일부)' : ''); }).join('·') + ' 미제출' : '';
   var head = r.I.grade + ' ' + r.I.no + '호 ';
-  if (st.stage === 'meet') return '[면담 대상 안내] ' + head + miss + ' · ' + MEET_TAIL;
+  if (st.stage === 'meet') return '[면담 대상 안내] ' + MEET_TAIL + ' · ' + head + miss;   // 단계 꼬리표 → 안내 → 호·DAY (2027-01-02 원장님 "고2 2호 ~ 부분을 뒤로")
   var cram = st.cram ? ymdLabel(st.cram.ymd).replace(/ \(.\)$/, '') + ' DAY ' + st.cram.days.length + '개 한꺼번에 제출' : '';
-  return '[과제 부실 경고] ' + head + [miss, cram].filter(Boolean).join(', ') + ' · ' + WARN_TAIL;
+  return '[과제 부실 경고] ' + WARN_TAIL + ' · ' + head + [miss, cram].filter(Boolean).join(', ');
 }
 function stageAlim(stage){
   var list = [], no = curIssue();
