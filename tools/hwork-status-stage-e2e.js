@@ -46,8 +46,8 @@ const TPL = '[이수경국어학원] H WORK 과제 미완료 안내\n#{학생명
   await p.click('#alimWarn'); await p.waitForSelector('#hwa .go:not([disabled])');
   let t = await p.textContent('#hwa');
   ok(t.includes('과제 부실 경고 알림톡') && t.includes('경고 대상 2명'), '경고 창');
-  ok(t.includes('[과제 부실 경고] 고2 2호 DAY03·DAY04 미제출 · 몰아서 하면 학습 효과가 떨어집니다. 사고 근육을 만들기 위해서는 매일 과제를 수행해야 합니다.'), '밀린 학생 문구');
-  ok(t.includes('[과제 부실 경고] 고2 2호 12/28 DAY 4개 한꺼번에 제출 · 몰아서'), '몰아서 낸 학생 문구');
+  ok(t.includes('[과제 부실 경고] 몰아서 하면 학습 효과가 떨어집니다. 사고 근육을 만들기 위해서는 매일 과제를 수행해야 합니다. · 고2 2호 DAY03·DAY04 미제출'), '밀린 학생 문구');
+  ok(t.includes('[과제 부실 경고] 몰아서 하면 학습 효과가 떨어집니다. 사고 근육을 만들기 위해서는 매일 과제를 수행해야 합니다. · 고2 2호 12/28 DAY 4개 한꺼번에 제출'), '몰아서 낸 학생 문구');
   ok(await p.isChecked('#hwa input[data-who="학부모1"]') && await p.isChecked('#hwa input[data-who="학생"]'), '받는 분 기본 학생 + 학부모님1');
   await p.click('#hwa .go'); await p.waitForFunction(() => /마쳤습니다/.test(document.getElementById('hwaMsg').textContent));
   const it = posts[0].items;
@@ -56,7 +56,7 @@ const TPL = '[이수경국어학원] H WORK 과제 미완료 안내\n#{학생명
   await p.click('#hwa [data-x]');
   await p.click('#alimMeet'); await p.waitForSelector('#hwa .go:not([disabled])');
   t = await p.textContent('#hwa');
-  ok(t.includes('[면담 대상 안내] 고2 2호 DAY01·DAY02·DAY03·DAY04 미제출 · 더 이상 과제 미제출이 누적되면 선생님과 면담을 진행하여 추가 등원 대상자가 될 수 있습니다.') && t.includes('면담 대상 1명'), '면담 문구');
+  ok(t.includes('[면담 대상 안내] 더 이상 과제 미제출이 누적되면 선생님과 면담을 진행하여 추가 등원 대상자가 될 수 있습니다. · 고2 2호 DAY01·DAY02·DAY03·DAY04 미제출') && t.includes('면담 대상 1명'), '면담 문구');
   ok(errs.length === 0, '오류 없음');
   console.log('통과 ' + pass + ' · 실패 ' + fail); await b.close(); srv.close(); process.exit(fail ? 1 : 0);
 })();

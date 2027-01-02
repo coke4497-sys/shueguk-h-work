@@ -72,8 +72,8 @@ const ATT = [
   ok((await p.$$eval('.drow .nm', e => e.map(x => x.firstChild.textContent))).join() === '가가,마마A', '밀린 학생만');
   await p.click('.dgrp [data-dal]'); await p.waitForSelector('#hwa'); await p.waitForTimeout(80);
   ok((await p.textContent('#hwa')).includes('미제출 1명'), '묶음 [밀린 n명 알림톡] — 기한 지난 DAY 미제출');
-  { const t = await p.textContent('#hwa'); console.log('   ', (t.match(/wkly shueguk[^\n]*?미제출/g)||[]).slice(0,3).join(' | '));
-    ok(/wkly shueguk 고\d 1호 · DAY\d\d(\(일부\))?(·DAY\d\d(\(일부\))?)* 미제출/.test(t), '알림톡 과제 줄 = 밀린 DAY 미제출 (목록·미리보기)'); }
+  { const t = await p.textContent('#hwa'); console.log('   ', (t.match(/\[미제출\][^\n]*?미제출/g)||[]).slice(0,3).join(' | '));
+    ok(/\[미제출\] 고\d 1호 DAY\d\d(\(일부\))?(·DAY\d\d(\(일부\))?)* 미제출/.test(t), '알림톡 과제 줄 = 밀린 DAY 미제출 (목록·미리보기)'); }
   await p.click('#hwa [data-x]'); await p.waitForTimeout(80);
   ok((await p.textContent('#alimAll')).includes('미수령 제외'), '받은 요일별에서 [밀린 학생 모두 알림톡 (미수령 제외)] 보임');
   await p.click('#alimAll'); await p.waitForSelector('#hwa'); await p.waitForTimeout(80);
@@ -82,7 +82,7 @@ const ATT = [
   await p.uncheck('#fTodo').catch(()=>{}); await p.click('[data-dt="nogot"]'); await p.waitForTimeout(80);
   ok((await p.textContent('#alimAll')).includes('미수령 학생 모두'), '[미수령 학생] 칸을 누르면 버튼이 미수령 학생 모두 알림톡');
   await p.click('#alimAll'); await p.waitForSelector('#hwa'); await p.waitForTimeout(80);
-  { const t = await p.textContent('#hwa'); console.log('   ', (t.match(/wkly shueguk[^\n]*?미제출/g)||[]).slice(0,2).join(' | ')); ok(t.includes('미수령 학생 모두') && / 미제출/.test(t), '미수령 학생 알림톡 — 안 낸 DAY 미제출 줄'); }
+  { const t = await p.textContent('#hwa'); console.log('   ', (t.match(/\[미제출\][^\n]*?미제출/g)||[]).slice(0,2).join(' | ')); ok(t.includes('미수령 학생 모두') && / 미제출/.test(t), '미수령 학생 알림톡 — 안 낸 DAY 미제출 줄'); }
   await p.click('#hwa [data-x]'); await p.click('[data-dt="nogot"]'); await p.waitForTimeout(80);
   await p.reload(); await p.waitForSelector('.drow');
   ok(await p.isVisible('#fIss'), '새로고침해도 받은 요일별 보기 기억');
