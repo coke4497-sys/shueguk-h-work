@@ -610,7 +610,7 @@ function stageOf(st, today){
 }
 function dayTag(d){ return 'DAY' + (d < 10 ? '0' : '') + d; }
 var WARN_TAIL = '몰아서 하면 학습 효과가 떨어집니다. 사고 근육을 만들기 위해서는 매일 과제를 수행해야 합니다.';
-var MEET_TAIL = '매일 쌓는 과제라 담당 선생님과 면담을 진행합니다.';
+var MEET_TAIL = '더이상 과제 미제출이 누적되면 선생님과 면담을 진행하여 추가 등원 대상자가 될 수 있습니다.';
 function stageText(r){
   var st = r.st, lc = st.cells.filter(function(c){ return c.st === 'late'; });
   var miss = lc.length ? lc.map(function(c){ return dayTag(c.d) + (c.nSub ? '(일부)' : ''); }).join('·') + ' 미제출' : '';
