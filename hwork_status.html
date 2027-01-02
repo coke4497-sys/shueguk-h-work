@@ -95,6 +95,8 @@
   .dgrp .alimw{margin:0 0 0 auto;}
   .drow{display:flex;align-items:center;gap:10px;padding:8px 11px;border:1px solid var(--line-soft);border-radius:12px;background:#FBFAF6;margin-bottom:6px;}
   .drow.late{background:#FBF1F2;border-color:#F0D6DA;}
+  .sg{font-style:normal;font-size:11.5px;border-radius:999px;padding:1px 7px;margin-left:5px;vertical-align:1px;font-weight:700;}
+  .sg.warn{background:#FDF1D8;color:#8A6A1F;} .sg.meet{background:#F6D9DE;color:#8E2F42;}
   .drow .nm{flex:1;min-width:0;font-size:14.5px;}
   .drow .nm small{display:block;color:var(--ink-soft);font-size:12px;}
   .dds{display:flex;gap:4px;flex:none;}
@@ -128,7 +130,7 @@
 <script src="hw-teacher.js?v=20261227a"></script><!-- 선생님별 H WORK (?t=) -->
 <script src="https://coke4497-sys.github.io/shueguk-report/teacher-name.js"></script>
 <script src="https://coke4497-sys.github.io/shueguk-report/activity.js"></script>
-<script src="hw-alim.js?v=20261221a"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
+<script src="hw-alim.js?v=20270102a"></script><!-- 미제출·오답하기 중 한꺼번에 알림톡 (2026-11-25) -->
 </head>
 <body>
 <main class="wrap">
@@ -154,6 +156,8 @@
     <div class="tools">
       <input type="text" id="fFind" placeholder="과제 제목 찾기 (예: 단어 형성)" autocomplete="off">
       <label class="chk"><input type="checkbox" id="fTodo"> <span id="fTodoL">다 내지 않은 것만</span></label>
+      <button type="button" class="ibtn alimb" id="alimWarn" style="display:none" title="‘H WORK 과제 미완료 안내’의 ▶ 줄에 [과제 부실 경고] 문구를 넣어 보냅니다">경고 대상 알림톡</button>
+      <button type="button" class="ibtn alimb" id="alimMeet" style="display:none" title="‘H WORK 과제 미완료 안내’의 ▶ 줄에 [면담 대상 안내] 문구를 넣어 보냅니다">면담 대상 알림톡</button>
       <button type="button" class="ibtn alimb" id="alimAll" title="지금 보이는 과제의 미제출·오답하기 중 학생에게 ‘H WORK 과제 미완료 안내’ 알림톡">미제출·오답 중 알림톡</button>
       <button type="button" class="ibtn" id="reload">새로고침</button>
       <span class="upd" id="upd"></span>
@@ -584,9 +588,46 @@ function dayState(I, s, today){
     else if (dl && dl === today) st = nSub ? 'part today' : 'today';
     else st = nSub ? 'part' : 'wait';
     if (dl && dl <= today) due++;
-    cells.push({ d: d, st: st, dl: dl, n: ws.length, nSub: nSub, nRv: nRv, ws: ws });
+    var fin = nSub === ws.length ? ws.map(function(w){ return String(w.done[k].ts || '').slice(0, 10); }).sort().pop() : '';   // 그 DAY 를 다 낸 날
+    cells.push({ d: d, st: st, dl: dl, n: ws.length, nSub: nSub, nRv: nRv, ws: ws, fin: fin });
   });
-  return { got: got, cells: cells, late: late, due: due, sub: sub, lateWorks: lateWorks };
+  var st = { got: got, cells: cells, late: late, due: due, sub: sub, lateWorks: lateWorks };
+  stageOf(st, today);
+  return st;
+}
+/* 과제 부실 경고 · 면담 대상 (2027-01-02 원장님 — 기준은 제안값, 바꾸라면 STAGE 만)
+ *  경고 = 기한이 지난 DAY 를 2개 이상 안 냄, 또는 DAY 3개 이상을 같은 날 몰아서 냄
+ *  면담 = 기한이 지난 DAY 가 2개 이상이고 그중 절반 넘게 안 냄(수행률 50% 미만) — 경고보다 먼저 */
+var STAGE = { warnLate: 2, cram: 3, meetMin: 2 };
+function stageOf(st, today){
+  st.stage = ''; st.cram = null;
+  if (!st.got) return;
+  var dueN = st.cells.filter(function(c){ return c.dl && c.dl < today; }).length, by = {};
+  st.cells.forEach(function(c){ if (c.fin) (by[c.fin] = by[c.fin] || []).push(c.d); });
+  Object.keys(by).forEach(function(y){ if (by[y].length >= STAGE.cram && (!st.cram || by[y].length > st.cram.days.length)) st.cram = { ymd: y, days: by[y] }; });
+  if (dueN >= STAGE.meetMin && st.late * 2 > dueN) st.stage = 'meet';
+  else if (st.late >= STAGE.warnLate || st.cram) st.stage = 'warn';
+}
+function dayTag(d){ return 'DAY' + (d < 10 ? '0' : '') + d; }
+var WARN_TAIL = '몰아서 하면 학습 효과가 떨어집니다. 사고 근육을 만들기 위해서는 매일 과제를 수행해야 합니다.';
+var MEET_TAIL = '매일 쌓는 과제라 담당 선생님과 면담을 진행합니다.';
+function stageText(r){
+  var st = r.st, lc = st.cells.filter(function(c){ return c.st === 'late'; });
+  var miss = lc.length ? lc.map(function(c){ return dayTag(c.d) + (c.nSub ? '(일부)' : ''); }).join('·') + ' 미제출' : '';
+  var head = r.I.grade + ' ' + r.I.no + '호 ';
+  if (st.stage === 'meet') return '[면담 대상 안내] ' + head + miss + ' · ' + MEET_TAIL;
+  var cram = st.cram ? ymdLabel(st.cram.ymd).replace(/ \(.\)$/, '') + ' DAY ' + st.cram.days.length + '개 한꺼번에 제출' : '';
+  return '[과제 부실 경고] ' + head + [miss, cram].filter(Boolean).join(', ') + ' · ' + WARN_TAIL;
+}
+function stageAlim(stage){
+  var list = [], no = curIssue();
+  dayRows().forEach(function(r){
+    if (r.st.stage !== stage) return;
+    var task = stageText(r), tag = r.I.grade + ' ' + r.I.no + '호|' + stage;
+    var ws = r.st.lateWorks.length ? r.st.lateWorks : [].concat.apply([], r.st.cells.filter(function(c){ return r.st.cram && r.st.cram.days.indexOf(c.d) >= 0; }).map(function(c){ return c.ws; }));
+    ws.forEach(function(w){ list.push({ stu: r.s, code: w.code, kind: stage, task: task, tag: tag }); });
+  });
+  HWA.open(list, (V.grade ? V.grade + ' ' : '') + no + '호 · ' + (stage === 'meet' ? '면담 대상 — 기한이 지난 DAY 의 절반 넘게 내지 않은 학생' : '과제 부실 경고 — 기한이 지난 DAY 를 ' + STAGE.warnLate + '개 이상 안 냈거나 DAY ' + STAGE.cram + '개 이상을 같은 날 몰아서 낸 학생'), stage);
 }
 function dayRows(){
   var no = curIssue(), today = kstToday(), q = qOf(), out = [];
@@ -635,7 +676,8 @@ function renderDays(){
       }).join('');
       var sum = st.got ? (st.late ? '<b>DAY ' + st.late + '개 밀림</b>' : '<b>' + st.sub + ' / ' + st.cells.length + '</b>') + '오늘까지 ' + Math.min(st.due, st.cells.length) + '개 · 제출 ' + st.sub
                        : '<b>' + st.sub + ' / ' + st.cells.length + '</b>받은 날 모름';
-      html += '<div class="drow' + (st.late ? ' late' : '') + '"><span class="nm">' + esc(r.s.name) + '<small>' + esc(meta) + '</small></span><span class="dds">' + cells + '</span><span class="dsum">' + sum + '</span></div>';
+      var sg = st.stage === 'meet' ? '<em class="sg meet">면담</em>' : st.stage === 'warn' ? '<em class="sg warn" title="' + esc(st.cram ? ymdLabel(st.cram.ymd) + '에 DAY ' + st.cram.days.length + '개를 한꺼번에 냄' : '기한이 지난 DAY ' + st.late + '개') + '">경고</em>' : '';
+      html += '<div class="drow' + (st.late ? ' late' : '') + '"><span class="nm">' + esc(r.s.name) + sg + '<small>' + esc(meta) + '</small></span><span class="dds">' + cells + '</span><span class="dsum">' + sum + '</span></div>';
     });
   });
   if (!shown) html += '<div class="empty">' + (V.dt === 'late' || V.todo ? '밀린 학생이 없어요.' : V.dt ? DT_NAME[V.dt] + '이 없어요.' : '조건에 맞는 학생이 없어요.') + '</div>';
@@ -695,6 +737,10 @@ function render(){
   document.getElementById('fWeek').style.display = DAYV ? 'none' : (document.getElementById('fWeek').options.length > 1 ? '' : 'none');
   document.getElementById('fTodoL').textContent = DAYV ? '밀린 학생만' : '다 내지 않은 것만';
   var ab = document.getElementById('alimAll'); ab.style.display = '';
+  var dr = DAYV ? dayRows() : [], nW = dr.filter(function(r){ return r.st.stage === 'warn'; }).length, nM = dr.filter(function(r){ return r.st.stage === 'meet'; }).length;
+  var bw = document.getElementById('alimWarn'), bm = document.getElementById('alimMeet');
+  bw.style.display = DAYV ? '' : 'none'; bw.textContent = '경고 대상 ' + nW + '명 알림톡'; bw.disabled = !nW;
+  bm.style.display = DAYV ? '' : 'none'; bm.textContent = '면담 대상 ' + nM + '명 알림톡'; bm.disabled = !nM;
   ab.textContent = DAYV ? (V.dt === 'nogot' ? '미수령 학생 모두 알림톡' : '밀린 학생 모두 알림톡 (미수령 제외)') : '미제출·오답 중 알림톡';
   document.getElementById('fFind').placeholder = V.view === 'work' ? '과제 제목 찾기 (예: 단어 형성)' : '학생 이름 찾기';
   document.getElementById('tiles').classList.toggle('d5', DAYV);
@@ -851,6 +897,8 @@ document.getElementById('alimAll').addEventListener('click', function(){
   var scope = [V.week === 'x' ? '이번 주 빼고' : V.week ? HWA.weekName(V.week) : '', V.grade, V.school, V.q && ('‘' + V.q + '’')].filter(Boolean).join(' · ');
   HWA.open(list, '과제 ' + ws.length + '개' + (scope ? ' · ' + scope : '') + '에서 미제출·오답하기 중인 학생');
 });
+document.getElementById('alimWarn').addEventListener('click', function(){ if (D && V.view === 'day') stageAlim('warn'); });
+document.getElementById('alimMeet').addEventListener('click', function(){ if (D && V.view === 'day') stageAlim('meet'); });
 document.getElementById('list').addEventListener('click', function(e){
   var dal = e.target.closest('[data-dal]');
   if (dal) { dayAlim(dal.dataset.dal); return; }
